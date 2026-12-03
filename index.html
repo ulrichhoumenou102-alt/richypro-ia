@@ -43,11 +43,12 @@ label{font-size:13px;color:#c5d2df}
 #authMessage,#message{color:#f4c66a;margin:12px 0;font-size:13px}
 #userInfo{color:#38d996;margin-bottom:12px;font-size:14px}
 .empty{color:#aab8c9}
-.hidden{display:none}
+.hidden{display:none!important}
 </style>
 </head>
 
 <body>
+
 <header>
 <h1>RICHYPRO IA</h1>
 <p>Football • Statistiques • Analyses • Prédictions</p>
@@ -55,15 +56,12 @@ label{font-size:13px;color:#c5d2df}
 
 <main>
 
-<section class="intro">
-<h2>Bienvenue sur RICHYPRO IA</h2>
-<p>Découvre les rencontres et les analyses de nos compétitions.</p>
-</section>
-
+<!-- ESPACE CONNEXION -->
 <section class="auth-box">
-<h3>Espace utilisateur</h3>
+<h3>Espace membre RICHYPRO IA</h3>
 
 <div id="authForms">
+
 <label>Nom d'utilisateur</label>
 <input id="displayName" type="text" placeholder="Ton nom">
 
@@ -77,6 +75,7 @@ label{font-size:13px;color:#c5d2df}
 <button id="signupBtn">Créer un compte</button>
 <button id="loginBtn">Se connecter</button>
 </div>
+
 </div>
 
 <div id="userArea" class="hidden">
@@ -87,13 +86,23 @@ label{font-size:13px;color:#c5d2df}
 <div id="authMessage"></div>
 </section>
 
+<!-- APPLICATION PRIVEE -->
+<div id="privateArea" class="hidden">
+
+<section class="intro">
+<h2>Bienvenue sur RICHYPRO IA</h2>
+<p>Découvre les rencontres et les analyses de nos compétitions.</p>
+</section>
+
 <h3>Compétitions</h3>
-<div class="competitions" id="competitions">Chargement...</div>
+<div class="competitions" id="competitions"></div>
 
 <h3>Matchs à venir et prédictions 1X2</h3>
 <button id="refreshBtn">Actualiser</button>
-<div id="message">Connexion à Supabase...</div>
+<div id="message"></div>
 <div id="matches"></div>
+
+</div>
 
 </main>
 
@@ -101,31 +110,62 @@ label{font-size:13px;color:#c5d2df}
 const SUPABASE_URL="https://qdtpqokehfdqtkttsztr.supabase.co";
 const SUPABASE_KEY="sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f";
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const authMessage=document.getElementById("authMessage");
+
+let currentUserId=null;
 
 function showAuthMessage(text){
   authMessage.textContent=text;
 }
 
 function renderAuth(session){
+
   const forms=document.getElementById("authForms");
   const userArea=document.getElementById("userArea");
   const userInfo=document.getElementById("userInfo");
+  const privateArea=document.getElementById("privateArea");
 
-  if(session && session.user){
+  const user=session && session.user ? session.user : null;
+
+  if(user){
+
     forms.classList.add("hidden");
     userArea.classList.remove("hidden");
-    userInfo.textContent="Connecté : "+session.user.email;
+    userInfo.textContent="Connecté : "+user.email;
+
+    privateArea.classList.remove("hidden");
+
+    // Charge les données uniquement lors d'une nouvelle connexion
+    if(currentUserId!==user.id){
+      currentUserId=user.id;
+      loadData();
+    }
+
   }else{
+
+    currentUserId=null;
+
     forms.classList.remove("hidden");
     userArea.classList.add("hidden");
+    privateArea.classList.add("hidden");
+
     userInfo.textContent="";
+
+    // Efface les données de l'écran après déconnexion
+    document.getElementById("competitions").innerHTML="";
+    document.getElementById("matches").innerHTML="";
+    document.getElementById("message").textContent="";
   }
 }
 
+// INSCRIPTION
 document.getElementById("signupBtn").addEventListener("click",async()=>{
+
   const name=document.getElementById("displayName").value.trim();
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
@@ -160,11 +200,15 @@ document.getElementById("signupBtn").addEventListener("click",async()=>{
     renderAuth(data.session);
     showAuthMessage("Compte créé avec succès.");
   }else{
-    showAuthMessage("Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse avant de te connecter.");
+    showAuthMessage(
+      "Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse avant de te connecter."
+    );
   }
 });
 
+// CONNEXION
 document.getElementById("loginBtn").addEventListener("click",async()=>{
+
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
 
@@ -189,7 +233,9 @@ document.getElementById("loginBtn").addEventListener("click",async()=>{
   showAuthMessage("Connexion réussie.");
 });
 
+// DECONNEXION
 document.getElementById("logoutBtn").addEventListener("click",async()=>{
+
   const {error}=await db.auth.signOut();
 
   if(error){
@@ -201,21 +247,36 @@ document.getElementById("logoutBtn").addEventListener("click",async()=>{
   showAuthMessage("Déconnexion réussie.");
 });
 
-db.auth.getSession().then(({data,error})=>{
-  if(error){
-    showAuthMessage("Erreur de session : "+error.message);
-    return;
-  }
-  renderAuth(data.session);
-});
-
+// SURVEILLANCE DE LA SESSION
 db.auth.onAuthStateChange((event,session)=>{
   renderAuth(session);
 });
 
-document.getElementById("refreshBtn").addEventListener("click",loadData);
+// RECUPERATION DE LA SESSION EXISTANTE
+db.auth.getSession().then(({data,error})=>{
 
+  if(error){
+    showAuthMessage("Erreur de session : "+error.message);
+    return;
+  }
+
+  renderAuth(data.session);
+});
+
+// ACTUALISATION DES DONNEES
+document.getElementById("refreshBtn").addEventListener("click",()=>{
+
+  if(currentUserId){
+    loadData();
+  }
+
+});
+
+// CHARGEMENT DES COMPETITIONS ET PREDICTIONS
 async function loadData(){
+
+  if(!currentUserId)return;
+
   const message=document.getElementById("message");
   const matchesBox=document.getElementById("matches");
   const competitionsBox=document.getElementById("competitions");
@@ -224,11 +285,18 @@ async function loadData(){
   matchesBox.innerHTML="";
 
   try{
+
     const [compResult,predResult]=await Promise.all([
-      db.from("competitions").select("id,name").eq("is_active",true),
+
+      db.from("competitions")
+        .select("id,name")
+        .eq("is_active",true),
+
       db.from("upcoming_match_predictions")
         .select("match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,victoire_domicile,match_nul,victoire_exterieure")
-        .order("kickoff_at",{ascending:true}).limit(50)
+        .order("kickoff_at",{ascending:true})
+        .limit(50)
+
     ]);
 
     if(compResult.error)throw compResult.error;
@@ -238,11 +306,16 @@ async function loadData(){
     const predictions=predResult.data||[];
 
     competitionsBox.innerHTML=competitions.length?
-      competitions.map(c=>`<span class="competition">${escapeHTML(c.name)}</span>`).join("")
+      competitions.map(c=>
+        `<span class="competition">${escapeHTML(c.name)}</span>`
+      ).join("")
       :"Aucune compétition disponible.";
 
     if(!predictions.length){
-      matchesBox.innerHTML='<p class="empty">Aucun match à venir disponible.</p>';
+
+      matchesBox.innerHTML=
+        '<p class="empty">Aucun match à venir disponible.</p>';
+
       message.textContent="Aucun match disponible.";
       return;
     }
@@ -256,24 +329,44 @@ async function loadData(){
     if(matchResult.error)throw matchResult.error;
 
     const matchRows=matchResult.data||[];
-    const teamIds=[...new Set(matchRows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(Boolean))];
+
+    const teamIds=[
+      ...new Set(
+        matchRows.flatMap(m=>[
+          m.home_team_id,
+          m.away_team_id
+        ]).filter(Boolean)
+      )
+    ];
 
     let teamRows=[];
 
     if(teamIds.length){
+
       const teamResult=await db.from("teams")
         .select("id,name,short_name,logo_url")
         .in("id",teamIds);
 
       if(teamResult.error)throw teamResult.error;
+
       teamRows=teamResult.data||[];
     }
 
-    const matchMap=Object.fromEntries(matchRows.map(m=>[m.id,m]));
-    const teamMap=Object.fromEntries(teamRows.map(t=>[t.id,t]));
+    const matchMap=Object.fromEntries(
+      matchRows.map(m=>[m.id,m])
+    );
+
+    const teamMap=Object.fromEntries(
+      teamRows.map(t=>[t.id,t])
+    );
+
+    // Vérifie que l'utilisateur est toujours connecté
+    if(!currentUserId)return;
 
     matchesBox.innerHTML=predictions.map(p=>{
+
       const linkedMatch=matchMap[p.match_id]||{};
+
       const home=teamMap[linkedMatch.home_team_id]||{};
       const away=teamMap[linkedMatch.away_team_id]||{};
 
@@ -281,13 +374,32 @@ async function loadData(){
       const awayName=p.equipe_exterieure||away.name||"Extérieur";
 
       const values=[
-        {label:"1 - Domicile",value:Number(p.victoire_domicile),code:"1"},
-        {label:"X - Nul",value:Number(p.match_nul),code:"X"},
-        {label:"2 - Extérieur",value:Number(p.victoire_exterieure),code:"2"}
+
+        {
+          label:"1 - Domicile",
+          value:Number(p.victoire_domicile),
+          code:"1"
+        },
+
+        {
+          label:"X - Nul",
+          value:Number(p.match_nul),
+          code:"X"
+        },
+
+        {
+          label:"2 - Extérieur",
+          value:Number(p.victoire_exterieure),
+          code:"2"
+        }
+
       ];
 
       const valid=values.every(v=>Number.isFinite(v.value));
-      const best=valid?values.reduce((a,b)=>a.value>=b.value?a:b):null;
+
+      const best=valid?
+        values.reduce((a,b)=>a.value>=b.value?a:b)
+        :null;
 
       const date=p.kickoff_at?
         new Date(p.kickoff_at).toLocaleString("fr-FR",{
@@ -298,68 +410,140 @@ async function loadData(){
         :"Date inconnue";
 
       return `
+
       <article class="match">
-        <div class="league">${escapeHTML(p.competition||"Compétition")}</div>
+
+        <div class="league">
+          ${escapeHTML(p.competition||"Compétition")}
+        </div>
 
         <div class="teams">
+
           <div class="team">
             ${logoHTML(home.logo_url,homeName)}
             ${escapeHTML(homeName)}
           </div>
+
           <div class="vs">VS</div>
+
           <div class="team">
             ${logoHTML(away.logo_url,awayName)}
             ${escapeHTML(awayName)}
           </div>
+
         </div>
 
-        <div class="details">${escapeHTML(date)}</div>
-        <div class="prediction-title">ANALYSE DU MOTEUR RICHYPRO IA</div>
+        <div class="details">
+          ${escapeHTML(date)}
+        </div>
+
+        <div class="prediction-title">
+          ANALYSE DU MOTEUR RICHYPRO IA
+        </div>
 
         <div class="probabilities">
+
           ${values.map(v=>`
-          <div class="probability">
-            <span>${v.label}</span>
-            <strong>${Number.isFinite(v.value)?v.value.toFixed(2)+"%":"--"}</strong>
-            <div class="bar">
-              <div class="bar-fill" style="width:${Number.isFinite(v.value)?Math.max(0,Math.min(100,v.value)):0}%"></div>
+
+            <div class="probability">
+
+              <span>${v.label}</span>
+
+              <strong>
+                ${Number.isFinite(v.value)?
+                  v.value.toFixed(2)+"%":"--"}
+              </strong>
+
+              <div class="bar">
+                <div class="bar-fill"
+                  style="width:${Number.isFinite(v.value)?
+                    Math.max(0,Math.min(100,v.value)):0}%">
+                </div>
+              </div>
+
             </div>
-          </div>
+
           `).join("")}
+
         </div>
 
-        ${best?`<div class="choice">CHOIX PRINCIPAL : ${best.code} · ${best.value.toFixed(2)}%</div>`:""}
+        ${best?
+          `<div class="choice">
+            CHOIX PRINCIPAL : ${best.code} · ${best.value.toFixed(2)}%
+          </div>`
+          :""}
+
       </article>
+
       `;
+
     }).join("");
 
-    message.textContent=`${predictions.length} match(s) et leurs prédictions chargés.`;
+    message.textContent=
+      `${predictions.length} match(s) et leurs prédictions chargés.`;
 
   }catch(error){
+
     console.error(error);
-    message.textContent="Erreur : "+(error.message||"Vérifie les accès Supabase.");
+
+    message.textContent=
+      "Erreur : "+(error.message||"Vérifie les accès Supabase.");
+
   }
 }
 
+// LOGOS
 function logoHTML(url,name){
+
   if(url){
-    return `<img src="${escapeHTML(url)}" alt="Logo ${escapeHTML(name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
-    <span class="team-logo" style="display:none">${escapeHTML(initials(name))}</span>`;
+
+    return `
+      <img
+        src="${escapeHTML(url)}"
+        alt="Logo ${escapeHTML(name)}"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"
+      >
+
+      <span class="team-logo" style="display:none">
+        ${escapeHTML(initials(name))}
+      </span>
+    `;
   }
-  return `<span class="team-logo">${escapeHTML(initials(name))}</span>`;
+
+  return `
+    <span class="team-logo">
+      ${escapeHTML(initials(name))}
+    </span>
+  `;
 }
 
 function initials(name){
-  return String(name).trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+
+  return String(name)
+    .trim()
+    .split(/\s+/)
+    .slice(0,2)
+    .map(x=>x[0]||"")
+    .join("")
+    .toUpperCase();
+
 }
 
+// PROTECTION DES TEXTES AFFICHES
 function escapeHTML(value){
+
   return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+
   }[char]));
+
 }
 
-loadData();
 </script>
 </body>
 </html>
