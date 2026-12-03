@@ -13,13 +13,19 @@ body{margin:0;background:#08111f;color:white;font-family:Arial,sans-serif}
 header{padding:25px 18px;background:#101e32;border-bottom:1px solid #26364b}
 header h1{margin:0;color:#38d996;font-size:26px}
 header p{color:#aab8c9;margin:7px 0 0}
-main{padding:18px;max-width:850px;margin:auto}
+main{padding:18px;max-width:900px;margin:auto}
 .intro,.auth-box{background:#12253a;padding:18px;border-radius:14px;margin-bottom:20px}
 .intro h2{margin:0 0 8px}
 .intro p{color:#b6c5d5;margin:0}
 h3{margin:22px 0 12px}
 .competitions{display:flex;gap:9px;flex-wrap:wrap}
-.competition{background:#172b40;padding:10px 13px;border-radius:20px;color:#b9d9ce;font-size:13px}
+.competition{
+background:#172b40;padding:10px 13px;border-radius:20px;
+color:#b9d9ce;font-size:13px;border:1px solid #263b52;
+cursor:pointer
+}
+.competition.active{background:#38d996;color:#07151a;border-color:#38d996;font-weight:bold}
+.selection-info{color:#aab8c9;font-size:13px;margin:14px 0}
 .match{background:#122238;border:1px solid #263b52;padding:16px;border-radius:14px;margin-bottom:14px}
 .league{color:#38d996;font-size:12px;margin-bottom:13px}
 .teams{display:flex;justify-content:space-around;align-items:center;gap:8px}
@@ -28,6 +34,11 @@ h3{margin:22px 0 12px}
 .team-logo{width:43px;height:43px;border-radius:50%;background:#263b52;color:#38d996;display:grid;place-items:center;margin:0 auto 8px;font-weight:bold}
 .vs{color:#aab8c9;font-size:13px}
 .details{font-size:12px;color:#aab8c9;text-align:center;margin-top:13px}
+.status{display:table;margin:12px auto 0;padding:6px 11px;border-radius:20px;background:#263b52;color:#d5e0ec;font-size:11px;font-weight:bold}
+.status.live{background:#572323;color:#ffaaaa}
+.status.finished{background:#173d32;color:#75e8b6}
+.status.postponed{background:#493b20;color:#f4d18a}
+.score{font-size:24px;font-weight:bold;color:#38d996;text-align:center;margin-top:12px}
 .prediction-title{font-size:12px;color:#aab8c9;margin-top:19px;margin-bottom:10px}
 .probabilities{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .probability{background:#0b192a;border:1px solid #263b52;border-radius:9px;padding:10px 7px;text-align:center}
@@ -36,13 +47,26 @@ h3{margin:22px 0 12px}
 .bar{height:6px;background:#263b52;border-radius:8px;margin-top:9px;overflow:hidden}
 .bar-fill{height:100%;background:#38d996;border-radius:8px}
 .choice{margin-top:13px;padding:10px;background:#102d2b;border-radius:8px;color:#38d996;text-align:center;font-size:13px;font-weight:bold}
+.stats-box{background:#122238;border:1px solid #263b52;padding:15px;border-radius:14px;margin-bottom:20px}
+.stats-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}
+.stat{background:#0b192a;border-radius:9px;padding:12px 5px;text-align:center}
+.stat strong{display:block;color:#38d996;font-size:20px}
+.stat span{font-size:11px;color:#aab8c9}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
+th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #263b52}
+th{color:#38d996}
+td:first-child,th:first-child{text-align:left}
+.team-name{font-weight:bold}
+.points{color:#38d996;font-weight:bold}
 button{background:#38d996;color:#07151a;border:0;padding:11px 16px;border-radius:8px;font-weight:bold;cursor:pointer}
 input{width:100%;padding:12px;margin:7px 0 13px;border-radius:8px;border:1px solid #354b63;background:#0b192a;color:white}
 label{font-size:13px;color:#c5d2df}
 .auth-actions{display:flex;gap:9px;flex-wrap:wrap}
 #authMessage,#message{color:#f4c66a;margin:12px 0;font-size:13px}
 #userInfo{color:#38d996;margin-bottom:12px;font-size:14px}
-.empty{color:#aab8c9}
+.empty{color:#aab8c9;line-height:1.6}
+.section-title{font-size:16px;margin:22px 0 12px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -56,12 +80,10 @@ label{font-size:13px;color:#c5d2df}
 
 <main>
 
-<!-- ESPACE CONNEXION -->
 <section class="auth-box">
 <h3>Espace membre RICHYPRO IA</h3>
 
 <div id="authForms">
-
 <label>Nom d'utilisateur</label>
 <input id="displayName" type="text" placeholder="Ton nom">
 
@@ -75,7 +97,6 @@ label{font-size:13px;color:#c5d2df}
 <button id="signupBtn">Créer un compte</button>
 <button id="loginBtn">Se connecter</button>
 </div>
-
 </div>
 
 <div id="userArea" class="hidden">
@@ -86,80 +107,118 @@ label{font-size:13px;color:#c5d2df}
 <div id="authMessage"></div>
 </section>
 
-<!-- APPLICATION PRIVEE -->
 <div id="privateArea" class="hidden">
 
 <section class="intro">
 <h2>Bienvenue sur RICHYPRO IA</h2>
-<p>Découvre les rencontres et les analyses de nos compétitions.</p>
+<p>Découvre les rencontres, les résultats, les classements et les analyses de nos compétitions.</p>
 </section>
 
 <h3>Compétitions</h3>
 <div class="competitions" id="competitions"></div>
 
-<h3>Matchs à venir et prédictions 1X2</h3>
-<button id="refreshBtn">Actualiser</button>
+<div class="selection-info" id="selectionInfo">Tous les championnats</div>
+
+<div id="competitionStats"></div>
+
+<h3 class="section-title">Rencontres et prédictions 1X2</h3>
+<button id="refreshBtn">Actualiser les données</button>
 <div id="message"></div>
 <div id="matches"></div>
 
 </div>
-
 </main>
 
 <script>
 const SUPABASE_URL="https://qdtpqokehfdqtkttsztr.supabase.co";
 const SUPABASE_KEY="sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f";
 
-const db=window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-const authMessage=document.getElementById("authMessage");
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUserId=null;
+let loadVersion=0;
+let competitionsList=[];
+let allMatches=[];
+let allTeams=[];
+let allPredictions=[];
+let selectedCompetition="all";
 
 function showAuthMessage(text){
-  authMessage.textContent=text;
+  document.getElementById("authMessage").textContent=text;
 }
 
+function normalizeCompetition(value){
+  return String(value||"").trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+// CHARGEMENT COMPLET PAR PAGES
+async function fetchAllRows(queryFactory){
+
+  let all=[];
+  let start=0;
+  const pageSize=1000;
+
+  while(true){
+
+    const {data,error}=await queryFactory()
+      .range(start,start+pageSize-1);
+
+    if(error)throw error;
+
+    const rows=data||[];
+    all=all.concat(rows);
+
+    if(rows.length<pageSize)break;
+
+    start+=pageSize;
+  }
+
+  return all;
+}
+
+// SESSION UTILISATEUR
 function renderAuth(session){
 
   const forms=document.getElementById("authForms");
   const userArea=document.getElementById("userArea");
-  const userInfo=document.getElementById("userInfo");
   const privateArea=document.getElementById("privateArea");
+  const userInfo=document.getElementById("userInfo");
 
-  const user=session && session.user ? session.user : null;
+  const user=session&&session.user?session.user:null;
 
   if(user){
 
     forms.classList.add("hidden");
     userArea.classList.remove("hidden");
+    privateArea.classList.remove("hidden");
     userInfo.textContent="Connecté : "+user.email;
 
-    privateArea.classList.remove("hidden");
-
-    // Charge les données uniquement lors d'une nouvelle connexion
     if(currentUserId!==user.id){
       currentUserId=user.id;
+      selectedCompetition="all";
       loadData();
     }
 
   }else{
 
     currentUserId=null;
+    loadVersion++;
+    selectedCompetition="all";
+    competitionsList=[];
+    allMatches=[];
+    allTeams=[];
+    allPredictions=[];
 
     forms.classList.remove("hidden");
     userArea.classList.add("hidden");
     privateArea.classList.add("hidden");
 
-    userInfo.textContent="";
-
-    // Efface les données de l'écran après déconnexion
     document.getElementById("competitions").innerHTML="";
+    document.getElementById("competitionStats").innerHTML="";
     document.getElementById("matches").innerHTML="";
     document.getElementById("message").textContent="";
+    userInfo.textContent="";
   }
 }
 
@@ -170,7 +229,7 @@ document.getElementById("signupBtn").addEventListener("click",async()=>{
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
 
-  if(!name || !email || !password){
+  if(!name||!email||!password){
     showAuthMessage("Remplis tous les champs.");
     return;
   }
@@ -183,8 +242,7 @@ document.getElementById("signupBtn").addEventListener("click",async()=>{
   showAuthMessage("Création du compte en cours...");
 
   const {data,error}=await db.auth.signUp({
-    email:email,
-    password:password,
+    email,password,
     options:{
       data:{display_name:name},
       emailRedirectTo:window.location.origin+window.location.pathname
@@ -200,9 +258,7 @@ document.getElementById("signupBtn").addEventListener("click",async()=>{
     renderAuth(data.session);
     showAuthMessage("Compte créé avec succès.");
   }else{
-    showAuthMessage(
-      "Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse avant de te connecter."
-    );
+    showAuthMessage("Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse.");
   }
 });
 
@@ -212,17 +268,14 @@ document.getElementById("loginBtn").addEventListener("click",async()=>{
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
 
-  if(!email || !password){
+  if(!email||!password){
     showAuthMessage("Saisis ton e-mail et ton mot de passe.");
     return;
   }
 
   showAuthMessage("Connexion en cours...");
 
-  const {data,error}=await db.auth.signInWithPassword({
-    email:email,
-    password:password
-  });
+  const {data,error}=await db.auth.signInWithPassword({email,password});
 
   if(error){
     showAuthMessage("Erreur : "+error.message);
@@ -247,99 +300,64 @@ document.getElementById("logoutBtn").addEventListener("click",async()=>{
   showAuthMessage("Déconnexion réussie.");
 });
 
-// SURVEILLANCE DE LA SESSION
+// SESSION EXISTANTE
 db.auth.onAuthStateChange((event,session)=>{
   renderAuth(session);
 });
 
-// RECUPERATION DE LA SESSION EXISTANTE
 db.auth.getSession().then(({data,error})=>{
-
   if(error){
     showAuthMessage("Erreur de session : "+error.message);
     return;
   }
-
   renderAuth(data.session);
 });
 
-// ACTUALISATION DES DONNEES
+// ACTUALISATION
 document.getElementById("refreshBtn").addEventListener("click",()=>{
-
-  if(currentUserId){
-    loadData();
-  }
-
+  if(currentUserId)loadData();
 });
 
-// CHARGEMENT DES COMPETITIONS ET PREDICTIONS
+// CHARGEMENT DES DONNEES
 async function loadData(){
 
   if(!currentUserId)return;
 
+  const thisLoad=++loadVersion;
   const message=document.getElementById("message");
-  const matchesBox=document.getElementById("matches");
-  const competitionsBox=document.getElementById("competitions");
 
-  message.textContent="Chargement des données...";
-  matchesBox.innerHTML="";
+  message.textContent="Chargement de toutes les données...";
+  document.getElementById("matches").innerHTML="";
+  document.getElementById("competitionStats").innerHTML="";
 
   try{
 
-    const [compResult,predResult]=await Promise.all([
+    const [competitions,matches,predictions]=await Promise.all([
 
-      db.from("competitions")
+      fetchAllRows(()=>db.from("competitions")
         .select("id,name")
-        .eq("is_active",true),
+        .eq("is_active",true)
+        .order("name")),
 
-      db.from("upcoming_match_predictions")
-        .select("match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,victoire_domicile,match_nul,victoire_exterieure")
-        .order("kickoff_at",{ascending:true})
-        .limit(50)
+      fetchAllRows(()=>db.from("matches")
+        .select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status")
+        .order("kickoff_at",{ascending:false})),
+
+      fetchAllRows(()=>db.from("upcoming_match_predictions")
+        .select("match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,lambda_home,lambda_away,victoire_domicile,match_nul,victoire_exterieure")
+        .order("kickoff_at",{ascending:true}))
 
     ]);
 
-    if(compResult.error)throw compResult.error;
-    if(predResult.error)throw predResult.error;
+    if(thisLoad!==loadVersion||!currentUserId)return;
 
-    const competitions=compResult.data||[];
-    const predictions=predResult.data||[];
+    competitionsList=competitions||[];
+    allMatches=matches||[];
+    allPredictions=predictions||[];
 
-    competitionsBox.innerHTML=competitions.length?
-      competitions.map(c=>
-        `<span class="competition">${escapeHTML(c.name)}</span>`
-      ).join("")
-      :"Aucune compétition disponible.";
-
-    if(!predictions.length){
-
-      matchesBox.innerHTML=
-        '<p class="empty">Aucun match à venir disponible.</p>';
-
-      message.textContent="Aucun match disponible.";
-      return;
-    }
-
-    const matchIds=predictions.map(p=>p.match_id);
-
-    const matchResult=await db.from("matches")
-      .select("id,home_team_id,away_team_id")
-      .in("id",matchIds);
-
-    if(matchResult.error)throw matchResult.error;
-
-    const matchRows=matchResult.data||[];
-
-    const teamIds=[
-      ...new Set(
-        matchRows.flatMap(m=>[
-          m.home_team_id,
-          m.away_team_id
-        ]).filter(Boolean)
-      )
-    ];
-
-    let teamRows=[];
+    const teamIds=[...new Set(
+      allMatches.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(Boolean)
+    )];
 
     if(teamIds.length){
 
@@ -349,72 +367,357 @@ async function loadData(){
 
       if(teamResult.error)throw teamResult.error;
 
-      teamRows=teamResult.data||[];
+      allTeams=teamResult.data||[];
+
+    }else{
+      allTeams=[];
     }
 
-    const matchMap=Object.fromEntries(
-      matchRows.map(m=>[m.id,m])
+    if(thisLoad!==loadVersion||!currentUserId)return;
+
+    renderEverything();
+
+    message.textContent=
+      `${allMatches.length} matchs chargés • ${allPredictions.length} prédictions disponibles.`;
+
+  }catch(error){
+
+    if(thisLoad!==loadVersion)return;
+
+    console.error(error);
+    message.textContent="Erreur : "+(error.message||"Vérifie les accès Supabase.");
+
+  }
+}
+
+// AFFICHAGE GLOBAL
+function renderEverything(){
+  renderCompetitions();
+  renderStatistics();
+  renderMatches();
+}
+
+// BOUTONS DES CHAMPIONNATS
+function renderCompetitions(){
+
+  const box=document.getElementById("competitions");
+
+  const buttons=`
+    <button type="button"
+      class="competition ${selectedCompetition==="all"?"active":""}"
+      data-id="all">
+      Tous les championnats
+    </button>
+  `+competitionsList.map(c=>`
+    <button type="button"
+      class="competition ${selectedCompetition===c.id?"active":""}"
+      data-id="${escapeHTML(c.id)}">
+      ${escapeHTML(c.name)}
+    </button>
+  `).join("");
+
+  box.innerHTML=buttons;
+
+  box.querySelectorAll(".competition").forEach(button=>{
+
+    button.addEventListener("click",()=>{
+
+      selectedCompetition=button.dataset.id;
+
+      renderEverything();
+
+    });
+
+  });
+
+  const selected=competitionsList.find(c=>c.id===selectedCompetition);
+
+  document.getElementById("selectionInfo").textContent=
+    selected?"Championnat sélectionné : "+selected.name:
+    "Affichage : tous les championnats";
+}
+
+// FILTRAGE DES MATCHS
+function getSelectedMatches(){
+
+  if(selectedCompetition==="all")return allMatches;
+
+  return allMatches.filter(m=>m.competition_id===selectedCompetition);
+}
+
+// STATISTIQUES ET CLASSEMENT
+function renderStatistics(){
+
+  const box=document.getElementById("competitionStats");
+
+  if(selectedCompetition==="all"){
+
+    box.innerHTML=`
+      <div class="stats-box">
+        <h3>Statistiques des championnats</h3>
+        <p class="empty">Sélectionne un championnat pour consulter son classement et les statistiques de ses équipes.</p>
+      </div>`;
+    return;
+  }
+
+  const matches=getSelectedMatches();
+  const teamsMap=Object.fromEntries(allTeams.map(t=>[t.id,t]));
+
+  const stats={};
+
+  matches.forEach(m=>{
+
+    [m.home_team_id,m.away_team_id].forEach(id=>{
+
+      if(!id)return;
+
+      if(!stats[id]){
+        const team=teamsMap[id]||{};
+        stats[id]={
+          id,
+          name:team.name||"Équipe",
+          played:0,wins:0,draws:0,losses:0,
+          gf:0,ga:0,points:0
+        };
+      }
+
+    });
+
+    if(
+      String(m.status).toLowerCase()!=="finished"||
+      m.home_score===null||m.away_score===null||
+      !m.home_team_id||!m.away_team_id
+    )return;
+
+    const h=stats[m.home_team_id];
+    const a=stats[m.away_team_id];
+
+    if(!h||!a)return;
+
+    const hs=Number(m.home_score);
+    const as=Number(m.away_score);
+
+    h.played++;
+    a.played++;
+
+    h.gf+=hs;
+    h.ga+=as;
+    a.gf+=as;
+    a.ga+=hs;
+
+    if(hs>as){
+      h.wins++;a.losses++;
+      h.points+=3;
+    }else if(hs<as){
+      a.wins++;h.losses++;
+      a.points+=3;
+    }else{
+      h.draws++;a.draws++;
+      h.points++;
+      a.points++;
+    }
+
+  });
+
+  const rows=Object.values(stats).sort((a,b)=>
+    b.points-a.points||
+    (b.gf-b.ga)-(a.gf-a.ga)||
+    b.gf-a.gf||
+    a.name.localeCompare(b.name)
+  );
+
+  const finished=matches.filter(m=>
+    String(m.status).toLowerCase()==="finished"&&
+    m.home_score!==null&&m.away_score!==null
+  ).length;
+
+  const upcoming=matches.filter(m=>
+    String(m.status).toLowerCase()==="scheduled"
+  ).length;
+
+  const live=matches.filter(m=>
+    String(m.status).toLowerCase()==="live"
+  ).length;
+
+  box.innerHTML=`
+    <div class="stats-box">
+
+      <h3>Statistiques du championnat</h3>
+
+      <div class="stats-summary">
+        <div class="stat">
+          <strong>${finished}</strong>
+          <span>Matchs terminés</span>
+        </div>
+        <div class="stat">
+          <strong>${upcoming}</strong>
+          <span>À venir</span>
+        </div>
+        <div class="stat">
+          <strong>${live}</strong>
+          <span>En direct</span>
+        </div>
+      </div>
+
+      <h3>Classement des équipes</h3>
+
+      ${rows.length?`
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Équipe</th>
+                <th>MJ</th>
+                <th>V</th>
+                <th>N</th>
+                <th>D</th>
+                <th>BP</th>
+                <th>BC</th>
+                <th>Diff</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(t=>`
+                <tr>
+                  <td class="team-name">${escapeHTML(t.name)}</td>
+                  <td>${t.played}</td>
+                  <td>${t.wins}</td>
+                  <td>${t.draws}</td>
+                  <td>${t.losses}</td>
+                  <td>${t.gf}</td>
+                  <td>${t.ga}</td>
+                  <td>${t.gf-t.ga}</td>
+                  <td class="points">${t.points}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `:`<p class="empty">Aucune équipe disponible.</p>`}
+
+      <p class="empty">Classement calculé à partir des matchs terminés et des scores enregistrés.</p>
+
+    </div>
+  `;
+}
+
+// AFFICHAGE DES RENCONTRES
+function renderMatches(){
+
+  const box=document.getElementById("matches");
+
+  const matches=getSelectedMatches();
+
+  if(!matches.length){
+    box.innerHTML='<p class="empty">Aucun match enregistré dans ce championnat.</p>';
+    return;
+  }
+
+  const teamMap=Object.fromEntries(allTeams.map(t=>[t.id,t]));
+  const competitionMap=Object.fromEntries(competitionsList.map(c=>[c.id,c.name]));
+  const predictionMap=Object.fromEntries(allPredictions.map(p=>[p.match_id,p]));
+
+  const order={
+    live:0,
+    scheduled:1,
+    finished:2,
+    postponed:3,
+    cancelled:4
+  };
+
+  const sorted=[...matches].sort((a,b)=>{
+
+    const sa=String(a.status||"").toLowerCase();
+    const sb=String(b.status||"").toLowerCase();
+
+    if((order[sa]??5)!==(order[sb]??5)){
+      return (order[sa]??5)-(order[sb]??5);
+    }
+
+    const da=new Date(a.kickoff_at||0).getTime();
+    const dbb=new Date(b.kickoff_at||0).getTime();
+
+    if(sa==="finished")return dbb-da;
+
+    return da-dbb;
+  });
+
+  box.innerHTML=sorted.map(m=>{
+
+    const home=teamMap[m.home_team_id]||{};
+    const away=teamMap[m.away_team_id]||{};
+    const prediction=predictionMap[m.id];
+
+    const homeName=prediction?.equipe_domicile||home.name||"Domicile";
+    const awayName=prediction?.equipe_exterieure||away.name||"Extérieur";
+
+    const status=String(m.status||"").toLowerCase();
+
+    const statusLabels={
+      scheduled:"À venir",
+      live:"En direct",
+      finished:"Terminé",
+      postponed:"Reporté",
+      cancelled:"Annulé"
+    };
+
+    const date=m.kickoff_at?
+      new Date(m.kickoff_at).toLocaleString("fr-FR",{
+        timeZone:"Africa/Porto-Novo",
+        dateStyle:"medium",
+        timeStyle:"short"
+      }):"Date inconnue";
+
+    let scoreHTML="";
+
+    if(status==="finished"||status==="live"){
+
+      scoreHTML=m.home_score!==null&&m.away_score!==null?
+        `<div class="score">${m.home_score} - ${m.away_score}</div>`:
+        `<div class="details">Score non disponible</div>`;
+
+    }
+
+    const values=prediction?[
+      {label:"1 - Domicile",value:Number(prediction.victoire_domicile),code:"1"},
+      {label:"X - Nul",value:Number(prediction.match_nul),code:"X"},
+      {label:"2 - Extérieur",value:Number(prediction.victoire_exterieure),code:"2"}
+    ]:[];
+
+    const valid=values.length===3&&values.every(v=>
+      Number.isFinite(v.value)&&v.value>=0&&v.value<=100
     );
 
-    const teamMap=Object.fromEntries(
-      teamRows.map(t=>[t.id,t])
-    );
+    const best=valid?values.reduce((a,b)=>a.value>=b.value?a:b):null;
 
-    // Vérifie que l'utilisateur est toujours connecté
-    if(!currentUserId)return;
+    const predictionHTML=prediction?`
+      <div class="prediction-title">ANALYSE DU MOTEUR RICHYPRO IA</div>
+      <div class="probabilities">
+        ${values.map(v=>`
+          <div class="probability">
+            <span>${v.label}</span>
+            <strong>${Number.isFinite(v.value)&&v.value>=0&&v.value<=100?v.value.toFixed(2)+"%":"--"}</strong>
+            <div class="bar">
+              <div class="bar-fill" style="width:${Number.isFinite(v.value)?Math.max(0,Math.min(100,v.value)):0}%"></div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      ${best?`
+        <div class="choice">
+          CHOIX PRINCIPAL : ${best.code} · ${best.value.toFixed(2)}%
+        </div>
+      `:""}
+    `:`
+      <p class="empty">Aucune prédiction disponible pour ce match.</p>
+    `;
 
-    matchesBox.innerHTML=predictions.map(p=>{
-
-      const linkedMatch=matchMap[p.match_id]||{};
-
-      const home=teamMap[linkedMatch.home_team_id]||{};
-      const away=teamMap[linkedMatch.away_team_id]||{};
-
-      const homeName=p.equipe_domicile||home.name||"Domicile";
-      const awayName=p.equipe_exterieure||away.name||"Extérieur";
-
-      const values=[
-
-        {
-          label:"1 - Domicile",
-          value:Number(p.victoire_domicile),
-          code:"1"
-        },
-
-        {
-          label:"X - Nul",
-          value:Number(p.match_nul),
-          code:"X"
-        },
-
-        {
-          label:"2 - Extérieur",
-          value:Number(p.victoire_exterieure),
-          code:"2"
-        }
-
-      ];
-
-      const valid=values.every(v=>Number.isFinite(v.value));
-
-      const best=valid?
-        values.reduce((a,b)=>a.value>=b.value?a:b)
-        :null;
-
-      const date=p.kickoff_at?
-        new Date(p.kickoff_at).toLocaleString("fr-FR",{
-          timeZone:"Africa/Porto-Novo",
-          dateStyle:"medium",
-          timeStyle:"short"
-        })
-        :"Date inconnue";
-
-      return `
-
+    return `
       <article class="match">
 
         <div class="league">
-          ${escapeHTML(p.competition||"Compétition")}
+          ${escapeHTML(competitionMap[m.competition_id]||"Compétition")}
         </div>
 
         <div class="teams">
@@ -433,117 +736,54 @@ async function loadData(){
 
         </div>
 
-        <div class="details">
-          ${escapeHTML(date)}
+        <div class="details">${escapeHTML(date)}</div>
+
+        <div class="status ${status}">
+          ${escapeHTML(statusLabels[status]||status||"Statut inconnu")}
         </div>
 
-        <div class="prediction-title">
-          ANALYSE DU MOTEUR RICHYPRO IA
-        </div>
+        ${scoreHTML}
 
-        <div class="probabilities">
-
-          ${values.map(v=>`
-
-            <div class="probability">
-
-              <span>${v.label}</span>
-
-              <strong>
-                ${Number.isFinite(v.value)?
-                  v.value.toFixed(2)+"%":"--"}
-              </strong>
-
-              <div class="bar">
-                <div class="bar-fill"
-                  style="width:${Number.isFinite(v.value)?
-                    Math.max(0,Math.min(100,v.value)):0}%">
-                </div>
-              </div>
-
-            </div>
-
-          `).join("")}
-
-        </div>
-
-        ${best?
-          `<div class="choice">
-            CHOIX PRINCIPAL : ${best.code} · ${best.value.toFixed(2)}%
-          </div>`
-          :""}
+        ${predictionHTML}
 
       </article>
+    `;
 
-      `;
-
-    }).join("");
-
-    message.textContent=
-      `${predictions.length} match(s) et leurs prédictions chargés.`;
-
-  }catch(error){
-
-    console.error(error);
-
-    message.textContent=
-      "Erreur : "+(error.message||"Vérifie les accès Supabase.");
-
-  }
+  }).join("");
 }
 
 // LOGOS
 function logoHTML(url,name){
 
   if(url){
-
     return `
-      <img
-        src="${escapeHTML(url)}"
+      <img src="${escapeHTML(url)}"
         alt="Logo ${escapeHTML(name)}"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"
-      >
-
+        onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
       <span class="team-logo" style="display:none">
         ${escapeHTML(initials(name))}
       </span>
     `;
   }
 
-  return `
-    <span class="team-logo">
-      ${escapeHTML(initials(name))}
-    </span>
-  `;
+  return `<span class="team-logo">${escapeHTML(initials(name))}</span>`;
 }
 
 function initials(name){
-
-  return String(name)
-    .trim()
-    .split(/\s+/)
-    .slice(0,2)
-    .map(x=>x[0]||"")
-    .join("")
-    .toUpperCase();
-
+  return String(name).trim().split(/\s+/).slice(0,2)
+    .map(x=>x[0]||"").join("").toUpperCase();
 }
 
-// PROTECTION DES TEXTES AFFICHES
+// PROTECTION DES TEXTES
 function escapeHTML(value){
-
   return String(value).replace(/[&<>"']/g,char=>({
-
     "&":"&amp;",
     "<":"&lt;",
     ">":"&gt;",
     '"':"&quot;",
     "'":"&#39;"
-
   }[char]));
-
 }
-
 </script>
 </body>
 </html>
