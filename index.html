@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RICHYPRO IA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#08111f;color:white;font-family:Arial,sans-serif}
@@ -22,81 +23,153 @@ h3{margin:22px 0 12px}
 .match{background:#122238;border:1px solid #263b52;padding:15px;border-radius:13px;margin-bottom:12px}
 .league{color:#38d996;font-size:12px;margin-bottom:12px}
 .teams{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:bold}
-.score{font-size:20px;color:#38d996;white-space:nowrap}
+.team{flex:1;overflow-wrap:anywhere}
+.team:last-child{text-align:right}
+.score{font-size:18px;color:#38d996;white-space:nowrap}
 .details{font-size:12px;color:#aab8c9;margin-top:12px}
 .status{color:#38d996}
+.prediction-title{font-size:12px;color:#aab8c9;margin-top:17px;margin-bottom:9px}
+.probabilities{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.probability{background:#0b192a;border:1px solid #263b52;border-radius:9px;padding:10px 5px;text-align:center}
+.probability span{display:block;font-size:12px;color:#aab8c9;margin-bottom:5px}
+.probability strong{font-size:19px;color:#38d996}
 button{background:#38d996;color:#07151a;border:0;padding:11px 16px;border-radius:8px;font-weight:bold}
 #message{color:#f4c66a;margin:15px 0}
+.empty{color:#aab8c9}
 </style>
 </head>
+
 <body>
 <header>
 <h1>RICHYPRO IA</h1>
 <p>Football • Statistiques • Analyses • Prédictions</p>
 </header>
+
 <main>
 <section class="intro">
 <h2>Bienvenue sur RICHYPRO IA</h2>
-<p>Retrouve les rencontres et les résultats de tes compétitions préférées.</p>
+<p>Retrouve les rencontres et les prédictions de tes compétitions préférées.</p>
 </section>
+
 <h3>Compétitions</h3>
 <div class="competitions" id="competitions">Chargement...</div>
-<h3>Matchs récents et à venir</h3>
+
+<h3>Matchs à venir et prédictions 1X2</h3>
 <button onclick="loadData()">Actualiser</button>
+
 <div id="message">Connexion à Supabase...</div>
 <div id="matches"></div>
 </main>
+
 <script>
 const SUPABASE_URL="https://qdtpqokehfdqtkttsztr.supabase.co";
 const SUPABASE_KEY="sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f";
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 async function loadData(){
 const message=document.getElementById("message");
 const matchesBox=document.getElementById("matches");
 const competitionsBox=document.getElementById("competitions");
+
 message.textContent="Chargement des données...";
 matchesBox.innerHTML="";
+
 try{
-const [compResult,matchResult,teamResult]=await Promise.all([
-db.from("competitions").select("id,name,country").eq("is_active",true),
-db.from("matches").select("*").order("kickoff_at",{ascending:true}).limit(50),
-db.from("teams").select("id,name,short_name")
+const [compResult,predictionResult]=await Promise.all([
+db.from("competitions")
+.select("id,name,country")
+.eq("is_active",true),
+
+db.from("upcoming_match_predictions")
+.select("match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,victoire_domicile,match_nul,victoire_exterieure")
+.order("kickoff_at",{ascending:true})
+.limit(50)
 ]);
+
 if(compResult.error)throw compResult.error;
-if(matchResult.error)throw matchResult.error;
-if(teamResult.error)throw teamResult.error;
+if(predictionResult.error)throw predictionResult.error;
+
 const competitions=compResult.data||[];
-const matches=matchResult.data||[];
-const teams=teamResult.data||[];
-const compMap=Object.fromEntries(competitions.map(c=>[c.id,c.name]));
-const teamMap=Object.fromEntries(teams.map(t=>[t.id,t.short_name||t.name]));
+const matches=predictionResult.data||[];
+
 competitionsBox.innerHTML=competitions.length?
-competitions.map(c=>`<span class="competition">${escapeHTML(c.name)}</span>`).join(""):"Aucune compétition disponible.";
+competitions.map(c=>
+`<span class="competition">${escapeHTML(c.name)}</span>`
+).join("")
+:"Aucune compétition disponible.";
+
 if(!matches.length){
-matchesBox.innerHTML="<p>Aucun match disponible pour le moment.</p>";
+matchesBox.innerHTML='<p class="empty">Aucun match à venir disponible.</p>';
 }else{
+
 matchesBox.innerHTML=matches.map(m=>{
-const home=teamMap[m.home_team_id]||"Équipe domicile";
-const away=teamMap[m.away_team_id]||"Équipe extérieure";
-const date=m.kickoff_at?new Date(m.kickoff_at).toLocaleString("fr-FR"):"Date inconnue";
-const score=m.home_score!==null&&m.away_score!==null?`${m.home_score} - ${m.away_score}`:"VS";
-return `<article class="match">
-<div class="league">${escapeHTML(compMap[m.competition_id]||"Compétition")}</div>
-<div class="teams"><span>${escapeHTML(home)}</span><span class="score">${score}</span><span>${escapeHTML(away)}</span></div>
-<div class="details">${date} · <span class="status">${escapeHTML(m.status||"scheduled")}</span></div>
-</article>`;
+
+const date=m.kickoff_at?
+new Date(m.kickoff_at).toLocaleString("fr-FR"):
+"Date inconnue";
+
+return `
+<article class="match">
+
+<div class="league">${escapeHTML(m.competition||"Compétition")}</div>
+
+<div class="teams">
+<span class="team">${escapeHTML(m.equipe_domicile||"Équipe domicile")}</span>
+<span class="score">VS</span>
+<span class="team">${escapeHTML(m.equipe_exterieure||"Équipe extérieure")}</span>
+</div>
+
+<div class="details">${date}</div>
+
+<div class="prediction-title">PRÉDICTION DU MOTEUR RICHYPRO IA</div>
+
+<div class="probabilities">
+
+<div class="probability">
+<span>1 - Domicile</span>
+<strong>${formatProbability(m.victoire_domicile)}%</strong>
+</div>
+
+<div class="probability">
+<span>X - Nul</span>
+<strong>${formatProbability(m.match_nul)}%</strong>
+</div>
+
+<div class="probability">
+<span>2 - Extérieur</span>
+<strong>${formatProbability(m.victoire_exterieure)}%</strong>
+</div>
+
+</div>
+</article>
+`;
 }).join("");
 }
-message.textContent=`${matches.length} match(s) chargé(s) avec succès.`;
+
+message.textContent=`${matches.length} match(s) et leurs prédictions chargés.`;
+
 }catch(error){
 console.error(error);
-message.textContent="Erreur de connexion : "+(error.message||"Vérifie les accès Supabase.");
+message.textContent="Erreur : "+(error.message||"Vérifie la connexion Supabase.");
 }
 }
+
+function formatProbability(value){
+const number=Number(value);
+return Number.isFinite(number)?number.toFixed(2):"--";
+}
+
 function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+return String(value).replace(/[&<>"']/g,char=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[char]));
 }
+
 loadData();
 </script>
 </body>
