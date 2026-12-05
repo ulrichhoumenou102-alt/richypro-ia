@@ -5,121 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#06111d">
 <title>RICHYPRO IA — Football Intelligence</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#050d18;--panel:#0d1c2d;--panel2:#10243a;--line:#263e57;--muted:#9eb1c6;--green:#35e6a0;--green2:#0bbf83;--blue:#27b9f3;--gold:#f3c84b;--red:#ff7777}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% -15%,#123b42 0,#071421 40%,var(--bg) 78%);color:#f4f8fc;font-family:Arial,Helvetica,sans-serif;padding-bottom:86px}
-button,input,select{font:inherit}
-button{cursor:pointer}
-.hidden{display:none!important}
-header{padding:17px 16px 14px;border-bottom:1px solid #1d3a4b;background:rgba(4,15,25,.94);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+:root{--bg:#050d18;--panel:#0d1c2d;--line:#263e57;--muted:#9eb1c6;--green:#35e6a0;--gold:#f3c84b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#123b42 0,#071421 40%,var(--bg) 78%);color:#f4f8fc;font-family:Arial,Helvetica,sans-serif;padding-bottom:82px}
+button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+header{padding:16px;border-bottom:1px solid #1d3a4b;background:#040f19;position:sticky;top:0;z-index:20}
 .topbar{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
-.brand-ball{width:48px;height:48px;border:2px solid var(--green);border-radius:50%;display:grid;place-items:center;font-size:25px;box-shadow:0 0 20px #0bdc8b55}
-.brand h1{font-size:22px;font-style:italic;letter-spacing:.5px;margin:0;font-weight:900}
-.brand h1 span{color:var(--green)}
-.brand p{margin:3px 0 0;font-size:9px;letter-spacing:3px;color:#b7c8d7}
-.header-actions{display:flex;gap:8px;align-items:center}
-.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#11243a;color:white;font-size:18px}
-main{max-width:1100px;margin:auto;padding:16px}
-.auth-box{max-width:470px;margin:35px auto;background:linear-gradient(145deg,#102840,#0a1727);border:1px solid var(--line);padding:22px;border-radius:18px;box-shadow:0 18px 55px #0006}
-.auth-box h2{margin:0 0 7px}.auth-box p{color:var(--muted);font-size:13px;line-height:1.5}
-label{display:block;font-size:12px;color:#c3d0dc;margin:12px 0 5px}
-input{width:100%;padding:13px;border-radius:10px;border:1px solid #35506b;background:#071523;color:white}
-.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:#03150f;font-weight:800}
-.btn.secondary{background:#18324a;color:#e8f3fb;border:1px solid var(--line)}
-.btn:disabled{opacity:.5}
-.auth-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
-#authMessage,#message,#couponMessage{font-size:13px;color:#f4cf78;line-height:1.5;margin-top:12px}
-#privateArea{padding-bottom:18px}
-.hero{min-height:145px;border:1px solid #176b5b;border-radius:18px;padding:23px 20px;background:radial-gradient(circle at 83% 48%,#0a8d6b88,transparent 26%),linear-gradient(105deg,#0e2636,#071522 70%);box-shadow:inset 0 0 35px #0b9e6a22;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
-.hero h2{font-size:clamp(23px,5vw,36px);margin:0 0 8px}.hero p{color:#c3d5e3;margin:0;font-style:italic}
-.hero-ball{font-size:74px;filter:drop-shadow(0 0 18px #00e79b);padding:0 16px}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 25px}
-.metric{background:linear-gradient(145deg,#112943,#0b1929);border:1px solid #2b4864;border-radius:14px;padding:14px 10px;text-align:center;min-width:0}
-.metric .symbol{font-size:22px;color:var(--green)}.metric strong{display:block;font-size:25px;margin:5px 0}.metric span{font-size:11px;color:#b8c8d7;line-height:1.35}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:23px 0 12px}
-.section-head h2,.section-head h3{margin:0;font-size:19px}
-.section-head a,.text-link{color:var(--green);font-size:13px;text-decoration:none;cursor:pointer}
-.priority{background:#174c34;color:#8effbd;padding:7px 12px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
-.notice{background:#17283a;border:1px solid #38506a;border-radius:12px;padding:13px;color:#c3d2df;font-size:13px;line-height:1.55;margin:12px 0}
-.notice strong{color:#fff}.notice.warning{border-color:#765f2c;background:#2c2618;color:#f3dfaa}
-.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
-.chip{flex:0 0 auto;background:#142a40;color:#c2d4e4;border:1px solid #29445f;padding:9px 13px;border-radius:22px;font-size:12px}
-.chip.active{background:var(--green);color:#061a12;border-color:var(--green);font-weight:bold}
-.opportunity-list{display:grid;gap:10px}
-.opportunity{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,.8fr);gap:14px;align-items:center;background:linear-gradient(110deg,#112941,#0c1b2c);border:1px solid #34516e;border-radius:15px;padding:15px}
-.match-meta{font-size:11px;color:#b8c8d8;margin-bottom:12px}.match-teams{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:6px;text-align:center;font-weight:700}
-.team-side{min-width:0}.team-side img{width:38px;height:38px;object-fit:contain;display:block;margin:0 auto 5px}.team-side span{font-size:13px;overflow-wrap:anywhere}.versus{font-size:11px;color:#8fa5ba}
-.pick-side{border-left:1px solid #3b536b;padding-left:16px}.tag{display:inline-block;background:#14533f;color:#8dffc0;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}.pick-name{font-weight:800;font-size:17px;margin:8px 0 3px}.pick-prob{font-size:30px;color:var(--green);font-weight:900}.quality{font-size:11px;color:#c1d0dd;background:#1c344d;border-radius:20px;padding:6px 9px;display:inline-block;margin-left:6px}
-.match-card{background:linear-gradient(145deg,#10263d,#0b1929);border:1px solid #29435e;border-radius:14px;padding:14px;margin-bottom:11px}
-.match-card-top{display:flex;justify-content:space-between;gap:10px;color:#a9bed1;font-size:11px;margin-bottom:12px}
-.match-card .match-teams{margin:8px 0}
-.match-status{display:inline-block;padding:5px 9px;border-radius:18px;background:#243d55;color:#d7e5f1;font-size:10px;font-weight:bold}
-.match-status.live{background:#5b2529;color:#ffb2b2}.match-status.finished{background:#164b39;color:#91f3c1}.match-status.postponed{background:#57451f;color:#f7d88a}
-.score{font-size:22px;color:var(--green);font-weight:900;text-align:center;margin:8px}
-.no-pick{border-top:1px solid #294158;margin-top:12px;padding-top:10px;color:#9fb1c4;font-size:12px;line-height:1.5}
-.grid-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.small-card{background:#10243a;border:1px solid #2a4560;border-radius:12px;padding:12px;min-width:0}
-.small-card strong{display:block;font-size:12px;margin:5px 0}.small-card span{color:var(--green);font-weight:800;font-size:17px}
-.panel{background:#0e2033;border:1px solid #29435e;border-radius:15px;padding:15px;margin-bottom:14px}
-.panel h3{margin:0 0 12px;font-size:16px}
-.week-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0}
-.week-nav strong{font-size:12px;color:var(--green);text-align:center}
-.week-nav .btn{padding:9px 11px;font-size:11px}
-.select{background:#10243a;color:white;border:1px solid #34506a;border-radius:9px;padding:10px;max-width:100%}
-.two-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.coupon-tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
-.coupon-tab{background:#142a40;color:#c3d4e3;border:1px solid #2b4560;border-radius:20px;padding:9px 13px;font-size:12px}
-.coupon-tab.active{background:var(--green);color:#061a12;font-weight:bold}
-.coupon-card{background:#10243a;border:1px solid #2b4560;border-radius:14px;padding:14px;margin-bottom:12px}
-.coupon-header{display:flex;justify-content:space-between;gap:8px;align-items:center}.coupon-header strong{color:var(--green)}
-.coupon-date{font-size:11px;color:#9fb2c5;margin:7px 0}
-.coupon-event{background:#091827;border:1px solid #253d55;border-radius:10px;padding:11px;margin-top:8px}
-.coupon-match{font-size:13px;font-weight:bold}.coupon-market{font-size:11px;color:#a9bdcf;margin-top:5px}
-.coupon-event-bottom{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px}
-.coupon-probability{color:var(--green);font-weight:bold}.event-result{font-size:10px;padding:4px 7px;border-radius:14px;background:#273c51}
-.event-result.won{background:#174a38;color:#9af2c4}.event-result.lost{background:#55272c;color:#ffaaaa}.event-result.void{background:#59471f;color:#ffe19a}
-.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat-box{background:#091827;border-radius:9px;padding:12px 5px;text-align:center}.stat-box strong{display:block;color:var(--green);font-size:20px}.stat-box span{font-size:10px;color:#a9bbcc}
-.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:520px;font-size:12px}th,td{padding:9px 7px;border-bottom:1px solid #294158;text-align:center}th{color:var(--green)}td:first-child,th:first-child{text-align:left}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(4,14,25,.97);border-top:1px solid #29445b;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px max(7px,env(safe-area-inset-bottom));backdrop-filter:blur(14px)}
-.nav-btn{border:0;background:transparent;color:#9fb2c8;padding:5px 2px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
-.nav-btn .nav-icon{font-size:22px;line-height:1.1}.nav-btn.active{color:var(--green);font-weight:800}.nav-btn.active:before{content:"";height:3px;width:42px;background:var(--green);border-radius:5px;position:absolute;top:0}
-.page{display:none}.page.active{display:block}
-.empty{color:#9fb2c4;font-size:13px;line-height:1.55;padding:10px 2px}
-#userInfo{font-size:12px;color:var(--green);margin-right:8px}
+.brand{display:flex;align-items:center;gap:11px}.brand-ball{width:45px;height:45px;border:2px solid var(--green);border-radius:50%;display:grid;place-items:center;font-size:24px}
+.brand h1{font-size:21px;font-style:italic;margin:0;font-weight:900}.brand h1 span{color:var(--green)}.brand p{margin:3px 0 0;font-size:9px;letter-spacing:3px;color:#b7c8d7}
+#userInfo{font-size:12px;color:var(--green)}.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#11243a;color:white;font-size:18px}
+main{max-width:1100px;margin:auto;padding:16px}.auth-box{max-width:470px;margin:35px auto;background:linear-gradient(145deg,#102840,#0a1727);border:1px solid var(--line);padding:22px;border-radius:18px}
+.auth-box p,.muted{color:var(--muted);font-size:13px;line-height:1.5}label{display:block;font-size:12px;color:#c3d0dc;margin:12px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #35506b;background:#071523;color:white}
+.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:#03150f;font-weight:800}.btn.secondary{background:#18324a;color:#e8f3fb;border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:wait}
+.auth-actions,.filters,.coupon-tabs,.two-filters{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+#authMessage,#message,#couponMessage{font-size:13px;color:var(--gold);line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
+.hero{min-height:135px;border:1px solid #176b5b;border-radius:18px;padding:22px;background:linear-gradient(105deg,#0e2636,#071522 70%);display:flex;align-items:center;justify-content:space-between}
+.hero h2{font-size:clamp(23px,5vw,36px);margin:0 0 8px}.hero p{color:#c3d5e3;margin:0;font-style:italic}.hero-ball{font-size:65px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 25px}.metric,.panel,.match-card,.coupon-card,.opportunity{background:linear-gradient(145deg,#112943,#0b1929);border:1px solid #2b4864;border-radius:14px;padding:14px}
+.metric{text-align:center}.metric strong{display:block;font-size:24px;margin:5px}.metric span{font-size:11px;color:#b8c8d7}.metric .symbol{font-size:20px;color:var(--green)}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 12px}.section-head h2,.section-head h3{margin:0;font-size:18px}
+.notice{background:#17283a;border:1px solid #38506a;border-radius:12px;padding:13px;color:#c3d2df;font-size:13px;line-height:1.55;margin:12px 0}.notice.warning{border-color:#765f2c;background:#2c2618;color:#f3dfaa}
+.priority,.tag{background:#174c34;color:#8effbd;padding:7px 11px;border-radius:20px;font-size:11px;font-weight:800}
+.page{display:none}.page.active{display:block}.opportunity-list{display:grid;gap:10px}
+.match-card{margin-bottom:11px}.match-card-top{display:flex;justify-content:space-between;gap:10px;color:#a9bed1;font-size:11px;margin-bottom:12px}
+.match-teams{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:6px;text-align:center;font-weight:700}.team-side{min-width:0}.team-side img{width:36px;height:36px;object-fit:contain;display:block;margin:0 auto 5px}.team-side span{font-size:13px;overflow-wrap:anywhere}.versus{font-size:11px;color:#8fa5ba}
+.match-status{display:inline-block;padding:5px 9px;border-radius:18px;background:#243d55;color:#d7e5f1;font-size:10px;font-weight:bold}.match-status.live{background:#5b2529;color:#ffb2b2}.match-status.finished{background:#164b39;color:#91f3c1}.score{text-align:center;color:var(--green);font-size:22px;font-weight:bold;margin:8px}
+.no-pick,.empty{color:#9fb1c4;font-size:12px;line-height:1.5;margin-top:12px}.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat-box{background:#091827;border-radius:9px;padding:12px 5px;text-align:center}.stat-box strong{display:block;color:var(--green);font-size:20px}.stat-box span{font-size:10px;color:#a9bbcc}
+.coupon-tab{background:#142a40;color:#c3d4e3;border:1px solid #2b4560;border-radius:20px;padding:9px 13px;font-size:12px}.coupon-tab.active{background:var(--green);color:#061a12;font-weight:bold}
+.coupon-event{background:#091827;border:1px solid #253d55;border-radius:10px;padding:11px;margin-top:8px}.coupon-date{font-size:11px;color:#9fb2c5;margin:7px 0}.coupon-market{font-size:11px;color:#a9bdcf;margin-top:5px}
+.coupon-event-bottom{display:flex;justify-content:space-between;margin-top:8px;font-size:12px}.coupon-probability{color:var(--green);font-weight:bold}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:500px;font-size:12px}th,td{padding:9px 7px;border-bottom:1px solid #294158;text-align:center}th{color:var(--green)}td:first-child,th:first-child{text-align:left}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#040e19;border-top:1px solid #29445b;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px max(7px,env(safe-area-inset-bottom))}
+.nav-btn{border:0;background:transparent;color:#9fb2c8;padding:5px 2px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px}.nav-btn .nav-icon{font-size:21px}.nav-btn.active{color:var(--green);font-weight:800}
 footer{text-align:center;color:#72879b;font-size:10px;padding:18px}
-@media(max-width:650px){
- main{padding:12px}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:11px 7px}.metric strong{font-size:22px}
- .hero{min-height:130px;padding:17px}.hero-ball{font-size:55px;padding:0 3px}
- .opportunity{grid-template-columns:1fr;gap:10px}.pick-side{border-left:0;border-top:1px solid #3b536b;padding:11px 0 0}
- .grid-cards{grid-template-columns:repeat(2,1fr)}.section-head h2,.section-head h3{font-size:17px}
- .brand h1{font-size:19px}.brand-ball{width:42px;height:42px}
-}
-@media(min-width:900px){body{padding-bottom:0}.bottom-nav{position:static;max-width:1100px;margin:25px auto 0;border:1px solid #29445b;border-radius:15px}.nav-btn.active:before{display:none}main{padding-top:22px}}
+@media(max-width:650px){main{padding:12px}.metrics{grid-template-columns:repeat(2,1fr)}.hero{padding:16px}.hero-ball{font-size:48px}.section-head h2{font-size:16px}}
+@media(min-width:900px){body{padding-bottom:0}.bottom-nav{position:static;max-width:1100px;margin:24px auto 0;border:1px solid #29445b;border-radius:15px}}
 </style>
 </head>
 <body>
-<header>
- <div class="topbar">
-  <div class="brand"><div class="brand-ball">⚽</div><div><h1>RICHYPRO <span>IA</span></h1><p>FOOTBALL INTELLIGENCE</p></div></div>
-  <div class="header-actions"><span id="userInfo"></span><button class="icon-btn" id="logoutBtn" title="Déconnexion">↗</button></div>
- </div>
-</header>
-
+<header><div class="topbar">
+ <div class="brand"><div class="brand-ball">⚽</div><div><h1>RICHYPRO <span>IA</span></h1><p>FOOTBALL INTELLIGENCE</p></div></div>
+ <div style="display:flex;align-items:center;gap:8px"><span id="userInfo"></span><button class="icon-btn" id="logoutBtn" type="button" title="Déconnexion">↗</button></div>
+</div></header>
 <main>
 <section id="authBox" class="auth-box">
  <h2>Espace membre</h2><p>Connecte-toi pour accéder au centre d'analyse RICHYPRO IA.</p>
- <div id="authForms">
-  <label>Nom d'utilisateur (inscription)</label><input id="displayName" type="text" placeholder="Ton nom">
-  <label>Adresse e-mail</label><input id="email" type="email" placeholder="exemple@email.com">
-  <label>Mot de passe</label><input id="password" type="password" placeholder="Minimum 6 caractères">
-  <div class="auth-actions"><button class="btn" id="signupBtn">Créer un compte</button><button class="btn secondary" id="loginBtn">Se connecter</button></div>
- </div><div id="authMessage"></div>
+ <label for="displayName">Nom d'utilisateur (inscription)</label><input id="displayName" autocomplete="name" placeholder="Ton nom">
+ <label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="email" placeholder="exemple@email.com">
+ <label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Minimum 6 caractères">
+ <div class="auth-actions"><button class="btn" id="signupBtn" type="button">Créer un compte</button><button class="btn secondary" id="loginBtn" type="button">Se connecter</button></div>
+ <div id="authMessage" role="status" aria-live="polite"></div>
 </section>
-
 <section id="privateArea" class="hidden">
  <section class="page active" id="page-home">
   <div class="hero"><div><h2>Centre de décision</h2><p>Vos analyses football des 7 prochains jours</p></div><div class="hero-ball">⚽</div></div>
@@ -129,81 +66,144 @@ footer{text-align:center;color:#72879b;font-size:10px;padding:18px}
    <div class="metric"><div class="symbol">◇</div><strong id="metricReliability">--</strong><span>Fiabilité mesurée</span></div>
    <div class="metric"><div class="symbol">♛</div><strong id="metricCoupons">0</strong><span>Coupons publiés</span></div>
   </div>
-  <div class="section-head"><h2>🏆 Meilleures opportunités</h2><span class="priority">PRIORITÉ IA</span></div>
+  <div class="section-head"><h2>Meilleures opportunités</h2><span class="priority">PRIORITÉ IA</span></div>
   <div id="homeOpportunities" class="opportunity-list"></div>
-  <div class="notice warning" id="validationNotice"><strong>Validation statistique en cours.</strong><br>Les probabilités supérieures à 80 % ne seront pas présentées comme des pronostics fiables tant que leur calibration et leurs résultats réels ne seront pas validés.</div>
-  <div class="section-head"><h3>Autres matchs à surveiller</h3><a class="text-link" data-go="matches">Voir tout →</a></div>
-  <div id="homeMatches"></div>
+  <div class="notice warning"><strong>Validation statistique en cours.</strong><br>Une probabilité supérieure à 80 % ne sera pas présentée comme fiable sans calibration et résultats réels suffisants.</div>
+  <div class="section-head"><h3>Autres matchs à surveiller</h3><button class="btn secondary" data-go="matches" type="button">Voir tout →</button></div><div id="homeMatches"></div>
  </section>
-
  <section class="page" id="page-matches">
-  <div class="section-head"><h2>Calendrier des matchs</h2><button class="btn secondary" id="refreshBtn">Actualiser</button></div>
-  <div class="two-filters"><select class="select" id="competitionFilter"><option value="all">Toutes les compétitions</option></select><input class="select" type="date" id="dateFilter"></div>
-  <div class="week-nav"><button class="btn secondary" id="prevDay">← 7 jours</button><strong id="rangeLabel">7 prochains jours</strong><button class="btn secondary" id="nextDay">7 jours →</button></div>
+  <div class="section-head"><h2>Calendrier des matchs</h2><button class="btn secondary" id="refreshBtn" type="button">Actualiser</button></div>
+  <div class="two-filters"><select id="competitionFilter"><option value="all">Toutes les compétitions</option></select><input id="dateFilter" type="date"></div>
+  <div class="section-head"><button class="btn secondary" id="prevDay" type="button">← 7 jours</button><strong id="rangeLabel">7 prochains jours</strong><button class="btn secondary" id="nextDay" type="button">7 jours →</button></div>
   <div id="matchesList"></div>
  </section>
-
- <section class="page" id="page-analyses">
-  <div class="section-head"><h2>Analyses & opportunités</h2></div>
-  <div class="notice"><strong>Filtre de publication :</strong> probabilité ≥ 80 %, données historiques suffisantes et validation statistique du marché. Les sélections non validées restent masquées.</div>
-  <div id="analysisSummary" class="panel"></div>
-  <div id="analysisList"></div>
+ <section class="page" id="page-analyses"><div class="section-head"><h2>Analyses & opportunités</h2></div>
+  <div class="notice">Publication réservée aux sélections à probabilité ≥ 80 %, avec données suffisantes et validation statistique du marché.</div>
+  <div id="analysisSummary" class="panel"></div><div id="analysisList"></div>
  </section>
-
- <section class="page" id="page-coupons">
-  <div class="section-head"><h2>Coupons IA</h2></div>
-  <div class="coupon-tabs"><button class="coupon-tab active" id="activeCouponsBtn">Coupons publiés</button><button class="coupon-tab" id="couponHistoryBtn">Historique</button></div>
-  <div class="panel" id="couponStats"></div>
-  <div id="activeCoupons"></div><div id="couponHistory" class="hidden"></div><div id="couponMessage"></div>
+ <section class="page" id="page-coupons"><div class="section-head"><h2>Coupons IA</h2></div>
+  <div class="coupon-tabs"><button class="coupon-tab active" id="activeCouponsBtn" type="button">Coupons publiés</button><button class="coupon-tab" id="couponHistoryBtn" type="button">Historique</button></div>
+  <div class="panel" id="couponStats"></div><div id="activeCoupons"></div><div id="couponHistory" class="hidden"></div><div id="couponMessage"></div>
  </section>
-
- <section class="page" id="page-stats">
-  <div class="section-head"><h2>Statistiques & performances</h2></div>
-  <div id="performanceStats" class="panel"></div>
-  <div class="section-head"><h3>Classement du championnat</h3></div>
-  <select class="select" id="tableCompetition"><option value="">Choisir un championnat</option></select>
-  <div id="competitionTable" class="panel" style="margin-top:12px"></div>
+ <section class="page" id="page-stats"><div class="section-head"><h2>Statistiques & performances</h2></div>
+  <div id="performanceStats" class="panel"></div><div class="section-head"><h3>Classement du championnat</h3></div>
+  <select id="tableCompetition"><option value="">Choisir un championnat</option></select><div id="competitionTable" class="panel" style="margin-top:12px"></div>
  </section>
- <div id="message"></div>
- <footer>RICHYPRO IA · Football Intelligence</footer>
+ <div id="message" role="status"></div><footer>RICHYPRO IA · Football Intelligence</footer>
 </section>
 </main>
-
 <nav class="bottom-nav hidden" id="bottomNav">
- <button class="nav-btn active" data-page="home"><span class="nav-icon">⌂</span>Accueil</button>
- <button class="nav-btn" data-page="matches"><span class="nav-icon">▦</span>Matchs</button>
- <button class="nav-btn" data-page="analyses"><span class="nav-icon">◉</span>Analyses</button>
- <button class="nav-btn" data-page="coupons"><span class="nav-icon">▤</span>Coupons</button>
- <button class="nav-btn" data-page="stats"><span class="nav-icon">▥</span>Stats</button>
+ <button class="nav-btn active" data-page="home" type="button"><span class="nav-icon">⌂</span>Accueil</button>
+ <button class="nav-btn" data-page="matches" type="button"><span class="nav-icon">▦</span>Matchs</button>
+ <button class="nav-btn" data-page="analyses" type="button"><span class="nav-icon">◉</span>Analyses</button>
+ <button class="nav-btn" data-page="coupons" type="button"><span class="nav-icon">▤</span>Coupons</button>
+ <button class="nav-btn" data-page="stats" type="button"><span class="nav-icon">▥</span>Stats</button>
 </nav>
-
 <script>
+"use strict";
 const SUPABASE_URL="https://qdtpqokehfdqtkttsztr.supabase.co";
 const SUPABASE_KEY="sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f";
-const TIME_ZONE="Africa/Porto-Novo";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentUserId=null,loading=false,loadVersion=0;
+const TIME_ZONE="Africa/Porto-Novo",MIN_PROBABILITY=80;
+const $=id=>document.getElementById(id);
+let db=null,currentUserId=null,loading=false,loadVersion=0;
 let competitions=[],matches=[],teams=[],marketRows=[],coupons=[],couponEvents=[],predictionResults=[];
-let activePage="home",couponTab="published",rangeStart=getLocalDateKey(new Date());
-const MIN_PROBABILITY=80;
+let couponTab="published",rangeStart=localDateKey(new Date());
 
-function $(id){return document.getElementById(id)}
-function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function getLocalDateKey(date){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);const g=t=>p.find(x=>x.type===t).value;return `${g("year")}-${g("month")}-${g("day")}`}
-function shiftDate(key,n){const d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
-function formatDate(v,withTime=true){if(!v)return "Date inconnue";return new Date(v).toLocaleString("fr-FR",{timeZone:TIME_ZONE,dateStyle:"medium",...(withTime?{timeStyle:"short"}:{})})}
-function normalizeStatus(v){const s=String(v||"").toLowerCase().trim();const a={"in_play":"live","inplay":"live","in progress":"live","1h":"live","2h":"live","ht":"live","halftime":"live","paused":"live","extra_time":"live","penalty_shootout":"live","completed":"finished","complete":"finished","ft":"finished","after_extra_time":"finished","after_penalties":"finished","not_started":"scheduled","timed":"scheduled","ns":"scheduled"};return a[s]||s}
-async function fetchAll(factory){let out=[],start=0;while(true){const {data,error}=await factory().range(start,start+999);if(error)throw error;const rows=data||[];out=out.concat(rows);if(rows.length<1000)break;start+=1000}return out}
 function setAuthMessage(t){$("authMessage").textContent=t}
-function showPage(page){activePage=page;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));if(page==="stats")renderPerformance();if(page==="analyses")renderAnalyses();window.scrollTo({top:0,behavior:"smooth"})}
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function localDateKey(d){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);const g=t=>p.find(x=>x.type===t).value;return `${g("year")}-${g("month")}-${g("day")}`}
+function shiftDate(k,n){const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function formatDate(v,time=true){if(!v)return"Date inconnue";return new Date(v).toLocaleString("fr-FR",{timeZone:TIME_ZONE,dateStyle:"medium",...(time?{timeStyle:"short"}:{})})}
+function statusOf(v){const s=String(v||"").toLowerCase().trim();const a={in_play:"live",inplay:"live","in progress":"live", "1h":"live","2h":"live",ht:"live",halftime:"live",paused:"live",extra_time:"live",penalty_shootout:"live",completed:"finished",complete:"finished",ft:"finished",after_extra_time:"finished",after_penalties:"finished",not_started:"scheduled",timed:"scheduled",ns:"scheduled"};return a[s]||s}
+function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+p));document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===p));if(p==="stats")renderPerformance();if(p==="analyses")renderAnalyses();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
-$("signupBtn").addEventListener("click",async()=>{const name=$("displayName").value.trim(),email=$("email").value.trim(),password=$("password").value;if(!name||!email||!password)return setAuthMessage("Remplis tous les champs.");if(password.length<6)return setAuthMessage("Mot de passe : 6 caractères minimum.");setAuthMessage("Création du compte...");const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname}});if(error)return setAuthMessage("Erreur : "+error.message);if(data.session){setAuthMessage("Compte créé.");renderSession(data.session)}else setAuthMessage("Compte créé. Confirme ton adresse e-mail avant de te connecter.")});
-$("loginBtn").addEventListener("click",async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return setAuthMessage("Saisis ton e-mail et ton mot de passe.");setAuthMessage("Connexion...");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)return setAuthMessage("Erreur : "+error.message);setAuthMessage("Connexion réussie.");renderSession(data.session)});
-$("logoutBtn").addEventListener("click",async()=>{const {error}=await db.auth.signOut();if(error){$("message").textContent=error.message;return}renderSession(null)});
-db.auth.onAuthStateChange((event,session)=>renderSession(session));
-db.auth.getSession().then(({data,error})=>{if(error)setAuthMessage(error.message);else renderSession(data.session)});
-function renderSession(session){const user=session?.user||null;if(user){$("authBox").classList.add("hidden");$("privateArea").classList.remove("hidden");$("bottomNav").classList.remove("hidden");$("userInfo").textContent=user.email||"Membre";if(currentUserId!==user.id){currentUserId=user.id;rangeStart=getLocalDateKey(new Date());loadData()}}else{currentUserId=null;loadVersion++;loading=false;$("authBox").classList.remove("hidden");$("privateArea").classList.add("hidden");$("bottomNav").classList.add("hidden");$("userInfo").textContent="";competitions=[];matches=[];teams=[];marketRows=[];coupons=[];couponEvents=[];predictionResults=[]}}
+function loadScript(url){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error("Chargement impossible : "+url));document.head.appendChild(s)})}
+async function initSupabase(){
+ try{
+  if(!window.supabase?.createClient)await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+  if(!window.supabase?.createClient)throw new Error("La bibliothèque Supabase ne fournit pas createClient.");
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  $("authMessage").textContent="Service de connexion prêt.";
+  db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>renderSession(session),0)});
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  renderSession(data.session);
+ }catch(e){
+  console.error("Initialisation Supabase :",e);
+  setAuthMessage("Connexion indisponible : "+(e.message||"vérifie Internet puis actualise la page."));
+ }
+}
+async function authAction(kind){
+ if(!db){setAuthMessage("Le service de connexion n'est pas prêt. Vérifie Internet puis actualise la page.");return}
+ const email=$("email").value.trim(),password=$("password").value,name=$("displayName").value.trim();
+ if(kind==="signup"&&!name){setAuthMessage("Saisis ton nom pour créer un compte.");return}
+ if(!email||!password){setAuthMessage("Saisis ton e-mail et ton mot de passe.");return}
+ if(kind==="signup"&&password.length<6){setAuthMessage("Mot de passe : 6 caractères minimum.");return}
+ const btn=$(kind==="signup"?"signupBtn":"loginBtn");btn.disabled=true;
+ setAuthMessage(kind==="signup"?"Création du compte...":"Connexion...");
+ try{
+  let result;
+  if(kind==="signup")result=await db.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname}});
+  else result=await db.auth.signInWithPassword({email,password});
+  if(result.error)throw result.error;
+  if(kind==="signup"&&!result.data.session)setAuthMessage("Compte créé. Vérifie ta boîte e-mail et confirme ton adresse avant de te connecter.");
+  else{setAuthMessage(kind==="signup"?"Compte créé.":"Connexion réussie.");if(result.data.session)renderSession(result.data.session)}
+ }catch(e){console.error(e);setAuthMessage("Erreur : "+(e.message||"opération impossible"))}
+ finally{btn.disabled=false}
+}
+$("signupBtn").addEventListener("click",()=>authAction("signup"));
+$("loginBtn").addEventListener("click",()=>authAction("login"));
+$("logoutBtn").addEventListener("click",async()=>{if(!db)return;const {error}=await db.auth.signOut();if(error)$("message").textContent=error.message;else renderSession(null)});
+function renderSession(session){
+ const user=session?.user||null;
+ if(user){$("authBox").classList.add("hidden");$("privateArea").classList.remove("hidden");$("bottomNav").classList.remove("hidden");$("userInfo").textContent=user.email||"Membre";if(currentUserId!==user.id){currentUserId=user.id;rangeStart=localDateKey(new Date());loadData()}}
+ else{currentUserId=null;loadVersion++;loading=false;$("authBox").classList.remove("hidden");$("privateArea").classList.add("hidden");$("bottomNav").classList.add("hidden");$("userInfo").textContent="";competitions=[];matches=[];teams=[];marketRows=[];coupons=[];couponEvents=[];predictionResults=[]}
+}
+async function fetchAll(queryFactory){let out=[],start=0;while(true){const {data,error}=await queryFactory().range(start,start+999);if(error)throw error;const rows=data||[];out.push(...rows);if(rows.length<1000)break;start+=1000}return out}
+async function loadData(){
+ if(!currentUserId||loading||!db)return;loading=true;const version=++loadVersion;$("message").textContent="Chargement du centre de décision...";$("refreshBtn").disabled=true;
+ try{
+  const [c,m,mv,pr]=await Promise.all([
+   fetchAll(()=>db.from("competitions").select("id,name,is_active").eq("is_active",true).order("name")),
+   fetchAll(()=>db.from("matches").select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status").order("kickoff_at",{ascending:true})),
+   fetchAll(()=>db.from("decision_center_markets_v2").select("match_id,competition_id,competition,kickoff_at,home_team_id,equipe_domicile,away_team_id,equipe_exterieure,minimum_matchs_historiques,fiabilite_donnees,statut_performance,probabilite_1x,probabilite_12,probabilite_x2,probabilite_dnb_domicile,probabilite_dnb_exterieur,under_15,over_15,under_25,over_25,under_35,over_35,probabilite_plus_05,probabilite_plus_45,probabilite_moins_45,btts_oui,btts_non,probabilite_domicile_marque,probabilite_domicile_ne_marque_pas,probabilite_exterieur_marque,probabilite_exterieur_ne_marque_pas,top_5_scores").gte("kickoff_at",new Date().toISOString()).lte("kickoff_at",new Date(Date.now()+7*86400000).toISOString()).eq("status","scheduled").order("kickoff_at",{ascending:true})),
+   fetchAll(()=>db.from("predictions").select("market,selection,probability,result,model_version,generated_at").eq("model_version","poisson-markets-v1"))
+  ]);
+  if(version!==loadVersion||!currentUserId)return;
+  competitions=c||[];matches=m||[];marketRows=mv||[];predictionResults=pr||[];
+  const ids=[...new Set(matches.flatMap(x=>[x.home_team_id,x.away_team_id]).filter(Boolean))];teams=[];
+  for(let i=0;i<ids.length;i+=200){const {data,error}=await db.from("teams").select("id,name,short_name,logo_url").in("id",ids.slice(i,i+200));if(error)throw error;teams.push(...(data||[]))}
+  await loadCoupons(version);if(version!==loadVersion||!currentUserId)return;
+  populateCompetitions();renderAll();$("message").textContent=`${matches.length} matchs chargés · ${marketRows.length} analyses disponibles.`;
+ }catch(e){console.error(e);$("message").textContent="Erreur de chargement : "+(e.message||"vérifie les droits de lecture Supabase.")}
+ finally{if(version===loadVersion){loading=false;$("refreshBtn").disabled=false}}
+}
+async function loadCoupons(version){
+ try{coupons=await fetchAll(()=>db.from("daily_coupons").select("id,coupon_date,coupon_number,status,published_at").in("status",["published","settled"]).order("coupon_date",{ascending:false}).order("coupon_number"));couponEvents=[];const ids=coupons.map(x=>x.id);
+  for(let i=0;i<ids.length;i+=200){const {data,error}=await db.from("daily_coupon_events").select("id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at").in("coupon_id",ids.slice(i,i+200)).order("created_at");if(error)throw error;couponEvents.push(...(data||[]))}
+  if(version!==loadVersion)return;
+ }catch(e){console.error("Coupons",e);coupons=[];couponEvents=[];$("couponMessage").textContent="Impossible de charger les coupons : "+e.message}
+}
+function populateCompetitions(){const opts='<option value="all">Toutes les compétitions</option>'+competitions.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("");$("competitionFilter").innerHTML=opts;$("tableCompetition").innerHTML='<option value="">Choisir un championnat</option>'+competitions.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("")}
+function teamMap(){return Object.fromEntries(teams.map(t=>[t.id,t]))}function compMap(){return Object.fromEntries(competitions.map(c=>[c.id,c.name]))}
+function teamLogo(t){return t?.logo_url?`<img src="${escapeHTML(t.logo_url)}" alt="" onerror="this.style.display='none'">`:'<div style="font-size:22px;margin-bottom:5px">⚽</div>'}
+function matchCard(m){const tm=teamMap(),h=tm[m.home_team_id]||{},a=tm[m.away_team_id]||{},s=statusOf(m.status),has=m.home_score!=null&&m.away_score!=null;const status=({scheduled:"À VENIR",live:"EN DIRECT",finished:"TERMINÉ",postponed:"REPORTÉ",cancelled:"ANNULÉ"})[s]||String(s||"STATUT INCONNU").toUpperCase();return `<article class="match-card"><div class="match-card-top"><span>${escapeHTML(compMap()[m.competition_id]||"Compétition")}</span><span>${escapeHTML(formatDate(m.kickoff_at))}</span></div><div class="match-teams"><div class="team-side">${teamLogo(h)}<span>${escapeHTML(h.name||"Domicile")}</span></div><div class="versus">VS</div><div class="team-side">${teamLogo(a)}<span>${escapeHTML(a.name||"Extérieur")}</span></div></div>${s==="live"||s==="finished"?`<div class="score">${has?escapeHTML(m.home_score+" - "+m.away_score):"Score en attente"}</div>`:""}<div style="text-align:center;margin-top:8px"><span class="match-status ${s}">${status}</span></div><div class="no-pick">Aucune opportunité validée pour ce match. Les sélections restent masquées tant que leur fiabilité n'est pas démontrée.</div></article>`}
+function nextMatches(){const today=localDateKey(new Date()),end=shiftDate(today,7);return matches.filter(m=>m.kickoff_at&&localDateKey(new Date(m.kickoff_at))>=today&&localDateKey(new Date(m.kickoff_at))<end&&statusOf(m.status)==="scheduled").sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at))}
+function filteredMatches(){const comp=$("competitionFilter").value||"all",end=shiftDate(rangeStart,7);return matches.filter(m=>m.kickoff_at&&localDateKey(new Date(m.kickoff_at))>=rangeStart&&localDateKey(new Date(m.kickoff_at))<end&&(comp==="all"||m.competition_id===comp)).sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at))}
+function renderAll(){renderHome();renderMatches();renderAnalyses();renderCoupons();renderPerformance();renderLeagueTable()}
+function renderHome(){const up=nextMatches();$("metricDays").textContent="7";$("metricPicks").textContent="0";$("metricReliability").textContent="--";$("metricCoupons").textContent=coupons.filter(c=>c.status==="published").length;$("homeOpportunities").innerHTML='<div class="notice"><strong>Aucune opportunité validée pour le moment.</strong><br>Le seuil de 80 % est appliqué, mais les marchés ne sont pas encore validés statistiquement.</div>';$("homeMatches").innerHTML=up.length?up.slice(0,3).map(matchCard).join(""):'<p class="empty">Aucun match programmé dans les 7 prochains jours.</p>'}
+function renderMatches(){const list=filteredMatches();$("rangeLabel").textContent=`Du ${formatDate(rangeStart+"T12:00:00Z",false)} au ${formatDate(shiftDate(rangeStart,6)+"T12:00:00Z",false)}`;$("matchesList").innerHTML=list.length?list.map(matchCard).join(""):'<p class="empty">Aucun match dans cette période. Utilise les flèches pour changer de période.</p>'}
+function renderAnalyses(){$("analysisSummary").innerHTML=`<h3>Contrôle de publication</h3><div class="stats-grid"><div class="stat-box"><strong>${marketRows.length}</strong><span>Analyses calculées</span></div><div class="stat-box"><strong>80 %</strong><span>Seuil minimal</span></div><div class="stat-box"><strong>0</strong><span>Marchés validés</span></div></div><p class="empty">Le modèle reste non validé statistiquement. Une probabilité calculée élevée ne suffit pas à établir sa fiabilité.</p>`;$("analysisList").innerHTML='<div class="notice warning">Aucune sélection n’est publiée comme recommandation fiable avant validation de la calibration et d’un échantillon suffisant de résultats.</div>'}
+function outcome(events){if(!events.length)return"pending";if(events.some(x=>x.result==="lost"))return"lost";if(events.every(x=>x.result==="won"))return"won";if(events.every(x=>x.result==="void"))return"void";if(events.every(x=>["won","void"].includes(x.result))&&events.some(x=>x.result==="won"))return"won";return"pending"}
+function resultLabel(r){return({pending:"EN ATTENTE",won:"GAGNÉ",lost:"PERDU",void:"ANNULÉ"})[r]||"EN ATTENTE"}
+function renderCoupons(){const by={};couponEvents.forEach(e=>(by[e.coupon_id]??=[]).push(e));const pub=coupons.filter(c=>c.status==="published"),settled=coupons.filter(c=>c.status==="settled");let won=0,lost=0,voided=0;settled.forEach(c=>{const r=outcome(by[c.id]||[]);if(r==="won")won++;if(r==="lost")lost++;if(r==="void")voided++});const decided=won+lost;
+ $("couponStats").innerHTML=`<h3>Statistiques des coupons</h3><div class="stats-grid"><div class="stat-box"><strong>${pub.length}</strong><span>Publiés</span></div><div class="stat-box"><strong>${settled.length}</strong><span>Réglés</span></div><div class="stat-box"><strong>${decided?(won/decided*100).toFixed(1)+"%":"--"}</strong><span>Réussite coupons</span></div></div><p class="empty">Gagnés : ${won} · Perdus : ${lost} · Annulés : ${voided}</p>`;
+ $("activeCouponsBtn").classList.toggle("active",couponTab==="published");$("couponHistoryBtn").classList.toggle("active",couponTab==="history");$("activeCoupons").classList.toggle("hidden",couponTab!=="published");$("couponHistory").classList.toggle("hidden",couponTab!=="history");$("activeCoupons").innerHTML=pub.length?pub.map(c=>couponCard(c,by[c.id]||[])).join(""):'<div class="notice">Aucun coupon publié actuellement.</div>';$("couponHistory").innerHTML=settled.length?settled.map(c=>couponCard(c,by[c.id]||[])).join(""):'<div class="notice">Aucun coupon réglé pour le moment.</div>';$("couponMessage").textContent=""
+}
+function couponCard(c,events){const tm=teamMap(),mm=Object.fromEntries(matches.map(m=>[m.id,m]));return `<article class="coupon-card"><strong style="color:var(--green)">COUPON ${escapeHTML(c.coupon_number)}</strong><span class="match-status">${c.status==="published"?"PUBLIÉ":"RÉGLÉ"}</span><div class="coupon-date">${escapeHTML(c.coupon_date)} · ${events.length} événements</div>${events.map(e=>{const m=mm[e.match_id]||{},h=tm[m.home_team_id]||{},a=tm[m.away_team_id]||{};return `<div class="coupon-event"><div><strong>${escapeHTML(h.name||"Domicile")} – ${escapeHTML(a.name||"Extérieur")}</strong></div><div class="coupon-market">${escapeHTML(e.market)} : ${escapeHTML(e.selection)}</div><div class="coupon-event-bottom"><span class="coupon-probability">${Number(e.probability||0).toFixed(2)}%</span><span>${resultLabel(e.result)}</span></div></div>`}).join("")}<div class="coupon-date">Résultat : ${resultLabel(outcome(events))}</div></article>`}
+function renderPerformance(){const settled=predictionResults.filter(p=>["won","lost"].includes(p.result)),wins=settled.filter(p=>p.result==="won").length,rate=settled.length?wins/settled.length*100:null,by={};settled.forEach(p=>{by[p.market]??={w:0,l:0};by[p.market][p.result==="won"?"w":"l"]++});$("performanceStats").innerHTML=`<h3>Performances mesurées — marchés multisélections</h3><div class="stats-grid"><div class="stat-box"><strong>${settled.length}</strong><span>Résultats évalués</span></div><div class="stat-box"><strong>${rate===null?"--":rate.toFixed(1)+"%"}</strong><span>Taux observé</span></div><div class="stat-box"><strong>${predictionResults.filter(p=>p.result==="pending").length}</strong><span>En attente</span></div></div><p class="empty">Le taux observé ne devient une mesure de fiabilité qu'avec un échantillon suffisant et une calibration par marché.</p>${Object.entries(by).map(([k,v])=>`<p class="empty">${escapeHTML(k)} : ${v.w} gagnées / ${v.l} perdues</p>`).join("")||'<p class="empty">Aucun résultat mult marchés évalué pour le moment.</p>'}`}
+function renderLeagueTable(){const id=$("tableCompetition").value;if(!id){$("competitionTable").innerHTML='<p class="empty">Choisis une compétition pour afficher son classement.</p>';return}const tm=teamMap(),ms=matches.filter(m=>m.competition_id===id),s={};ms.forEach(m=>{[m.home_team_id,m.away_team_id].forEach(tid=>{if(tid&&!s[tid])s[tid]={name:tm[tid]?.name||"Équipe",played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}});if(statusOf(m.status)!=="finished"||m.home_score==null||m.away_score==null)return;const h=s[m.home_team_id],a=s[m.away_team_id];if(!h||!a)return;const x=Number(m.home_score),y=Number(m.away_score);h.played++;a.played++;h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;if(x>y){h.w++;a.l++;h.pts+=3}else if(x<y){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}});const rows=Object.values(s).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));$("competitionTable").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th>Diff</th><th>Pts</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${escapeHTML(t.name)}</td><td>${t.played}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga}</td><td><strong style="color:var(--green)">${t.pts}</strong></td></tr>`).join("")}</tbody></table></div>`:'<p class="empty">Aucun résultat terminé disponible pour cette compétition.</p>'}
 $("refreshBtn").addEventListener("click",loadData);
 $("prevDay").addEventListener("click",()=>{rangeStart=shiftDate(rangeStart,-7);renderMatches()});
 $("nextDay").addEventListener("click",()=>{rangeStart=shiftDate(rangeStart,7);renderMatches()});
@@ -212,41 +212,10 @@ $("dateFilter").addEventListener("change",()=>{if($("dateFilter").value){rangeSt
 $("tableCompetition").addEventListener("change",renderLeagueTable);
 $("activeCouponsBtn").addEventListener("click",()=>{couponTab="published";renderCoupons()});
 $("couponHistoryBtn").addEventListener("click",()=>{couponTab="history";renderCoupons()});
-
-async function loadData(){if(!currentUserId||loading)return;loading=true;const v=++loadVersion;$("message").textContent="Chargement du centre de décision...";$("refreshBtn").disabled=true;try{
- const [c,m,mv,pr]=await Promise.all([
-  fetchAll(()=>db.from("competitions").select("id,name,is_active").eq("is_active",true).order("name")),
-  fetchAll(()=>db.from("matches").select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status").order("kickoff_at",{ascending:false})),
-  fetchAll(()=>db.from("decision_center_markets_v2").select("match_id,competition_id,competition,kickoff_at,home_team_id,equipe_domicile,away_team_id,equipe_exterieure,minimum_matchs_historiques,fiabilite_donnees,statut_performance,probabilite_1x,probabilite_12,probabilite_x2,probabilite_dnb_domicile,probabilite_dnb_exterieur,under_15,over_15,under_25,over_25,under_35,over_35,probabilite_plus_05,probabilite_plus_45,probabilite_moins_45,btts_oui,btts_non,probabilite_domicile_marque,probabilite_domicile_ne_marque_pas,probabilite_exterieur_marque,probabilite_exterieur_ne_marque_pas,top_5_scores").gte("kickoff_at",new Date().toISOString()).lte("kickoff_at",new Date(Date.now()+7*86400000).toISOString()).eq("status","scheduled").order("kickoff_at",{ascending:true})),
-  fetchAll(()=>db.from("predictions").select("market,selection,probability,result,model_version,generated_at").eq("model_version","poisson-markets-v1"))
- ]);
- if(v!==loadVersion||!currentUserId)return;competitions=c||[];matches=m||[];marketRows=mv||[];predictionResults=pr||[];
- const ids=[...new Set(matches.flatMap(x=>[x.home_team_id,x.away_team_id]).filter(Boolean))];teams=[];
- for(let i=0;i<ids.length;i+=200){const {data,error}=await db.from("teams").select("id,name,short_name,logo_url").in("id",ids.slice(i,i+200));if(error)throw error;teams=teams.concat(data||[])}
- await loadCoupons(v);if(v!==loadVersion||!currentUserId)return;populateCompetitionFilters();renderAll();$("message").textContent=`${matches.length} matchs chargés · ${marketRows.length} analyses disponibles.`; 
- }catch(e){console.error(e);$("message").textContent="Erreur de chargement : "+(e.message||"Vérifie les droits de lecture Supabase.")}finally{if(v===loadVersion){loading=false;$("refreshBtn").disabled=false}}}
-async function loadCoupons(v){try{coupons=await fetchAll(()=>db.from("daily_coupons").select("id,coupon_date,coupon_number,status,published_at").in("status",["published","settled"]).order("coupon_date",{ascending:false}).order("coupon_number"));couponEvents=[];const ids=coupons.map(x=>x.id);for(let i=0;i<ids.length;i+=200){const {data,error}=await db.from("daily_coupon_events").select("id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at").in("coupon_id",ids.slice(i,i+200)).order("created_at");if(error)throw error;couponEvents=couponEvents.concat(data||[])}if(v!==loadVersion)return}catch(e){console.error("Coupons",e);coupons=[];couponEvents=[];$("couponMessage").textContent="Impossible de charger les coupons : "+e.message}}
-function populateCompetitionFilters(){const opts='<option value="all">Toutes les compétitions</option>'+competitions.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("");$("competitionFilter").innerHTML=opts;$("tableCompetition").innerHTML='<option value="">Choisir un championnat</option>'+competitions.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("")}
-function getTeamsMap(){return Object.fromEntries(teams.map(t=>[t.id,t]))}
-function getCompetitionMap(){return Object.fromEntries(competitions.map(c=>[c.id,c.name]))}
-function logo(url,name){return url?`<img src="${escapeHTML(url)}" alt="" onerror="this.style.display='none'">`:`<div style="font-size:22px;margin-bottom:5px">⚽</div>`}
-function statusLabel(s){return ({scheduled:"À VENIR",live:"EN DIRECT",finished:"TERMINÉ",postponed:"REPORTÉ",cancelled:"ANNULÉ"})[s]||String(s||"STATUT INCONNU").toUpperCase()}
-function matchCard(m){const tm=getTeamsMap(),home=tm[m.home_team_id]||{},away=tm[m.away_team_id]||{},s=normalizeStatus(m.status),has=m.home_score!=null&&m.away_score!=null;return `<article class="match-card"><div class="match-card-top"><span>${escapeHTML(getCompetitionMap()[m.competition_id]||"Compétition")}</span><span>${escapeHTML(formatDate(m.kickoff_at))}</span></div><div class="match-teams"><div class="team-side">${logo(home.logo_url,home.name)}<span>${escapeHTML(home.name||"Domicile")}</span></div><div class="versus">VS</div><div class="team-side">${logo(away.logo_url,away.name)}<span>${escapeHTML(away.name||"Extérieur")}</span></div></div>${s==="live"||s==="finished"?`<div class="score">${has?escapeHTML(m.home_score+" - "+m.away_score):"Score en attente"}</div>`:""}<div style="text-align:center;margin-top:8px"><span class="match-status ${s}">${statusLabel(s)}</span></div><div class="no-pick">Aucune opportunité validée pour ce match. Les marchés restent masqués tant que leur fiabilité statistique n'est pas démontrée.</div></article>`}
-function getNextMatches(){const end=shiftDate(getLocalDateKey(new Date()),7);return matches.filter(m=>{if(!m.kickoff_at)return false;const d=getLocalDateKey(new Date(m.kickoff_at));return d>=getLocalDateKey(new Date())&&d<end&&normalizeStatus(m.status)==="scheduled"}).sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at))}
-function getFilteredMatches(){const comp=$("competitionFilter").value||"all";const end=shiftDate(rangeStart,7);return matches.filter(m=>{if(!m.kickoff_at)return false;const d=getLocalDateKey(new Date(m.kickoff_at));return d>=rangeStart&&d<end&&(comp==="all"||m.competition_id===comp)}).sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at))}
-function renderAll(){renderHome();renderMatches();renderAnalyses();renderCoupons();renderPerformance()}
-function renderHome(){const upcoming=getNextMatches();$("metricDays").textContent="7";$("metricPicks").textContent="0";$("metricReliability").textContent="--";$("metricCoupons").textContent=coupons.filter(c=>c.status==="published").length;$("homeOpportunities").innerHTML='<div class="notice"><strong>Aucune opportunité validée pour le moment.</strong><br>Le seuil de 80 % est appliqué, mais la calibration historique des marchés doit encore être démontrée. Les probabilités élevées seules ne suffisent pas.</div>';$("homeMatches").innerHTML=upcoming.length?upcoming.slice(0,3).map(matchCard).join(""):'<p class="empty">Aucun match programmé dans les 7 prochains jours.</p>'}
-function renderMatches(){const list=getFilteredMatches();$("rangeLabel").textContent=`Du ${formatDate(rangeStart+"T12:00:00Z",false)} au ${formatDate(shiftDate(rangeStart,6)+"T12:00:00Z",false)}`;$("matchesList").innerHTML=list.length?list.map(matchCard).join(""):'<p class="empty">Aucun match dans cette période. Utilise les flèches pour changer de période.</p>'}
-function renderAnalyses(){$("analysisSummary").innerHTML=`<h3>Contrôle de publication</h3><div class="stats-grid"><div class="stat-box"><strong>${marketRows.length}</strong><span>Analyses calculées</span></div><div class="stat-box"><strong>80 %</strong><span>Seuil minimal</span></div><div class="stat-box"><strong>0</strong><span>Marchés validés</span></div></div><p class="empty">Le statut actuel du backtest est « non validé ». Par conséquent, aucune sélection n'est publiée comme fiable, même si sa probabilité calculée dépasse 80 %.</p>`;$("analysisList").innerHTML='<div class="notice warning">Les analyses détaillées ne seront exposées comme recommandations qu'après validation de la calibration et d'un échantillon suffisant de résultats terminés.</div>'}
-function couponOutcome(ev){if(!ev.length)return"pending";if(ev.some(x=>x.result==="lost"))return"lost";if(ev.every(x=>x.result==="won"))return"won";if(ev.every(x=>x.result==="void"))return"void";if(ev.every(x=>["won","void"].includes(x.result))&&ev.some(x=>x.result==="won"))return"won";return"pending"}
-function resultText(r){return({pending:"EN ATTENTE",won:"GAGNÉ",lost:"PERDU",void:"ANNULÉ"})[r]||"EN ATTENTE"}
-function renderCoupons(){const by={};couponEvents.forEach(e=>(by[e.coupon_id]??=[]).push(e));const published=coupons.filter(c=>c.status==="published"),settled=coupons.filter(c=>c.status==="settled");let won=0,lost=0,voided=0;settled.forEach(c=>{const r=couponOutcome(by[c.id]||[]);if(r==="won")won++;if(r==="lost")lost++;if(r==="void")voided++});const decided=won+lost;$("couponStats").innerHTML=`<h3>Statistiques des coupons</h3><div class="stats-grid"><div class="stat-box"><strong>${published.length}</strong><span>Publiés</span></div><div class="stat-box"><strong>${settled.length}</strong><span>Réglés</span></div><div class="stat-box"><strong>${decided?(won/decided*100).toFixed(1)+"%":"--"}</strong><span>Réussite coupons</span></div></div><p class="empty">Gagnés : ${won} · Perdus : ${lost} · Annulés : ${voided}</p>`;$("activeCouponsBtn").classList.toggle("active",couponTab==="published");$("couponHistoryBtn").classList.toggle("active",couponTab==="history");$("activeCoupons").classList.toggle("hidden",couponTab!=="published");$("couponHistory").classList.toggle("hidden",couponTab!=="history");$("activeCoupons").innerHTML=published.length?published.map(c=>couponCard(c,by[c.id]||[])).join(""):'<div class="notice">Aucun coupon publié actuellement.</div>';$("couponHistory").innerHTML=settled.length?settled.map(c=>couponCard(c,by[c.id]||[])).join(""):'<div class="notice">Aucun coupon réglé pour le moment.</div>';$("couponMessage").textContent=""}
-function couponCard(c,events){const tm=getTeamsMap(),mm=Object.fromEntries(matches.map(m=>[m.id,m]));return `<article class="coupon-card"><div class="coupon-header"><strong>COUPON ${c.coupon_number}</strong><span class="match-status ${c.status==="published"?"finished":""}">${c.status==="published"?"PUBLIÉ":"RÉGLÉ"}</span></div><div class="coupon-date">${escapeHTML(c.coupon_date)} · ${events.length} événements</div>${events.map(e=>{const m=mm[e.match_id]||{},h=tm[m.home_team_id]||{},a=tm[m.away_team_id]||{};return `<div class="coupon-event"><div class="coupon-match">${escapeHTML(h.name||"Domicile")} – ${escapeHTML(a.name||"Extérieur")}</div><div class="coupon-market">${escapeHTML(e.market)} : <strong>${escapeHTML(e.selection)}</strong></div><div class="coupon-event-bottom"><span class="coupon-probability">${Number(e.probability).toFixed(2)}%</span><span class="event-result ${escapeHTML(e.result)}">${resultText(e.result)}</span></div></div>`}).join("")}<div class="coupon-date">Résultat : ${resultText(couponOutcome(events))}</div></article>`}
-function renderPerformance(){const settled=predictionResults.filter(p=>["won","lost"].includes(p.result));const wins=settled.filter(p=>p.result==="won").length;const rate=settled.length?wins/settled.length*100:null;const by={};settled.forEach(p=>{by[p.market]??={w:0,l:0};by[p.market][p.result==="won"?"w":"l"]++});$("performanceStats").innerHTML=`<h3>Performances mesurées — marchés multisélections</h3><div class="stats-grid"><div class="stat-box"><strong>${settled.length}</strong><span>Résultats évalués</span></div><div class="stat-box"><strong>${rate===null?"--":rate.toFixed(1)+"%"}</strong><span>Taux observé</span></div><div class="stat-box"><strong>${predictionResults.filter(p=>p.result==="pending").length}</strong><span>En attente</span></div></div><p class="empty">Le taux observé ne devient une mesure de fiabilité qu'avec un échantillon suffisant et une calibration par marché.</p>${Object.keys(by).length?Object.entries(by).map(([k,v])=>`<p class="empty">${escapeHTML(k)} : ${v.w} gagnées / ${v.l} perdues</p>`).join(""):'<p class="empty">Aucun résultat mult marchés évalué pour le moment.</p>'}`}
-function renderLeagueTable(){const id=$("tableCompetition").value;if(!id){$("competitionTable").innerHTML='<p class="empty">Choisis une compétition pour afficher son classement.</p>';return}const tm=getTeamsMap(),ms=matches.filter(m=>m.competition_id===id),s={};ms.forEach(m=>{[m.home_team_id,m.away_team_id].forEach(tid=>{if(tid&&!s[tid])s[tid]={name:tm[tid]?.name||"Équipe",played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}});if(normalizeStatus(m.status)!=="finished"||m.home_score==null||m.away_score==null)return;const h=s[m.home_team_id],a=s[m.away_team_id];if(!h||!a)return;const x=Number(m.home_score),y=Number(m.away_score);h.played++;a.played++;h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;if(x>y){h.w++;a.l++;h.pts+=3}else if(x<y){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}});const rows=Object.values(s).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));$("competitionTable").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th>Diff</th><th>Pts</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${escapeHTML(t.name)}</td><td>${t.played}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga}</td><td><strong style="color:var(--green)">${t.pts}</strong></td></tr>`).join("")}</tbody></table></div>`:'<p class="empty">Aucun résultat terminé disponible pour cette compétition.</p>'}
-async function refreshScores(){if(!currentUserId||document.hidden)return;try{const start=rangeStart+"T00:00:00+01:00",end=shiftDate(rangeStart,7)+"T00:00:00+01:00";const {data,error}=await db.from("matches").select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status").gte("kickoff_at",start).lt("kickoff_at",end);if(error)throw error;const map=new Map((data||[]).map(m=>[m.id,m]));matches=matches.map(m=>map.has(m.id)?{...m,...map.get(m.id)}:m);renderHome();renderMatches();renderLeagueTable()}catch(e){console.warn("Actualisation scores",e)}}
+async function refreshScores(){if(!currentUserId||document.hidden||!db)return;try{const start=rangeStart+"T00:00:00+01:00",end=shiftDate(rangeStart,7)+"T00:00:00+01:00";const {data,error}=await db.from("matches").select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status").gte("kickoff_at",start).lt("kickoff_at",end);if(error)throw error;const map=new Map((data||[]).map(m=>[m.id,m]));matches=matches.map(m=>map.has(m.id)?{...m,...map.get(m.id)}:m);renderHome();renderMatches();renderLeagueTable()}catch(e){console.warn("Actualisation scores",e)}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshScores()});
 setInterval(refreshScores,45000);
+initSupabase();
 </script>
 </body>
 </html>
