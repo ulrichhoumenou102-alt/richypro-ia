@@ -18,11 +18,7 @@ main{padding:18px;max-width:900px;margin:auto}
 .intro p{color:#b6c5d5;margin:0}
 h3{margin:22px 0 12px}
 .competitions{display:flex;gap:9px;flex-wrap:wrap}
-.competition{
-background:#172b40;padding:10px 13px;border-radius:20px;
-color:#b9d9ce;font-size:13px;border:1px solid #263b52;
-cursor:pointer
-}
+.competition{background:#172b40;padding:10px 13px;border-radius:20px;color:#b9d9ce;font-size:13px;border:1px solid #263b52;cursor:pointer}
 .competition.active{background:#38d996;color:#07151a;border-color:#38d996;font-weight:bold}
 .selection-info{color:#aab8c9;font-size:13px;margin:14px 0}
 .match{background:#122238;border:1px solid #263b52;padding:16px;border-radius:14px;margin-bottom:14px}
@@ -73,12 +69,42 @@ label{font-size:13px;color:#c5d2df}
 .week-navigation button{font-size:12px;padding:10px}
 .week-navigation strong{color:#38d996;font-size:13px;text-align:center}
 .competition-group-title{color:#38d996;background:#101e32;padding:12px;border-radius:9px;margin:20px 0 12px;border-left:3px solid #38d996}
+
+/* COUPONS IA */
+.coupon-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
+.coupon-tab{background:#172b40;color:#b9d9ce;border:1px solid #263b52}
+.coupon-tab.active{background:#38d996;color:#07151a;border-color:#38d996}
+.coupon-card{background:#122238;border:1px solid #263b52;border-radius:14px;padding:15px;margin-bottom:14px}
+.coupon-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.coupon-header strong{color:#38d996;font-size:16px}
+.coupon-date{font-size:12px;color:#aab8c9}
+.coupon-badge{font-size:11px;padding:6px 9px;border-radius:20px;background:#263b52;color:#d5e0ec;font-weight:bold}
+.coupon-badge.published{background:#173d32;color:#75e8b6}
+.coupon-badge.settled{background:#263b52;color:#c9d8ea}
+.coupon-event{background:#0b192a;border:1px solid #263b52;border-radius:10px;padding:12px;margin-top:9px}
+.coupon-match{font-size:13px;font-weight:bold;line-height:1.5}
+.coupon-market{font-size:12px;color:#aab8c9;margin-top:6px}
+.coupon-event-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.coupon-probability{color:#38d996;font-weight:bold;font-size:14px}
+.event-result{font-size:11px;font-weight:bold;padding:5px 8px;border-radius:15px;background:#263b52;color:#d5e0ec}
+.event-result.won{background:#173d32;color:#75e8b6}
+.event-result.lost{background:#572323;color:#ffaaaa}
+.event-result.void{background:#493b20;color:#f4d18a}
+.coupon-footer{border-top:1px solid #263b52;margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#aab8c9}
+.coupon-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.coupon-stat{background:#0b192a;border-radius:9px;padding:12px 5px;text-align:center}
+.coupon-stat strong{display:block;color:#38d996;font-size:20px}
+.coupon-stat span{font-size:11px;color:#aab8c9}
+.coupon-section{margin-top:25px}
+#couponMessage{margin:10px 0}
+.coupon-empty{background:#122238;border:1px solid #263b52;padding:15px;border-radius:12px;color:#aab8c9;font-size:13px;line-height:1.6}
 @media(max-width:480px){
   main{padding:13px}
   .week-navigation{justify-content:center}
   .week-navigation strong{width:100%;order:-1}
   .probability{padding:9px 4px}
   .probability strong{font-size:16px}
+  .coupon-stat-grid{grid-template-columns:repeat(3,1fr)}
 }
 </style>
 </head>
@@ -136,6 +162,19 @@ label{font-size:13px;color:#c5d2df}
 
 <div id="message"></div>
 <div id="matches"></div>
+
+<!-- COUPONS IA -->
+<section class="coupon-section">
+<h3 class="section-title">Coupons IA</h3>
+<div class="coupon-tabs">
+<button id="activeCouponsBtn" class="coupon-tab active">Coupons publiés</button>
+<button id="couponHistoryBtn" class="coupon-tab">Historique</button>
+</div>
+<div id="couponStats" class="stats-box"></div>
+<div id="activeCoupons"></div>
+<div id="couponHistory" class="hidden"></div>
+<div id="couponMessage" class="empty"></div>
+</section>
 </div>
 </main>
 
@@ -151,9 +190,12 @@ let competitionsList=[];
 let allMatches=[];
 let allTeams=[];
 let allPredictions=[];
+let allCoupons=[];
+let allCouponEvents=[];
 let selectedCompetition="all";
 let selectedWeekStart=getMonday(getLocalDateKey(new Date()));
 let isLoading=false;
+let selectedCouponTab="published";
 
 function showAuthMessage(text){
   document.getElementById("authMessage").textContent=text;
@@ -207,7 +249,17 @@ document.getElementById("currentWeekBtn").addEventListener("click",()=>{
   renderMatches();
 });
 
-// CHARGEMENT COMPLET PAR PAGES : PAS DE LIMITE FIXE A 50 OU 1000
+document.getElementById("activeCouponsBtn").addEventListener("click",()=>{
+  selectedCouponTab="published";
+  renderCoupons();
+});
+
+document.getElementById("couponHistoryBtn").addEventListener("click",()=>{
+  selectedCouponTab="history";
+  renderCoupons();
+});
+
+// CHARGEMENT COMPLET PAR PAGES
 async function fetchAllRows(queryFactory){
   let all=[];
   let start=0;
@@ -246,10 +298,13 @@ function renderAuth(session){
   }else{
     currentUserId=null;
     loadVersion++;
+    isLoading=false;
     competitionsList=[];
     allMatches=[];
     allTeams=[];
     allPredictions=[];
+    allCoupons=[];
+    allCouponEvents=[];
     forms.classList.remove("hidden");
     userArea.classList.add("hidden");
     privateArea.classList.add("hidden");
@@ -257,6 +312,10 @@ function renderAuth(session){
     document.getElementById("competitionStats").innerHTML="";
     document.getElementById("matches").innerHTML="";
     document.getElementById("message").textContent="";
+    document.getElementById("activeCoupons").innerHTML="";
+    document.getElementById("couponHistory").innerHTML="";
+    document.getElementById("couponStats").innerHTML="";
+    document.getElementById("couponMessage").textContent="";
     userInfo.textContent="";
   }
 }
@@ -317,7 +376,7 @@ document.getElementById("refreshBtn").addEventListener("click",async()=>{
   if(currentUserId)await loadData();
 });
 
-// CHARGEMENT INITIAL DES DONNEES
+// CHARGEMENT DES DONNEES
 async function loadData(){
   if(!currentUserId||isLoading)return;
   isLoading=true;
@@ -328,6 +387,7 @@ async function loadData(){
   message.textContent="Chargement des données...";
   document.getElementById("matches").innerHTML="";
   document.getElementById("competitionStats").innerHTML="";
+  document.getElementById("couponMessage").textContent="Chargement des coupons...";
 
   try{
     const [competitions,matches,predictions]=await Promise.all([
@@ -349,7 +409,6 @@ async function loadData(){
     const teamIds=[...new Set(allMatches.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(Boolean))];
     allTeams=[];
 
-    // Récupération des équipes par groupes pour éviter une requête URL trop longue.
     for(let i=0;i<teamIds.length;i+=200){
       const chunk=teamIds.slice(i,i+200);
       const {data,error}=await db.from("teams")
@@ -359,7 +418,12 @@ async function loadData(){
     }
 
     if(thisLoad!==loadVersion||!currentUserId)return;
+
+    await loadCouponData(thisLoad);
+
+    if(thisLoad!==loadVersion||!currentUserId)return;
     renderEverything();
+    renderCoupons();
     message.textContent=`${allMatches.length} matchs chargés • ${allPredictions.length} prédictions disponibles. Actualisation des scores toutes les 45 secondes.`;
   }catch(error){
     if(thisLoad!==loadVersion)return;
@@ -370,6 +434,40 @@ async function loadData(){
       isLoading=false;
       refreshButton.disabled=false;
     }
+  }
+}
+
+// CHARGEMENT DES COUPONS ET EVENEMENTS
+async function loadCouponData(version){
+  try{
+    const coupons=await fetchAllRows(()=>db.from("daily_coupons")
+      .select("id,coupon_date,coupon_number,status,published_at")
+      .in("status",["published","settled"])
+      .order("coupon_date",{ascending:false})
+      .order("coupon_number",{ascending:true}));
+
+    if(version!==loadVersion)return;
+    allCoupons=coupons||[];
+    allCouponEvents=[];
+
+    const couponIds=allCoupons.map(c=>c.id);
+    for(let i=0;i<couponIds.length;i+=200){
+      const chunk=couponIds.slice(i,i+200);
+      const events=await fetchAllRows(()=>db.from("daily_coupon_events")
+        .select("id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality")
+        .in("coupon_id",chunk)
+        .order("created_at",{ascending:true}));
+      allCouponEvents=allCouponEvents.concat(events||[]);
+    }
+
+    if(version!==loadVersion)return;
+    document.getElementById("couponMessage").textContent="";
+  }catch(error){
+    console.error("Erreur de chargement des coupons :",error);
+    allCoupons=[];
+    allCouponEvents=[];
+    document.getElementById("couponMessage").textContent=
+      "Impossible de charger les coupons : "+(error.message||"Vérifie les politiques d'accès Supabase.");
   }
 }
 
@@ -476,7 +574,7 @@ function renderStatistics(){
     </div>`;
 }
 
-// NORMALISATION DES STATUTS FOURNIS PAR LA SOURCE
+// NORMALISATION DES STATUTS
 function normalizeStatus(value){
   const raw=String(value||"").trim().toLowerCase();
   const aliases={
@@ -491,7 +589,7 @@ function normalizeStatus(value){
   return aliases[raw]||raw;
 }
 
-// AFFICHAGE HEBDOMADAIRE DES RENCONTRES ET PRONOSTICS
+// AFFICHAGE HEBDOMADAIRE DES MATCHS
 function renderMatches(){
   const box=document.getElementById("matches");
   const matches=getSelectedMatches();
@@ -582,8 +680,159 @@ function renderMatches(){
   `).join("");
 }
 
-// ACTUALISATION CIBLEE DES SCORES ET STATUTS DE LA SEMAINE AFFICHÉE
-// Les pronostics et les équipes ne sont pas rechargés à chaque actualisation.
+// CALCUL DU RESULTAT D'UN COUPON
+function getCouponOutcome(events){
+  if(!events.length)return "pending";
+  if(events.some(e=>e.result==="lost"))return "lost";
+  if(events.every(e=>e.result==="won"))return "won";
+  if(events.every(e=>e.result==="void"))return "void";
+  if(events.every(e=>["won","void"].includes(e.result))&&events.some(e=>e.result==="won"))return "won";
+  return "pending";
+}
+
+function resultLabel(result){
+  return {
+    pending:"EN ATTENTE",
+    won:"GAGNÉ",
+    lost:"PERDU",
+    void:"ANNULÉ"
+  }[result]||"EN ATTENTE";
+}
+
+function formatCouponDate(dateValue){
+  if(!dateValue)return "";
+  const d=new Date(dateValue+"T12:00:00");
+  return d.toLocaleDateString("fr-FR",{
+    timeZone:TIME_ZONE,day:"2-digit",month:"long",year:"numeric"
+  });
+}
+
+function formatKickoff(value){
+  if(!value)return "Date inconnue";
+  return new Date(value).toLocaleString("fr-FR",{
+    timeZone:TIME_ZONE,dateStyle:"medium",timeStyle:"short"
+  });
+}
+
+// STATISTIQUES ET AFFICHAGE DES COUPONS
+function renderCoupons(){
+  const activeBox=document.getElementById("activeCoupons");
+  const historyBox=document.getElementById("couponHistory");
+  const statsBox=document.getElementById("couponStats");
+  const message=document.getElementById("couponMessage");
+
+  document.getElementById("activeCouponsBtn").classList.toggle("active",selectedCouponTab==="published");
+  document.getElementById("couponHistoryBtn").classList.toggle("active",selectedCouponTab==="history");
+
+  const eventsByCoupon={};
+  allCouponEvents.forEach(event=>{
+    if(!eventsByCoupon[event.coupon_id])eventsByCoupon[event.coupon_id]=[];
+    eventsByCoupon[event.coupon_id].push(event);
+  });
+
+  const settledCoupons=allCoupons.filter(c=>c.status==="settled");
+  const publishedCoupons=allCoupons.filter(c=>c.status==="published");
+
+  let wonCoupons=0,lostCoupons=0,voidCoupons=0;
+  settledCoupons.forEach(c=>{
+    const outcome=getCouponOutcome(eventsByCoupon[c.id]||[]);
+    if(outcome==="won")wonCoupons++;
+    else if(outcome==="lost")lostCoupons++;
+    else if(outcome==="void")voidCoupons++;
+  });
+
+  const decidedCoupons=wonCoupons+lostCoupons;
+  const successRate=decidedCoupons?wonCoupons/decidedCoupons*100:0;
+  const pendingEvents=allCouponEvents.filter(e=>e.result==="pending").length;
+  const wonEvents=allCouponEvents.filter(e=>e.result==="won").length;
+  const lostEvents=allCouponEvents.filter(e=>e.result==="lost").length;
+
+  statsBox.innerHTML=`
+    <h3>Statistiques des coupons</h3>
+    <div class="coupon-stat-grid">
+      <div class="coupon-stat"><strong>${publishedCoupons.length}</strong><span>Publiés</span></div>
+      <div class="coupon-stat"><strong>${settledCoupons.length}</strong><span>Réglés</span></div>
+      <div class="coupon-stat"><strong>${decidedCoupons?successRate.toFixed(1)+"%":"--"}</strong><span>Réussite coupons</span></div>
+    </div>
+    <p class="empty">Coupons gagnés : ${wonCoupons} • Perdus : ${lostCoupons} • Annulés : ${voidCoupons}</p>
+    <p class="empty">Événements gagnés : ${wonEvents} • Perdus : ${lostEvents} • En attente : ${pendingEvents}</p>
+    <p class="empty">Le taux de réussite est calculé sur les coupons réglés gagnés ou perdus, pas sur la moyenne des probabilités.</p>
+  `;
+
+  activeBox.classList.toggle("hidden",selectedCouponTab!=="published");
+  historyBox.classList.toggle("hidden",selectedCouponTab!=="history");
+
+  if(selectedCouponTab==="published"){
+    if(!publishedCoupons.length){
+      activeBox.innerHTML='<div class="coupon-empty">Aucun coupon publié pour le moment. Les coupons apparaîtront ici après leur publication automatique.</div>';
+    }else{
+      activeBox.innerHTML=publishedCoupons.map(c=>renderCouponCard(c,eventsByCoupon[c.id]||[])).join("");
+    }
+  }else{
+    if(!settledCoupons.length){
+      historyBox.innerHTML='<div class="coupon-empty">Aucun coupon réglé pour le moment. Les coupons terminés apparaîtront ici automatiquement après le règlement de leurs événements.</div>';
+    }else{
+      historyBox.innerHTML=settledCoupons.map(c=>renderCouponCard(c,eventsByCoupon[c.id]||[])).join("");
+    }
+  }
+
+  if(!allCoupons.length&&!message.textContent){
+    message.textContent="Aucun coupon publié ou réglé n'est actuellement accessible.";
+  }else if(allCoupons.length){
+    message.textContent="";
+  }
+}
+
+function renderCouponCard(coupon,events){
+  const teamMap=Object.fromEntries(allTeams.map(t=>[t.id,t]));
+  const matchMap=Object.fromEntries(allMatches.map(m=>[m.id,m]));
+  const outcome=coupon.status==="settled"?getCouponOutcome(events):"pending";
+  const badgeClass=coupon.status==="published"?"published":"settled";
+  const badgeText=coupon.status==="published"?"PUBLIÉ":"RÉGLÉ";
+
+  const eventHTML=events.map(event=>{
+    const match=matchMap[event.match_id]||{};
+    const home=teamMap[match.home_team_id]||{};
+    const away=teamMap[match.away_team_id]||{};
+    const homeName=home.name||"Équipe domicile";
+    const awayName=away.name||"Équipe extérieure";
+    const probability=Number(event.probability);
+    const probabilityText=Number.isFinite(probability)?probability.toFixed(2)+"%":"--";
+    const result=event.result||"pending";
+    const score=(match.home_score!==null&&match.home_score!==undefined&&match.away_score!==null&&match.away_score!==undefined)
+      ?` • Score : ${match.home_score}-${match.away_score}`:"";
+
+    return `
+      <div class="coupon-event">
+        <div class="coupon-match">${escapeHTML(homeName)} – ${escapeHTML(awayName)}</div>
+        <div class="coupon-market">${escapeHTML(event.market)} : <strong>${escapeHTML(event.selection)}</strong></div>
+        <div class="coupon-market">${escapeHTML(formatKickoff(match.kickoff_at))}${escapeHTML(score)}</div>
+        <div class="coupon-event-bottom">
+          <span class="coupon-probability">${probabilityText}</span>
+          <span class="event-result ${escapeHTML(result)}">${escapeHTML(resultLabel(result))}</span>
+        </div>
+      </div>`;
+  }).join("");
+
+  const outcomeText=outcome==="pending"?"EN COURS":resultLabel(outcome);
+  const count=events.length;
+
+  return `
+    <article class="coupon-card">
+      <div class="coupon-header">
+        <strong>COUPON ${coupon.coupon_number}</strong>
+        <span class="coupon-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="coupon-date">${escapeHTML(formatCouponDate(coupon.coupon_date))} · ${count} événement(s)</div>
+      ${eventHTML||'<p class="empty">Aucun événement enregistré.</p>'}
+      <div class="coupon-footer">
+        <span>Résultat du coupon : <strong>${escapeHTML(outcomeText)}</strong></span>
+        <span>${count} sélection(s)</span>
+      </div>
+    </article>`;
+}
+
+// ACTUALISATION CIBLEE DES SCORES ET STATUTS
 async function refreshMatchScores(){
   if(!currentUserId||document.hidden)return;
   try{
@@ -598,6 +847,7 @@ async function refreshMatchScores(){
     allMatches=allMatches.map(m=>updateMap.has(m.id)?{...m,...updateMap.get(m.id)}:m);
     renderStatistics();
     renderMatches();
+    renderCoupons();
     document.getElementById("message").textContent=
       `Scores actualisés à ${new Date().toLocaleTimeString("fr-FR",{timeZone:TIME_ZONE})}.`;
   }catch(error){
@@ -622,7 +872,7 @@ function initials(name){
 
 // PROTECTION DES TEXTES
 function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,char=>({
+  return String(value??"").replace(/[&<>"']/g,char=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[char]));
 }
