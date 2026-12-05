@@ -3,886 +3,250 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RICHYPRO IA</title>
+<meta name="theme-color" content="#06111d">
+<title>RICHYPRO IA — Football Intelligence</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
+:root{--bg:#050d18;--panel:#0d1c2d;--panel2:#10243a;--line:#263e57;--muted:#9eb1c6;--green:#35e6a0;--green2:#0bbf83;--blue:#27b9f3;--gold:#f3c84b;--red:#ff7777}
 *{box-sizing:border-box}
-body{margin:0;background:#08111f;color:white;font-family:Arial,sans-serif}
-header{padding:25px 18px;background:#101e32;border-bottom:1px solid #26364b}
-header h1{margin:0;color:#38d996;font-size:26px}
-header p{color:#aab8c9;margin:7px 0 0}
-main{padding:18px;max-width:900px;margin:auto}
-.intro,.auth-box{background:#12253a;padding:18px;border-radius:14px;margin-bottom:20px}
-.intro h2{margin:0 0 8px}
-.intro p{color:#b6c5d5;margin:0}
-h3{margin:22px 0 12px}
-.competitions{display:flex;gap:9px;flex-wrap:wrap}
-.competition{background:#172b40;padding:10px 13px;border-radius:20px;color:#b9d9ce;font-size:13px;border:1px solid #263b52;cursor:pointer}
-.competition.active{background:#38d996;color:#07151a;border-color:#38d996;font-weight:bold}
-.selection-info{color:#aab8c9;font-size:13px;margin:14px 0}
-.match{background:#122238;border:1px solid #263b52;padding:16px;border-radius:14px;margin-bottom:14px}
-.league{color:#38d996;font-size:12px;margin-bottom:13px}
-.teams{display:flex;justify-content:space-around;align-items:center;gap:8px}
-.team{flex:1;text-align:center;font-weight:bold;font-size:13px;overflow-wrap:anywhere}
-.team img{width:43px;height:43px;object-fit:contain;display:block;margin:0 auto 8px}
-.team-logo{width:43px;height:43px;border-radius:50%;background:#263b52;color:#38d996;display:grid;place-items:center;margin:0 auto 8px;font-weight:bold}
-.vs{color:#aab8c9;font-size:13px}
-.details{font-size:12px;color:#aab8c9;text-align:center;margin-top:13px}
-.status{display:table;margin:12px auto 0;padding:6px 11px;border-radius:20px;background:#263b52;color:#d5e0ec;font-size:11px;font-weight:bold}
-.status.live{background:#572323;color:#ffaaaa;animation:pulseLive 1.5s infinite}
-.status.finished{background:#173d32;color:#75e8b6}
-.status.postponed{background:#493b20;color:#f4d18a}
-@keyframes pulseLive{50%{opacity:.65}}
-.score{font-size:24px;font-weight:bold;color:#38d996;text-align:center;margin-top:12px}
-.prediction-title{font-size:12px;color:#aab8c9;margin-top:19px;margin-bottom:10px}
-.probabilities{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.probability{background:#0b192a;border:1px solid #263b52;border-radius:9px;padding:10px 7px;text-align:center}
-.probability span{display:block;font-size:12px;color:#aab8c9;margin-bottom:7px}
-.probability strong{font-size:18px;color:#38d996}
-.bar{height:6px;background:#263b52;border-radius:8px;margin-top:9px;overflow:hidden}
-.bar-fill{height:100%;background:#38d996;border-radius:8px}
-.choice{margin-top:13px;padding:10px;background:#102d2b;border-radius:8px;color:#38d996;text-align:center;font-size:13px;font-weight:bold}
-.stats-box{background:#122238;border:1px solid #263b52;padding:15px;border-radius:14px;margin-bottom:20px}
-.stats-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}
-.stat{background:#0b192a;border-radius:9px;padding:12px 5px;text-align:center}
-.stat strong{display:block;color:#38d996;font-size:20px}
-.stat span{font-size:11px;color:#aab8c9}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
-th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #263b52}
-th{color:#38d996}
-td:first-child,th:first-child{text-align:left}
-.team-name{font-weight:bold}
-.points{color:#38d996;font-weight:bold}
-button{background:#38d996;color:#07151a;border:0;padding:11px 16px;border-radius:8px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.55;cursor:wait}
-input{width:100%;padding:12px;margin:7px 0 13px;border-radius:8px;border:1px solid #354b63;background:#0b192a;color:white}
-label{font-size:13px;color:#c5d2df}
-.auth-actions{display:flex;gap:9px;flex-wrap:wrap}
-#authMessage,#message{color:#f4c66a;margin:12px 0;font-size:13px}
-#userInfo{color:#38d996;margin-bottom:12px;font-size:14px}
-.empty{color:#aab8c9;line-height:1.6}
-.section-title{font-size:16px;margin:22px 0 12px}
+body{margin:0;background:radial-gradient(ellipse at 50% -15%,#123b42 0,#071421 40%,var(--bg) 78%);color:#f4f8fc;font-family:Arial,Helvetica,sans-serif;padding-bottom:86px}
+button,input,select{font:inherit}
+button{cursor:pointer}
 .hidden{display:none!important}
-.week-navigation{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:15px 0}
-.week-navigation button{font-size:12px;padding:10px}
-.week-navigation strong{color:#38d996;font-size:13px;text-align:center}
-.competition-group-title{color:#38d996;background:#101e32;padding:12px;border-radius:9px;margin:20px 0 12px;border-left:3px solid #38d996}
-
-/* COUPONS IA */
-.coupon-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
-.coupon-tab{background:#172b40;color:#b9d9ce;border:1px solid #263b52}
-.coupon-tab.active{background:#38d996;color:#07151a;border-color:#38d996}
-.coupon-card{background:#122238;border:1px solid #263b52;border-radius:14px;padding:15px;margin-bottom:14px}
-.coupon-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.coupon-header strong{color:#38d996;font-size:16px}
-.coupon-date{font-size:12px;color:#aab8c9}
-.coupon-badge{font-size:11px;padding:6px 9px;border-radius:20px;background:#263b52;color:#d5e0ec;font-weight:bold}
-.coupon-badge.published{background:#173d32;color:#75e8b6}
-.coupon-badge.settled{background:#263b52;color:#c9d8ea}
-.coupon-event{background:#0b192a;border:1px solid #263b52;border-radius:10px;padding:12px;margin-top:9px}
-.coupon-match{font-size:13px;font-weight:bold;line-height:1.5}
-.coupon-market{font-size:12px;color:#aab8c9;margin-top:6px}
-.coupon-event-bottom{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
-.coupon-probability{color:#38d996;font-weight:bold;font-size:14px}
-.event-result{font-size:11px;font-weight:bold;padding:5px 8px;border-radius:15px;background:#263b52;color:#d5e0ec}
-.event-result.won{background:#173d32;color:#75e8b6}
-.event-result.lost{background:#572323;color:#ffaaaa}
-.event-result.void{background:#493b20;color:#f4d18a}
-.coupon-footer{border-top:1px solid #263b52;margin-top:12px;padding-top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#aab8c9}
-.coupon-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.coupon-stat{background:#0b192a;border-radius:9px;padding:12px 5px;text-align:center}
-.coupon-stat strong{display:block;color:#38d996;font-size:20px}
-.coupon-stat span{font-size:11px;color:#aab8c9}
-.coupon-section{margin-top:25px}
-#couponMessage{margin:10px 0}
-.coupon-empty{background:#122238;border:1px solid #263b52;padding:15px;border-radius:12px;color:#aab8c9;font-size:13px;line-height:1.6}
-@media(max-width:480px){
-  main{padding:13px}
-  .week-navigation{justify-content:center}
-  .week-navigation strong{width:100%;order:-1}
-  .probability{padding:9px 4px}
-  .probability strong{font-size:16px}
-  .coupon-stat-grid{grid-template-columns:repeat(3,1fr)}
+header{padding:17px 16px 14px;border-bottom:1px solid #1d3a4b;background:rgba(4,15,25,.94);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+.topbar{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-ball{width:48px;height:48px;border:2px solid var(--green);border-radius:50%;display:grid;place-items:center;font-size:25px;box-shadow:0 0 20px #0bdc8b55}
+.brand h1{font-size:22px;font-style:italic;letter-spacing:.5px;margin:0;font-weight:900}
+.brand h1 span{color:var(--green)}
+.brand p{margin:3px 0 0;font-size:9px;letter-spacing:3px;color:#b7c8d7}
+.header-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#11243a;color:white;font-size:18px}
+main{max-width:1100px;margin:auto;padding:16px}
+.auth-box{max-width:470px;margin:35px auto;background:linear-gradient(145deg,#102840,#0a1727);border:1px solid var(--line);padding:22px;border-radius:18px;box-shadow:0 18px 55px #0006}
+.auth-box h2{margin:0 0 7px}.auth-box p{color:var(--muted);font-size:13px;line-height:1.5}
+label{display:block;font-size:12px;color:#c3d0dc;margin:12px 0 5px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #35506b;background:#071523;color:white}
+.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:#03150f;font-weight:800}
+.btn.secondary{background:#18324a;color:#e8f3fb;border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.auth-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+#authMessage,#message,#couponMessage{font-size:13px;color:#f4cf78;line-height:1.5;margin-top:12px}
+#privateArea{padding-bottom:18px}
+.hero{min-height:145px;border:1px solid #176b5b;border-radius:18px;padding:23px 20px;background:radial-gradient(circle at 83% 48%,#0a8d6b88,transparent 26%),linear-gradient(105deg,#0e2636,#071522 70%);box-shadow:inset 0 0 35px #0b9e6a22;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
+.hero h2{font-size:clamp(23px,5vw,36px);margin:0 0 8px}.hero p{color:#c3d5e3;margin:0;font-style:italic}
+.hero-ball{font-size:74px;filter:drop-shadow(0 0 18px #00e79b);padding:0 16px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 25px}
+.metric{background:linear-gradient(145deg,#112943,#0b1929);border:1px solid #2b4864;border-radius:14px;padding:14px 10px;text-align:center;min-width:0}
+.metric .symbol{font-size:22px;color:var(--green)}.metric strong{display:block;font-size:25px;margin:5px 0}.metric span{font-size:11px;color:#b8c8d7;line-height:1.35}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:23px 0 12px}
+.section-head h2,.section-head h3{margin:0;font-size:19px}
+.section-head a,.text-link{color:var(--green);font-size:13px;text-decoration:none;cursor:pointer}
+.priority{background:#174c34;color:#8effbd;padding:7px 12px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.notice{background:#17283a;border:1px solid #38506a;border-radius:12px;padding:13px;color:#c3d2df;font-size:13px;line-height:1.55;margin:12px 0}
+.notice strong{color:#fff}.notice.warning{border-color:#765f2c;background:#2c2618;color:#f3dfaa}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
+.chip{flex:0 0 auto;background:#142a40;color:#c2d4e4;border:1px solid #29445f;padding:9px 13px;border-radius:22px;font-size:12px}
+.chip.active{background:var(--green);color:#061a12;border-color:var(--green);font-weight:bold}
+.opportunity-list{display:grid;gap:10px}
+.opportunity{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,.8fr);gap:14px;align-items:center;background:linear-gradient(110deg,#112941,#0c1b2c);border:1px solid #34516e;border-radius:15px;padding:15px}
+.match-meta{font-size:11px;color:#b8c8d8;margin-bottom:12px}.match-teams{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center;gap:6px;text-align:center;font-weight:700}
+.team-side{min-width:0}.team-side img{width:38px;height:38px;object-fit:contain;display:block;margin:0 auto 5px}.team-side span{font-size:13px;overflow-wrap:anywhere}.versus{font-size:11px;color:#8fa5ba}
+.pick-side{border-left:1px solid #3b536b;padding-left:16px}.tag{display:inline-block;background:#14533f;color:#8dffc0;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}.pick-name{font-weight:800;font-size:17px;margin:8px 0 3px}.pick-prob{font-size:30px;color:var(--green);font-weight:900}.quality{font-size:11px;color:#c1d0dd;background:#1c344d;border-radius:20px;padding:6px 9px;display:inline-block;margin-left:6px}
+.match-card{background:linear-gradient(145deg,#10263d,#0b1929);border:1px solid #29435e;border-radius:14px;padding:14px;margin-bottom:11px}
+.match-card-top{display:flex;justify-content:space-between;gap:10px;color:#a9bed1;font-size:11px;margin-bottom:12px}
+.match-card .match-teams{margin:8px 0}
+.match-status{display:inline-block;padding:5px 9px;border-radius:18px;background:#243d55;color:#d7e5f1;font-size:10px;font-weight:bold}
+.match-status.live{background:#5b2529;color:#ffb2b2}.match-status.finished{background:#164b39;color:#91f3c1}.match-status.postponed{background:#57451f;color:#f7d88a}
+.score{font-size:22px;color:var(--green);font-weight:900;text-align:center;margin:8px}
+.no-pick{border-top:1px solid #294158;margin-top:12px;padding-top:10px;color:#9fb1c4;font-size:12px;line-height:1.5}
+.grid-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.small-card{background:#10243a;border:1px solid #2a4560;border-radius:12px;padding:12px;min-width:0}
+.small-card strong{display:block;font-size:12px;margin:5px 0}.small-card span{color:var(--green);font-weight:800;font-size:17px}
+.panel{background:#0e2033;border:1px solid #29435e;border-radius:15px;padding:15px;margin-bottom:14px}
+.panel h3{margin:0 0 12px;font-size:16px}
+.week-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0}
+.week-nav strong{font-size:12px;color:var(--green);text-align:center}
+.week-nav .btn{padding:9px 11px;font-size:11px}
+.select{background:#10243a;color:white;border:1px solid #34506a;border-radius:9px;padding:10px;max-width:100%}
+.two-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.coupon-tabs{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.coupon-tab{background:#142a40;color:#c3d4e3;border:1px solid #2b4560;border-radius:20px;padding:9px 13px;font-size:12px}
+.coupon-tab.active{background:var(--green);color:#061a12;font-weight:bold}
+.coupon-card{background:#10243a;border:1px solid #2b4560;border-radius:14px;padding:14px;margin-bottom:12px}
+.coupon-header{display:flex;justify-content:space-between;gap:8px;align-items:center}.coupon-header strong{color:var(--green)}
+.coupon-date{font-size:11px;color:#9fb2c5;margin:7px 0}
+.coupon-event{background:#091827;border:1px solid #253d55;border-radius:10px;padding:11px;margin-top:8px}
+.coupon-match{font-size:13px;font-weight:bold}.coupon-market{font-size:11px;color:#a9bdcf;margin-top:5px}
+.coupon-event-bottom{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px}
+.coupon-probability{color:var(--green);font-weight:bold}.event-result{font-size:10px;padding:4px 7px;border-radius:14px;background:#273c51}
+.event-result.won{background:#174a38;color:#9af2c4}.event-result.lost{background:#55272c;color:#ffaaaa}.event-result.void{background:#59471f;color:#ffe19a}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:#091827;border-radius:9px;padding:12px 5px;text-align:center}.stat-box strong{display:block;color:var(--green);font-size:20px}.stat-box span{font-size:10px;color:#a9bbcc}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:520px;font-size:12px}th,td{padding:9px 7px;border-bottom:1px solid #294158;text-align:center}th{color:var(--green)}td:first-child,th:first-child{text-align:left}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(4,14,25,.97);border-top:1px solid #29445b;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px max(7px,env(safe-area-inset-bottom));backdrop-filter:blur(14px)}
+.nav-btn{border:0;background:transparent;color:#9fb2c8;padding:5px 2px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav-btn .nav-icon{font-size:22px;line-height:1.1}.nav-btn.active{color:var(--green);font-weight:800}.nav-btn.active:before{content:"";height:3px;width:42px;background:var(--green);border-radius:5px;position:absolute;top:0}
+.page{display:none}.page.active{display:block}
+.empty{color:#9fb2c4;font-size:13px;line-height:1.55;padding:10px 2px}
+#userInfo{font-size:12px;color:var(--green);margin-right:8px}
+footer{text-align:center;color:#72879b;font-size:10px;padding:18px}
+@media(max-width:650px){
+ main{padding:12px}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.metric{padding:11px 7px}.metric strong{font-size:22px}
+ .hero{min-height:130px;padding:17px}.hero-ball{font-size:55px;padding:0 3px}
+ .opportunity{grid-template-columns:1fr;gap:10px}.pick-side{border-left:0;border-top:1px solid #3b536b;padding:11px 0 0}
+ .grid-cards{grid-template-columns:repeat(2,1fr)}.section-head h2,.section-head h3{font-size:17px}
+ .brand h1{font-size:19px}.brand-ball{width:42px;height:42px}
 }
+@media(min-width:900px){body{padding-bottom:0}.bottom-nav{position:static;max-width:1100px;margin:25px auto 0;border:1px solid #29445b;border-radius:15px}.nav-btn.active:before{display:none}main{padding-top:22px}}
 </style>
 </head>
-
 <body>
 <header>
-<h1>RICHYPRO IA</h1>
-<p>Football • Statistiques • Analyses • Prédictions</p>
+ <div class="topbar">
+  <div class="brand"><div class="brand-ball">⚽</div><div><h1>RICHYPRO <span>IA</span></h1><p>FOOTBALL INTELLIGENCE</p></div></div>
+  <div class="header-actions"><span id="userInfo"></span><button class="icon-btn" id="logoutBtn" title="Déconnexion">↗</button></div>
+ </div>
 </header>
 
 <main>
-<section class="auth-box">
-<h3>Espace membre RICHYPRO IA</h3>
-<div id="authForms">
-<label>Nom d'utilisateur</label>
-<input id="displayName" type="text" placeholder="Ton nom">
-<label>Adresse e-mail</label>
-<input id="email" type="email" placeholder="exemple@email.com">
-<label>Mot de passe</label>
-<input id="password" type="password" placeholder="Minimum 6 caractères">
-<div class="auth-actions">
-<button id="signupBtn">Créer un compte</button>
-<button id="loginBtn">Se connecter</button>
-</div>
-</div>
-<div id="userArea" class="hidden">
-<div id="userInfo"></div>
-<button id="logoutBtn">Se déconnecter</button>
-</div>
-<div id="authMessage"></div>
+<section id="authBox" class="auth-box">
+ <h2>Espace membre</h2><p>Connecte-toi pour accéder au centre d'analyse RICHYPRO IA.</p>
+ <div id="authForms">
+  <label>Nom d'utilisateur (inscription)</label><input id="displayName" type="text" placeholder="Ton nom">
+  <label>Adresse e-mail</label><input id="email" type="email" placeholder="exemple@email.com">
+  <label>Mot de passe</label><input id="password" type="password" placeholder="Minimum 6 caractères">
+  <div class="auth-actions"><button class="btn" id="signupBtn">Créer un compte</button><button class="btn secondary" id="loginBtn">Se connecter</button></div>
+ </div><div id="authMessage"></div>
 </section>
 
-<div id="privateArea" class="hidden">
-<section class="intro">
-<h2>Bienvenue sur RICHYPRO IA</h2>
-<p>Découvre les rencontres, les résultats, les classements et les analyses de nos compétitions.</p>
+<section id="privateArea" class="hidden">
+ <section class="page active" id="page-home">
+  <div class="hero"><div><h2>Centre de décision</h2><p>Vos analyses football des 7 prochains jours</p></div><div class="hero-ball">⚽</div></div>
+  <div class="metrics">
+   <div class="metric"><div class="symbol">▦</div><strong id="metricDays">7</strong><span>Jours de matchs</span></div>
+   <div class="metric"><div class="symbol">◎</div><strong id="metricPicks">0</strong><span>Opportunités validées</span></div>
+   <div class="metric"><div class="symbol">◇</div><strong id="metricReliability">--</strong><span>Fiabilité mesurée</span></div>
+   <div class="metric"><div class="symbol">♛</div><strong id="metricCoupons">0</strong><span>Coupons publiés</span></div>
+  </div>
+  <div class="section-head"><h2>🏆 Meilleures opportunités</h2><span class="priority">PRIORITÉ IA</span></div>
+  <div id="homeOpportunities" class="opportunity-list"></div>
+  <div class="notice warning" id="validationNotice"><strong>Validation statistique en cours.</strong><br>Les probabilités supérieures à 80 % ne seront pas présentées comme des pronostics fiables tant que leur calibration et leurs résultats réels ne seront pas validés.</div>
+  <div class="section-head"><h3>Autres matchs à surveiller</h3><a class="text-link" data-go="matches">Voir tout →</a></div>
+  <div id="homeMatches"></div>
+ </section>
+
+ <section class="page" id="page-matches">
+  <div class="section-head"><h2>Calendrier des matchs</h2><button class="btn secondary" id="refreshBtn">Actualiser</button></div>
+  <div class="two-filters"><select class="select" id="competitionFilter"><option value="all">Toutes les compétitions</option></select><input class="select" type="date" id="dateFilter"></div>
+  <div class="week-nav"><button class="btn secondary" id="prevDay">← 7 jours</button><strong id="rangeLabel">7 prochains jours</strong><button class="btn secondary" id="nextDay">7 jours →</button></div>
+  <div id="matchesList"></div>
+ </section>
+
+ <section class="page" id="page-analyses">
+  <div class="section-head"><h2>Analyses & opportunités</h2></div>
+  <div class="notice"><strong>Filtre de publication :</strong> probabilité ≥ 80 %, données historiques suffisantes et validation statistique du marché. Les sélections non validées restent masquées.</div>
+  <div id="analysisSummary" class="panel"></div>
+  <div id="analysisList"></div>
+ </section>
+
+ <section class="page" id="page-coupons">
+  <div class="section-head"><h2>Coupons IA</h2></div>
+  <div class="coupon-tabs"><button class="coupon-tab active" id="activeCouponsBtn">Coupons publiés</button><button class="coupon-tab" id="couponHistoryBtn">Historique</button></div>
+  <div class="panel" id="couponStats"></div>
+  <div id="activeCoupons"></div><div id="couponHistory" class="hidden"></div><div id="couponMessage"></div>
+ </section>
+
+ <section class="page" id="page-stats">
+  <div class="section-head"><h2>Statistiques & performances</h2></div>
+  <div id="performanceStats" class="panel"></div>
+  <div class="section-head"><h3>Classement du championnat</h3></div>
+  <select class="select" id="tableCompetition"><option value="">Choisir un championnat</option></select>
+  <div id="competitionTable" class="panel" style="margin-top:12px"></div>
+ </section>
+ <div id="message"></div>
+ <footer>RICHYPRO IA · Football Intelligence</footer>
 </section>
-
-<h3>Compétitions</h3>
-<div class="competitions" id="competitions"></div>
-<div class="selection-info" id="selectionInfo">Tous les championnats</div>
-<div id="competitionStats"></div>
-
-<h3 class="section-title">Rencontres et prédictions 1/N/2</h3>
-<button id="refreshBtn">Actualiser les données</button>
-
-<div class="week-navigation">
-<button id="previousWeekBtn">← Semaine précédente</button>
-<strong id="weekLabel"></strong>
-<button id="nextWeekBtn">Semaine suivante →</button>
-</div>
-<div class="week-navigation">
-<button id="currentWeekBtn">Revenir à cette semaine</button>
-</div>
-
-<div id="message"></div>
-<div id="matches"></div>
-
-<!-- COUPONS IA -->
-<section class="coupon-section">
-<h3 class="section-title">Coupons IA</h3>
-<div class="coupon-tabs">
-<button id="activeCouponsBtn" class="coupon-tab active">Coupons publiés</button>
-<button id="couponHistoryBtn" class="coupon-tab">Historique</button>
-</div>
-<div id="couponStats" class="stats-box"></div>
-<div id="activeCoupons"></div>
-<div id="couponHistory" class="hidden"></div>
-<div id="couponMessage" class="empty"></div>
-</section>
-</div>
 </main>
+
+<nav class="bottom-nav hidden" id="bottomNav">
+ <button class="nav-btn active" data-page="home"><span class="nav-icon">⌂</span>Accueil</button>
+ <button class="nav-btn" data-page="matches"><span class="nav-icon">▦</span>Matchs</button>
+ <button class="nav-btn" data-page="analyses"><span class="nav-icon">◉</span>Analyses</button>
+ <button class="nav-btn" data-page="coupons"><span class="nav-icon">▤</span>Coupons</button>
+ <button class="nav-btn" data-page="stats"><span class="nav-icon">▥</span>Stats</button>
+</nav>
 
 <script>
 const SUPABASE_URL="https://qdtpqokehfdqtkttsztr.supabase.co";
 const SUPABASE_KEY="sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f";
 const TIME_ZONE="Africa/Porto-Novo";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let currentUserId=null;
-let loadVersion=0;
-let competitionsList=[];
-let allMatches=[];
-let allTeams=[];
-let allPredictions=[];
-let allCoupons=[];
-let allCouponEvents=[];
-let selectedCompetition="all";
-let selectedWeekStart=getMonday(getLocalDateKey(new Date()));
-let isLoading=false;
-let selectedCouponTab="published";
-
-function showAuthMessage(text){
-  document.getElementById("authMessage").textContent=text;
-}
-
-function normalizeCompetition(value){
-  return String(value||"").trim().toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-}
-
-function getLocalDateKey(date){
-  const parts=new Intl.DateTimeFormat("en-CA",{
-    timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"
-  }).formatToParts(date);
-  const get=type=>parts.find(p=>p.type===type).value;
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-function getMonday(dateKey){
-  const d=new Date(dateKey+"T12:00:00Z");
-  const day=d.getUTCDay()||7;
-  d.setUTCDate(d.getUTCDate()-day+1);
-  return d.toISOString().slice(0,10);
-}
-
-function addDays(dateKey,days){
-  const d=new Date(dateKey+"T12:00:00Z");
-  d.setUTCDate(d.getUTCDate()+days);
-  return d.toISOString().slice(0,10);
-}
-
-function updateWeekLabel(){
-  const end=addDays(selectedWeekStart,6);
-  const startText=new Date(selectedWeekStart+"T12:00:00Z").toLocaleDateString("fr-FR",{timeZone:"UTC",day:"2-digit",month:"short"});
-  const endText=new Date(end+"T12:00:00Z").toLocaleDateString("fr-FR",{timeZone:"UTC",day:"2-digit",month:"short",year:"numeric"});
-  document.getElementById("weekLabel").textContent=`Semaine du ${startText} au ${endText}`;
-}
-
-document.getElementById("previousWeekBtn").addEventListener("click",()=>{
-  selectedWeekStart=addDays(selectedWeekStart,-7);
-  renderMatches();
-});
-
-document.getElementById("nextWeekBtn").addEventListener("click",()=>{
-  selectedWeekStart=addDays(selectedWeekStart,7);
-  renderMatches();
-});
-
-document.getElementById("currentWeekBtn").addEventListener("click",()=>{
-  selectedWeekStart=getMonday(getLocalDateKey(new Date()));
-  renderMatches();
-});
-
-document.getElementById("activeCouponsBtn").addEventListener("click",()=>{
-  selectedCouponTab="published";
-  renderCoupons();
-});
-
-document.getElementById("couponHistoryBtn").addEventListener("click",()=>{
-  selectedCouponTab="history";
-  renderCoupons();
-});
-
-// CHARGEMENT COMPLET PAR PAGES
-async function fetchAllRows(queryFactory){
-  let all=[];
-  let start=0;
-  const pageSize=1000;
-  while(true){
-    const {data,error}=await queryFactory().range(start,start+pageSize-1);
-    if(error)throw error;
-    const rows=data||[];
-    all=all.concat(rows);
-    if(rows.length<pageSize)break;
-    start+=pageSize;
-  }
-  return all;
-}
-
-// SESSION UTILISATEUR
-function renderAuth(session){
-  const forms=document.getElementById("authForms");
-  const userArea=document.getElementById("userArea");
-  const privateArea=document.getElementById("privateArea");
-  const userInfo=document.getElementById("userInfo");
-  const user=session&&session.user?session.user:null;
-
-  if(user){
-    forms.classList.add("hidden");
-    userArea.classList.remove("hidden");
-    privateArea.classList.remove("hidden");
-    userInfo.textContent="Connecté : "+user.email;
-
-    if(currentUserId!==user.id){
-      currentUserId=user.id;
-      selectedCompetition="all";
-      selectedWeekStart=getMonday(getLocalDateKey(new Date()));
-      loadData();
-    }
-  }else{
-    currentUserId=null;
-    loadVersion++;
-    isLoading=false;
-    competitionsList=[];
-    allMatches=[];
-    allTeams=[];
-    allPredictions=[];
-    allCoupons=[];
-    allCouponEvents=[];
-    forms.classList.remove("hidden");
-    userArea.classList.add("hidden");
-    privateArea.classList.add("hidden");
-    document.getElementById("competitions").innerHTML="";
-    document.getElementById("competitionStats").innerHTML="";
-    document.getElementById("matches").innerHTML="";
-    document.getElementById("message").textContent="";
-    document.getElementById("activeCoupons").innerHTML="";
-    document.getElementById("couponHistory").innerHTML="";
-    document.getElementById("couponStats").innerHTML="";
-    document.getElementById("couponMessage").textContent="";
-    userInfo.textContent="";
-  }
-}
-
-// INSCRIPTION
-document.getElementById("signupBtn").addEventListener("click",async()=>{
-  const name=document.getElementById("displayName").value.trim();
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  if(!name||!email||!password){showAuthMessage("Remplis tous les champs.");return;}
-  if(password.length<6){showAuthMessage("Le mot de passe doit contenir au moins 6 caractères.");return;}
-  showAuthMessage("Création du compte en cours...");
-  const {data,error}=await db.auth.signUp({
-    email,password,
-    options:{
-      data:{display_name:name},
-      emailRedirectTo:window.location.origin+window.location.pathname
-    }
-  });
-  if(error){showAuthMessage("Erreur : "+error.message);return;}
-  if(data.session){
-    renderAuth(data.session);
-    showAuthMessage("Compte créé avec succès.");
-  }else{
-    showAuthMessage("Compte créé. Consulte ta boîte e-mail pour confirmer ton adresse.");
-  }
-});
-
-// CONNEXION
-document.getElementById("loginBtn").addEventListener("click",async()=>{
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  if(!email||!password){showAuthMessage("Saisis ton e-mail et ton mot de passe.");return;}
-  showAuthMessage("Connexion en cours...");
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error){showAuthMessage("Erreur : "+error.message);return;}
-  renderAuth(data.session);
-  showAuthMessage("Connexion réussie.");
-});
-
-// DECONNEXION
-document.getElementById("logoutBtn").addEventListener("click",async()=>{
-  const {error}=await db.auth.signOut();
-  if(error){showAuthMessage("Erreur : "+error.message);return;}
-  renderAuth(null);
-  showAuthMessage("Déconnexion réussie.");
-});
-
-// SESSION EXISTANTE
-db.auth.onAuthStateChange((event,session)=>{renderAuth(session);});
-db.auth.getSession().then(({data,error})=>{
-  if(error){showAuthMessage("Erreur de session : "+error.message);return;}
-  renderAuth(data.session);
-});
-
-// ACTUALISATION MANUELLE
-document.getElementById("refreshBtn").addEventListener("click",async()=>{
-  if(currentUserId)await loadData();
-});
-
-// CHARGEMENT DES DONNEES
-async function loadData(){
-  if(!currentUserId||isLoading)return;
-  isLoading=true;
-  const thisLoad=++loadVersion;
-  const message=document.getElementById("message");
-  const refreshButton=document.getElementById("refreshBtn");
-  refreshButton.disabled=true;
-  message.textContent="Chargement des données...";
-  document.getElementById("matches").innerHTML="";
-  document.getElementById("competitionStats").innerHTML="";
-  document.getElementById("couponMessage").textContent="Chargement des coupons...";
-
-  try{
-    const [competitions,matches,predictions]=await Promise.all([
-      fetchAllRows(()=>db.from("competitions")
-        .select("id,name").eq("is_active",true).order("name")),
-      fetchAllRows(()=>db.from("matches")
-        .select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status")
-        .order("kickoff_at",{ascending:false})),
-      fetchAllRows(()=>db.from("upcoming_match_predictions")
-        .select("match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,lambda_home,lambda_away,victoire_domicile,match_nul,victoire_exterieure")
-        .order("kickoff_at",{ascending:true}))
-    ]);
-
-    if(thisLoad!==loadVersion||!currentUserId)return;
-    competitionsList=competitions||[];
-    allMatches=matches||[];
-    allPredictions=predictions||[];
-
-    const teamIds=[...new Set(allMatches.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(Boolean))];
-    allTeams=[];
-
-    for(let i=0;i<teamIds.length;i+=200){
-      const chunk=teamIds.slice(i,i+200);
-      const {data,error}=await db.from("teams")
-        .select("id,name,short_name,logo_url").in("id",chunk);
-      if(error)throw error;
-      allTeams=allTeams.concat(data||[]);
-    }
-
-    if(thisLoad!==loadVersion||!currentUserId)return;
-
-    await loadCouponData(thisLoad);
-
-    if(thisLoad!==loadVersion||!currentUserId)return;
-    renderEverything();
-    renderCoupons();
-    message.textContent=`${allMatches.length} matchs chargés • ${allPredictions.length} prédictions disponibles. Actualisation des scores toutes les 45 secondes.`;
-  }catch(error){
-    if(thisLoad!==loadVersion)return;
-    console.error(error);
-    message.textContent="Erreur : "+(error.message||"Vérifie les accès Supabase.");
-  }finally{
-    if(thisLoad===loadVersion){
-      isLoading=false;
-      refreshButton.disabled=false;
-    }
-  }
-}
-
-// CHARGEMENT DES COUPONS ET EVENEMENTS
-async function loadCouponData(version){
-  try{
-    const coupons=await fetchAllRows(()=>db.from("daily_coupons")
-      .select("id,coupon_date,coupon_number,status,published_at")
-      .in("status",["published","settled"])
-      .order("coupon_date",{ascending:false})
-      .order("coupon_number",{ascending:true}));
-
-    if(version!==loadVersion)return;
-    allCoupons=coupons||[];
-    allCouponEvents=[];
-
-    const couponIds=allCoupons.map(c=>c.id);
-    for(let i=0;i<couponIds.length;i+=200){
-      const chunk=couponIds.slice(i,i+200);
-      const events=await fetchAllRows(()=>db.from("daily_coupon_events")
-        .select("id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality")
-        .in("coupon_id",chunk)
-        .order("created_at",{ascending:true}));
-      allCouponEvents=allCouponEvents.concat(events||[]);
-    }
-
-    if(version!==loadVersion)return;
-    document.getElementById("couponMessage").textContent="";
-  }catch(error){
-    console.error("Erreur de chargement des coupons :",error);
-    allCoupons=[];
-    allCouponEvents=[];
-    document.getElementById("couponMessage").textContent=
-      "Impossible de charger les coupons : "+(error.message||"Vérifie les politiques d'accès Supabase.");
-  }
-}
-
-// AFFICHAGE GLOBAL
-function renderEverything(){
-  renderCompetitions();
-  renderStatistics();
-  renderMatches();
-}
-
-// BOUTONS DES CHAMPIONNATS
-function renderCompetitions(){
-  const box=document.getElementById("competitions");
-  const buttons=`
-    <button type="button" class="competition ${selectedCompetition==="all"?"active":""}" data-id="all">
-      Tous les championnats
-    </button>
-  `+competitionsList.map(c=>`
-    <button type="button" class="competition ${selectedCompetition===c.id?"active":""}" data-id="${escapeHTML(c.id)}">
-      ${escapeHTML(c.name)}
-    </button>
-  `).join("");
-  box.innerHTML=buttons;
-  box.querySelectorAll(".competition").forEach(button=>{
-    button.addEventListener("click",()=>{
-      selectedCompetition=button.dataset.id;
-      renderEverything();
-    });
-  });
-  const selected=competitionsList.find(c=>c.id===selectedCompetition);
-  document.getElementById("selectionInfo").textContent=
-    selected?"Championnat sélectionné : "+selected.name:"Affichage : tous les championnats";
-}
-
-// FILTRAGE DES MATCHS
-function getSelectedMatches(){
-  if(selectedCompetition==="all")return allMatches;
-  return allMatches.filter(m=>m.competition_id===selectedCompetition);
-}
-
-// STATISTIQUES ET CLASSEMENT
-function renderStatistics(){
-  const box=document.getElementById("competitionStats");
-  if(selectedCompetition==="all"){
-    box.innerHTML=`<div class="stats-box"><h3>Statistiques des championnats</h3><p class="empty">Sélectionne un championnat pour consulter son classement et les statistiques de ses équipes.</p></div>`;
-    return;
-  }
-
-  const matches=getSelectedMatches();
-  const teamsMap=Object.fromEntries(allTeams.map(t=>[t.id,t]));
-  const stats={};
-
-  matches.forEach(m=>{
-    [m.home_team_id,m.away_team_id].forEach(id=>{
-      if(!id)return;
-      if(!stats[id]){
-        const team=teamsMap[id]||{};
-        stats[id]={id,name:team.name||"Équipe",played:0,wins:0,draws:0,losses:0,gf:0,ga:0,points:0};
-      }
-    });
-
-    if(normalizeStatus(m.status)!=="finished"||m.home_score===null||m.away_score===null||!m.home_team_id||!m.away_team_id)return;
-    const h=stats[m.home_team_id];
-    const a=stats[m.away_team_id];
-    if(!h||!a)return;
-    const hs=Number(m.home_score),as=Number(m.away_score);
-    if(!Number.isFinite(hs)||!Number.isFinite(as))return;
-    h.played++;a.played++;
-    h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
-    if(hs>as){h.wins++;a.losses++;h.points+=3;}
-    else if(hs<as){a.wins++;h.losses++;a.points+=3;}
-    else{h.draws++;a.draws++;h.points++;a.points++;}
-  });
-
-  const rows=Object.values(stats).sort((a,b)=>
-    b.points-a.points||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name)
-  );
-  const finished=matches.filter(m=>normalizeStatus(m.status)==="finished"&&m.home_score!==null&&m.away_score!==null).length;
-  const upcoming=matches.filter(m=>normalizeStatus(m.status)==="scheduled").length;
-  const live=matches.filter(m=>normalizeStatus(m.status)==="live").length;
-
-  box.innerHTML=`
-    <div class="stats-box">
-      <h3>Statistiques du championnat</h3>
-      <div class="stats-summary">
-        <div class="stat"><strong>${finished}</strong><span>Matchs terminés</span></div>
-        <div class="stat"><strong>${upcoming}</strong><span>À venir</span></div>
-        <div class="stat"><strong>${live}</strong><span>En direct</span></div>
-      </div>
-      <h3>Classement des équipes</h3>
-      ${rows.length?`
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff</th><th>Pts</th></tr></thead>
-            <tbody>${rows.map(t=>`
-              <tr>
-                <td class="team-name">${escapeHTML(t.name)}</td><td>${t.played}</td><td>${t.wins}</td><td>${t.draws}</td><td>${t.losses}</td><td>${t.gf}</td><td>${t.ga}</td><td>${t.gf-t.ga}</td><td class="points">${t.points}</td>
-              </tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      `:`<p class="empty">Aucune équipe disponible.</p>`}
-      <p class="empty">Classement calculé à partir des matchs terminés et des scores enregistrés.</p>
-    </div>`;
-}
-
-// NORMALISATION DES STATUTS
-function normalizeStatus(value){
-  const raw=String(value||"").trim().toLowerCase();
-  const aliases={
-    "in_play":"live","inplay":"live","in progress":"live",
-    "1h":"live","2h":"live","ht":"live","halftime":"live",
-    "paused":"live","extra_time":"live","penalty_shootout":"live",
-    "completed":"finished","complete":"finished","ft":"finished",
-    "after_extra_time":"finished","after_penalties":"finished",
-    "not_started":"scheduled","timed":"scheduled","ns":"scheduled",
-    "postponed":"postponed","cancelled":"cancelled","canceled":"cancelled"
-  };
-  return aliases[raw]||raw;
-}
-
-// AFFICHAGE HEBDOMADAIRE DES MATCHS
-function renderMatches(){
-  const box=document.getElementById("matches");
-  const matches=getSelectedMatches();
-  updateWeekLabel();
-
-  const weekEnd=addDays(selectedWeekStart,7);
-  const weekMatches=matches.filter(m=>{
-    if(!m.kickoff_at)return false;
-    const dateKey=getLocalDateKey(new Date(m.kickoff_at));
-    return dateKey>=selectedWeekStart&&dateKey<weekEnd;
-  });
-
-  if(!weekMatches.length){
-    box.innerHTML='<p class="empty">Aucun match enregistré pour cette semaine. Utilise les flèches pour consulter une autre semaine.</p>';
-    return;
-  }
-
-  const teamMap=Object.fromEntries(allTeams.map(t=>[t.id,t]));
-  const competitionMap=Object.fromEntries(competitionsList.map(c=>[c.id,c.name]));
-  const predictionMap=Object.fromEntries(allPredictions.map(p=>[p.match_id,p]));
-  const groups={};
-
-  weekMatches.sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
-  weekMatches.forEach(m=>{
-    const name=competitionMap[m.competition_id]||"Autres compétitions";
-    if(!groups[name])groups[name]=[];
-    groups[name].push(m);
-  });
-
-  box.innerHTML=Object.entries(groups).map(([competitionName,groupMatches])=>`
-    <h3 class="competition-group-title">${escapeHTML(competitionName)} · ${groupMatches.length} match(s)</h3>
-    ${groupMatches.map(m=>{
-      const home=teamMap[m.home_team_id]||{};
-      const away=teamMap[m.away_team_id]||{};
-      const prediction=predictionMap[m.id];
-      const homeName=prediction?.equipe_domicile||home.name||"Domicile";
-      const awayName=prediction?.equipe_exterieure||away.name||"Extérieur";
-      const status=normalizeStatus(m.status);
-      const statusLabels={
-        scheduled:"À VENIR",live:"EN DIRECT",finished:"MATCH TERMINÉ",
-        postponed:"REPORTÉ",cancelled:"ANNULÉ"
-      };
-      const date=new Date(m.kickoff_at).toLocaleString("fr-FR",{
-        timeZone:TIME_ZONE,dateStyle:"medium",timeStyle:"short"
-      });
-      const hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
-      let scoreHTML="";
-      if(status==="live"||status==="finished"){
-        scoreHTML=hasScore
-          ? `<div class="score">${escapeHTML(m.home_score)} - ${escapeHTML(m.away_score)}</div>`
-          : `<div class="details">Score en attente de synchronisation</div>`;
-      }
-
-      const values=prediction?[
-        {label:"1 - Domicile",value:Number(prediction.victoire_domicile),code:"1"},
-        {label:"N - Nul",value:Number(prediction.match_nul),code:"N"},
-        {label:"2 - Extérieur",value:Number(prediction.victoire_exterieure),code:"2"}
-      ]:[];
-      const valid=values.length===3&&values.every(v=>Number.isFinite(v.value)&&v.value>=0&&v.value<=100);
-      const best=valid?values.reduce((a,b)=>a.value>=b.value?a:b):null;
-
-      const predictionHTML=prediction?`
-        <div class="prediction-title">ANALYSE DU MOTEUR RICHYPRO IA</div>
-        <div class="probabilities">
-          ${values.map(v=>`
-            <div class="probability">
-              <span>${v.label}</span>
-              <strong>${Number.isFinite(v.value)&&v.value>=0&&v.value<=100?v.value.toFixed(2)+"%":"--"}</strong>
-              <div class="bar"><div class="bar-fill" style="width:${Number.isFinite(v.value)?Math.max(0,Math.min(100,v.value)):0}%"></div></div>
-            </div>`).join("")}
-        </div>
-        ${best?`<div class="choice">CHOIX PRINCIPAL : ${best.code} · ${best.value.toFixed(2)}%</div>`:""}
-      `:`<p class="empty">Aucune prédiction disponible pour ce match.</p>`;
-
-      return `
-        <article class="match">
-          <div class="teams">
-            <div class="team">${logoHTML(home.logo_url,homeName)}${escapeHTML(homeName)}</div>
-            <div class="vs">VS</div>
-            <div class="team">${logoHTML(away.logo_url,awayName)}${escapeHTML(awayName)}</div>
-          </div>
-          <div class="details">${escapeHTML(date)}</div>
-          <div class="status ${["live","finished","postponed"].includes(status)?status:""}">${escapeHTML(statusLabels[status]||status||"STATUT INCONNU")}</div>
-          ${scoreHTML}
-          ${predictionHTML}
-        </article>`;
-    }).join("")}
-  `).join("");
-}
-
-// CALCUL DU RESULTAT D'UN COUPON
-function getCouponOutcome(events){
-  if(!events.length)return "pending";
-  if(events.some(e=>e.result==="lost"))return "lost";
-  if(events.every(e=>e.result==="won"))return "won";
-  if(events.every(e=>e.result==="void"))return "void";
-  if(events.every(e=>["won","void"].includes(e.result))&&events.some(e=>e.result==="won"))return "won";
-  return "pending";
-}
-
-function resultLabel(result){
-  return {
-    pending:"EN ATTENTE",
-    won:"GAGNÉ",
-    lost:"PERDU",
-    void:"ANNULÉ"
-  }[result]||"EN ATTENTE";
-}
-
-function formatCouponDate(dateValue){
-  if(!dateValue)return "";
-  const d=new Date(dateValue+"T12:00:00");
-  return d.toLocaleDateString("fr-FR",{
-    timeZone:TIME_ZONE,day:"2-digit",month:"long",year:"numeric"
-  });
-}
-
-function formatKickoff(value){
-  if(!value)return "Date inconnue";
-  return new Date(value).toLocaleString("fr-FR",{
-    timeZone:TIME_ZONE,dateStyle:"medium",timeStyle:"short"
-  });
-}
-
-// STATISTIQUES ET AFFICHAGE DES COUPONS
-function renderCoupons(){
-  const activeBox=document.getElementById("activeCoupons");
-  const historyBox=document.getElementById("couponHistory");
-  const statsBox=document.getElementById("couponStats");
-  const message=document.getElementById("couponMessage");
-
-  document.getElementById("activeCouponsBtn").classList.toggle("active",selectedCouponTab==="published");
-  document.getElementById("couponHistoryBtn").classList.toggle("active",selectedCouponTab==="history");
-
-  const eventsByCoupon={};
-  allCouponEvents.forEach(event=>{
-    if(!eventsByCoupon[event.coupon_id])eventsByCoupon[event.coupon_id]=[];
-    eventsByCoupon[event.coupon_id].push(event);
-  });
-
-  const settledCoupons=allCoupons.filter(c=>c.status==="settled");
-  const publishedCoupons=allCoupons.filter(c=>c.status==="published");
-
-  let wonCoupons=0,lostCoupons=0,voidCoupons=0;
-  settledCoupons.forEach(c=>{
-    const outcome=getCouponOutcome(eventsByCoupon[c.id]||[]);
-    if(outcome==="won")wonCoupons++;
-    else if(outcome==="lost")lostCoupons++;
-    else if(outcome==="void")voidCoupons++;
-  });
-
-  const decidedCoupons=wonCoupons+lostCoupons;
-  const successRate=decidedCoupons?wonCoupons/decidedCoupons*100:0;
-  const pendingEvents=allCouponEvents.filter(e=>e.result==="pending").length;
-  const wonEvents=allCouponEvents.filter(e=>e.result==="won").length;
-  const lostEvents=allCouponEvents.filter(e=>e.result==="lost").length;
-
-  statsBox.innerHTML=`
-    <h3>Statistiques des coupons</h3>
-    <div class="coupon-stat-grid">
-      <div class="coupon-stat"><strong>${publishedCoupons.length}</strong><span>Publiés</span></div>
-      <div class="coupon-stat"><strong>${settledCoupons.length}</strong><span>Réglés</span></div>
-      <div class="coupon-stat"><strong>${decidedCoupons?successRate.toFixed(1)+"%":"--"}</strong><span>Réussite coupons</span></div>
-    </div>
-    <p class="empty">Coupons gagnés : ${wonCoupons} • Perdus : ${lostCoupons} • Annulés : ${voidCoupons}</p>
-    <p class="empty">Événements gagnés : ${wonEvents} • Perdus : ${lostEvents} • En attente : ${pendingEvents}</p>
-    <p class="empty">Le taux de réussite est calculé sur les coupons réglés gagnés ou perdus, pas sur la moyenne des probabilités.</p>
-  `;
-
-  activeBox.classList.toggle("hidden",selectedCouponTab!=="published");
-  historyBox.classList.toggle("hidden",selectedCouponTab!=="history");
-
-  if(selectedCouponTab==="published"){
-    if(!publishedCoupons.length){
-      activeBox.innerHTML='<div class="coupon-empty">Aucun coupon publié pour le moment. Les coupons apparaîtront ici après leur publication automatique.</div>';
-    }else{
-      activeBox.innerHTML=publishedCoupons.map(c=>renderCouponCard(c,eventsByCoupon[c.id]||[])).join("");
-    }
-  }else{
-    if(!settledCoupons.length){
-      historyBox.innerHTML='<div class="coupon-empty">Aucun coupon réglé pour le moment. Les coupons terminés apparaîtront ici automatiquement après le règlement de leurs événements.</div>';
-    }else{
-      historyBox.innerHTML=settledCoupons.map(c=>renderCouponCard(c,eventsByCoupon[c.id]||[])).join("");
-    }
-  }
-
-  if(!allCoupons.length&&!message.textContent){
-    message.textContent="Aucun coupon publié ou réglé n'est actuellement accessible.";
-  }else if(allCoupons.length){
-    message.textContent="";
-  }
-}
-
-function renderCouponCard(coupon,events){
-  const teamMap=Object.fromEntries(allTeams.map(t=>[t.id,t]));
-  const matchMap=Object.fromEntries(allMatches.map(m=>[m.id,m]));
-  const outcome=coupon.status==="settled"?getCouponOutcome(events):"pending";
-  const badgeClass=coupon.status==="published"?"published":"settled";
-  const badgeText=coupon.status==="published"?"PUBLIÉ":"RÉGLÉ";
-
-  const eventHTML=events.map(event=>{
-    const match=matchMap[event.match_id]||{};
-    const home=teamMap[match.home_team_id]||{};
-    const away=teamMap[match.away_team_id]||{};
-    const homeName=home.name||"Équipe domicile";
-    const awayName=away.name||"Équipe extérieure";
-    const probability=Number(event.probability);
-    const probabilityText=Number.isFinite(probability)?probability.toFixed(2)+"%":"--";
-    const result=event.result||"pending";
-    const score=(match.home_score!==null&&match.home_score!==undefined&&match.away_score!==null&&match.away_score!==undefined)
-      ?` • Score : ${match.home_score}-${match.away_score}`:"";
-
-    return `
-      <div class="coupon-event">
-        <div class="coupon-match">${escapeHTML(homeName)} – ${escapeHTML(awayName)}</div>
-        <div class="coupon-market">${escapeHTML(event.market)} : <strong>${escapeHTML(event.selection)}</strong></div>
-        <div class="coupon-market">${escapeHTML(formatKickoff(match.kickoff_at))}${escapeHTML(score)}</div>
-        <div class="coupon-event-bottom">
-          <span class="coupon-probability">${probabilityText}</span>
-          <span class="event-result ${escapeHTML(result)}">${escapeHTML(resultLabel(result))}</span>
-        </div>
-      </div>`;
-  }).join("");
-
-  const outcomeText=outcome==="pending"?"EN COURS":resultLabel(outcome);
-  const count=events.length;
-
-  return `
-    <article class="coupon-card">
-      <div class="coupon-header">
-        <strong>COUPON ${coupon.coupon_number}</strong>
-        <span class="coupon-badge ${badgeClass}">${badgeText}</span>
-      </div>
-      <div class="coupon-date">${escapeHTML(formatCouponDate(coupon.coupon_date))} · ${count} événement(s)</div>
-      ${eventHTML||'<p class="empty">Aucun événement enregistré.</p>'}
-      <div class="coupon-footer">
-        <span>Résultat du coupon : <strong>${escapeHTML(outcomeText)}</strong></span>
-        <span>${count} sélection(s)</span>
-      </div>
-    </article>`;
-}
-
-// ACTUALISATION CIBLEE DES SCORES ET STATUTS
-async function refreshMatchScores(){
-  if(!currentUserId||document.hidden)return;
-  try{
-    const startISO=selectedWeekStart+"T00:00:00+01:00";
-    const endISO=addDays(selectedWeekStart,7)+"T00:00:00+01:00";
-    const updated=await fetchAllRows(()=>db.from("matches")
-      .select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status")
-      .gte("kickoff_at",startISO)
-      .lt("kickoff_at",endISO));
-
-    const updateMap=new Map(updated.map(m=>[m.id,m]));
-    allMatches=allMatches.map(m=>updateMap.has(m.id)?{...m,...updateMap.get(m.id)}:m);
-    renderStatistics();
-    renderMatches();
-    renderCoupons();
-    document.getElementById("message").textContent=
-      `Scores actualisés à ${new Date().toLocaleTimeString("fr-FR",{timeZone:TIME_ZONE})}.`;
-  }catch(error){
-    console.error("Erreur actualisation scores :",error);
-  }
-}
-
-// LOGOS
-function logoHTML(url,name){
-  if(url){
-    return `
-      <img src="${escapeHTML(url)}" alt="Logo ${escapeHTML(name)}"
-        onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
-      <span class="team-logo" style="display:none">${escapeHTML(initials(name))}</span>`;
-  }
-  return `<span class="team-logo">${escapeHTML(initials(name))}</span>`;
-}
-
-function initials(name){
-  return String(name).trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
-}
-
-// PROTECTION DES TEXTES
-function escapeHTML(value){
-  return String(value??"").replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[char]));
-}
-
-// ACTUALISATION AUTOMATIQUE : TOUTES LES 45 SECONDES
-setInterval(()=>{
-  if(currentUserId&&!document.hidden){
-    refreshMatchScores();
-  }
-},45000);
+let currentUserId=null,loading=false,loadVersion=0;
+let competitions=[],matches=[],teams=[],marketRows=[],coupons=[],couponEvents=[],predictionResults=[];
+let activePage="home",couponTab="published",rangeStart=getLocalDateKey(new Date());
+const MIN_PROBABILITY=80;
+
+function $(id){return document.getElementById(id)}
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function getLocalDateKey(date){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);const g=t=>p.find(x=>x.type===t).value;return `${g("year")}-${g("month")}-${g("day")}`}
+function shiftDate(key,n){const d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function formatDate(v,withTime=true){if(!v)return "Date inconnue";return new Date(v).toLocaleString("fr-FR",{timeZone:TIME_ZONE,dateStyle:"medium",...(withTime?{timeStyle:"short"}:{})})}
+function normalizeStatus(v){const s=String(v||"").toLowerCase().trim();const a={"in_play":"live","inplay":"live","in progress":"live","1h":"live","2h":"live","ht":"live","halftime":"live","paused":"live","extra_time":"live","penalty_shootout":"live","completed":"finished","complete":"finished","ft":"finished","after_extra_time":"finished","after_penalties":"finished","not_started":"scheduled","timed":"scheduled","ns":"scheduled"};return a[s]||s}
+async function fetchAll(factory){let out=[],start=0;while(true){const {data,error}=await factory().range(start,start+999);if(error)throw error;const rows=data||[];out=out.concat(rows);if(rows.length<1000)break;start+=1000}return out}
+function setAuthMessage(t){$("authMessage").textContent=t}
+function showPage(page){activePage=page;document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+page));document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));if(page==="stats")renderPerformance();if(page==="analyses")renderAnalyses();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
+$("signupBtn").addEventListener("click",async()=>{const name=$("displayName").value.trim(),email=$("email").value.trim(),password=$("password").value;if(!name||!email||!password)return setAuthMessage("Remplis tous les champs.");if(password.length<6)return setAuthMessage("Mot de passe : 6 caractères minimum.");setAuthMessage("Création du compte...");const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname}});if(error)return setAuthMessage("Erreur : "+error.message);if(data.session){setAuthMessage("Compte créé.");renderSession(data.session)}else setAuthMessage("Compte créé. Confirme ton adresse e-mail avant de te connecter.")});
+$("loginBtn").addEventListener("click",async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return setAuthMessage("Saisis ton e-mail et ton mot de passe.");setAuthMessage("Connexion...");const {data,error}=await db.auth.signInWithPassword({email,password});if(error)return setAuthMessage("Erreur : "+error.message);setAuthMessage("Connexion réussie.");renderSession(data.session)});
+$("logoutBtn").addEventListener("click",async()=>{const {error}=await db.auth.signOut();if(error){$("message").textContent=error.message;return}renderSession(null)});
+db.auth.onAuthStateChange((event,session)=>renderSession(session));
+db.auth.getSession().then(({data,error})=>{if(error)setAuthMessage(error.message);else renderSession(data.session)});
+function renderSession(session){const user=session?.user||null;if(user){$("authBox").classList.add("hidden");$("privateArea").classList.remove("hidden");$("bottomNav").classList.remove("hidden");$("userInfo").textContent=user.email||"Membre";if(currentUserId!==user.id){currentUserId=user.id;rangeStart=getLocalDateKey(new Date());loadData()}}else{currentUserId=null;loadVersion++;loading=false;$("authBox").classList.remove("hidden");$("privateArea").classList.add("hidden");$("bottomNav").classList.add("hidden");$("userInfo").textContent="";competitions=[];matches=[];teams=[];marketRows=[];coupons=[];couponEvents=[];predictionResults=[]}}
+$("refreshBtn").addEventListener("click",loadData);
+$("prevDay").addEventListener("click",()=>{rangeStart=shiftDate(rangeStart,-7);renderMatches()});
+$("nextDay").addEventListener("click",()=>{rangeStart=shiftDate(rangeStart,7);renderMatches()});
+$("competitionFilter").addEventListener("change",renderMatches);
+$("dateFilter").addEventListener("change",()=>{if($("dateFilter").value){rangeStart=$("dateFilter").value;renderMatches()}});
+$("tableCompetition").addEventListener("change",renderLeagueTable);
+$("activeCouponsBtn").addEventListener("click",()=>{couponTab="published";renderCoupons()});
+$("couponHistoryBtn").addEventListener("click",()=>{couponTab="history";renderCoupons()});
+
+async function loadData(){if(!currentUserId||loading)return;loading=true;const v=++loadVersion;$("message").textContent="Chargement du centre de décision...";$("refreshBtn").disabled=true;try{
+ const [c,m,mv,pr]=await Promise.all([
+  fetchAll(()=>db.from("competitions").select("id,name,is_active").eq("is_active",true).order("name")),
+  fetchAll(()=>db.from("matches").select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status").order("kickoff_at",{ascending:false})),
+  fetchAll(()=>db.from("decision_center_markets_v2").select("match_id,competition_id,competition,kickoff_at,home_team_id,equipe_domicile,away_team_id,equipe_exterieure,minimum_matchs_historiques,fiabilite_donnees,statut_performance,probabilite_1x,probabilite_12,probabilite_x2,probabilite_dnb_domicile,probabilite_dnb_exterieur,under_15,over_15,under_25,over_25,under_35,over_35,probabilite_plus_05,probabilite_plus_45,probabilite_moins_45,btts_oui,btts_non,probabilite_domicile_marque,probabilite_domicile_ne_marque_pas,probabilite_exterieur_marque,probabilite_exterieur_ne_marque_pas,top_5_scores").gte("kickoff_at",new Date().toISOString()).lte("kickoff_at",new Date(Date.now()+7*86400000).toISOString()).eq("status","scheduled").order("kickoff_at",{ascending:true})),
+  fetchAll(()=>db.from("predictions").select("market,selection,probability,result,model_version,generated_at").eq("model_version","poisson-markets-v1"))
+ ]);
+ if(v!==loadVersion||!currentUserId)return;competitions=c||[];matches=m||[];marketRows=mv||[];predictionResults=pr||[];
+ const ids=[...new Set(matches.flatMap(x=>[x.home_team_id,x.away_team_id]).filter(Boolean))];teams=[];
+ for(let i=0;i<ids.length;i+=200){const {data,error}=await db.from("teams").select("id,name,short_name,logo_url").in("id",ids.slice(i,i+200));if(error)throw error;teams=teams.concat(data||[])}
+ await loadCoupons(v);if(v!==loadVersion||!currentUserId)return;populateCompetitionFilters();renderAll();$("message").textContent=`${matches.length} matchs chargés · ${marketRows.length} analyses disponibles.`; 
+ }catch(e){console.error(e);$("message").textContent="Erreur de chargement : "+(e.message||"Vérifie les droits de lecture Supabase.")}finally{if(v===loadVersion){loading=false;$("refreshBtn").disabled=false}}}
+async function loadCoupons(v){try{coupons=await fetchAll(()=>db.from("daily_coupons").select("id,coupon_date,coupon_number,status,published_at").in("status",["published","settled"]).order("coupon_date",{ascending:false}).order("coupon_number"));couponEvents=[];const ids=coupons.map(x=>x.id);for(let i=0;i<ids.length;i+=200){const {data,error}=await db.from("daily_coupon_events").select("id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at").in("coupon_id",ids.slice(i,i+200)).order("created_at");if(error)throw error;couponEvents=couponEvents.concat(data||[])}if(v!==loadVersion)return}catch(e){console.error("Coupons",e);coupons=[];couponEvents=[];$("couponMessage").textContent="Impossible de charger les coupons : "+e.message}}
+function populateCompetitionFilters(){const opts='<option value="all">Toutes les compétitions</option>'+competitions.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("");$("competitionFilter").innerHTML=opts;$("tableCompetition").innerHTML='<option value="">Choisir un championnat</option>'+competitions.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("")}
+function getTeamsMap(){return Object.fromEntries(teams.map(t=>[t.id,t]))}
+function getCompetitionMap(){return Object.fromEntries(competitions.map(c=>[c.id,c.name]))}
+function logo(url,name){return url?`<img src="${escapeHTML(url)}" alt="" onerror="this.style.display='none'">`:`<div style="font-size:22px;margin-bottom:5px">⚽</div>`}
+function statusLabel(s){return ({scheduled:"À VENIR",live:"EN DIRECT",finished:"TERMINÉ",postponed:"REPORTÉ",cancelled:"ANNULÉ"})[s]||String(s||"STATUT INCONNU").toUpperCase()}
+function matchCard(m){const tm=getTeamsMap(),home=tm[m.home_team_id]||{},away=tm[m.away_team_id]||{},s=normalizeStatus(m.status),has=m.home_score!=null&&m.away_score!=null;return `<article class="match-card"><div class="match-card-top"><span>${escapeHTML(getCompetitionMap()[m.competition_id]||"Compétition")}</span><span>${escapeHTML(formatDate(m.kickoff_at))}</span></div><div class="match-teams"><div class="team-side">${logo(home.logo_url,home.name)}<span>${escapeHTML(home.name||"Domicile")}</span></div><div class="versus">VS</div><div class="team-side">${logo(away.logo_url,away.name)}<span>${escapeHTML(away.name||"Extérieur")}</span></div></div>${s==="live"||s==="finished"?`<div class="score">${has?escapeHTML(m.home_score+" - "+m.away_score):"Score en attente"}</div>`:""}<div style="text-align:center;margin-top:8px"><span class="match-status ${s}">${statusLabel(s)}</span></div><div class="no-pick">Aucune opportunité validée pour ce match. Les marchés restent masqués tant que leur fiabilité statistique n'est pas démontrée.</div></article>`}
+function getNextMatches(){const end=shiftDate(getLocalDateKey(new Date()),7);return matches.filter(m=>{if(!m.kickoff_at)return false;const d=getLocalDateKey(new Date(m.kickoff_at));return d>=getLocalDateKey(new Date())&&d<end&&normalizeStatus(m.status)==="scheduled"}).sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at))}
+function getFilteredMatches(){const comp=$("competitionFilter").value||"all";const end=shiftDate(rangeStart,7);return matches.filter(m=>{if(!m.kickoff_at)return false;const d=getLocalDateKey(new Date(m.kickoff_at));return d>=rangeStart&&d<end&&(comp==="all"||m.competition_id===comp)}).sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at))}
+function renderAll(){renderHome();renderMatches();renderAnalyses();renderCoupons();renderPerformance()}
+function renderHome(){const upcoming=getNextMatches();$("metricDays").textContent="7";$("metricPicks").textContent="0";$("metricReliability").textContent="--";$("metricCoupons").textContent=coupons.filter(c=>c.status==="published").length;$("homeOpportunities").innerHTML='<div class="notice"><strong>Aucune opportunité validée pour le moment.</strong><br>Le seuil de 80 % est appliqué, mais la calibration historique des marchés doit encore être démontrée. Les probabilités élevées seules ne suffisent pas.</div>';$("homeMatches").innerHTML=upcoming.length?upcoming.slice(0,3).map(matchCard).join(""):'<p class="empty">Aucun match programmé dans les 7 prochains jours.</p>'}
+function renderMatches(){const list=getFilteredMatches();$("rangeLabel").textContent=`Du ${formatDate(rangeStart+"T12:00:00Z",false)} au ${formatDate(shiftDate(rangeStart,6)+"T12:00:00Z",false)}`;$("matchesList").innerHTML=list.length?list.map(matchCard).join(""):'<p class="empty">Aucun match dans cette période. Utilise les flèches pour changer de période.</p>'}
+function renderAnalyses(){$("analysisSummary").innerHTML=`<h3>Contrôle de publication</h3><div class="stats-grid"><div class="stat-box"><strong>${marketRows.length}</strong><span>Analyses calculées</span></div><div class="stat-box"><strong>80 %</strong><span>Seuil minimal</span></div><div class="stat-box"><strong>0</strong><span>Marchés validés</span></div></div><p class="empty">Le statut actuel du backtest est « non validé ». Par conséquent, aucune sélection n'est publiée comme fiable, même si sa probabilité calculée dépasse 80 %.</p>`;$("analysisList").innerHTML='<div class="notice warning">Les analyses détaillées ne seront exposées comme recommandations qu'après validation de la calibration et d'un échantillon suffisant de résultats terminés.</div>'}
+function couponOutcome(ev){if(!ev.length)return"pending";if(ev.some(x=>x.result==="lost"))return"lost";if(ev.every(x=>x.result==="won"))return"won";if(ev.every(x=>x.result==="void"))return"void";if(ev.every(x=>["won","void"].includes(x.result))&&ev.some(x=>x.result==="won"))return"won";return"pending"}
+function resultText(r){return({pending:"EN ATTENTE",won:"GAGNÉ",lost:"PERDU",void:"ANNULÉ"})[r]||"EN ATTENTE"}
+function renderCoupons(){const by={};couponEvents.forEach(e=>(by[e.coupon_id]??=[]).push(e));const published=coupons.filter(c=>c.status==="published"),settled=coupons.filter(c=>c.status==="settled");let won=0,lost=0,voided=0;settled.forEach(c=>{const r=couponOutcome(by[c.id]||[]);if(r==="won")won++;if(r==="lost")lost++;if(r==="void")voided++});const decided=won+lost;$("couponStats").innerHTML=`<h3>Statistiques des coupons</h3><div class="stats-grid"><div class="stat-box"><strong>${published.length}</strong><span>Publiés</span></div><div class="stat-box"><strong>${settled.length}</strong><span>Réglés</span></div><div class="stat-box"><strong>${decided?(won/decided*100).toFixed(1)+"%":"--"}</strong><span>Réussite coupons</span></div></div><p class="empty">Gagnés : ${won} · Perdus : ${lost} · Annulés : ${voided}</p>`;$("activeCouponsBtn").classList.toggle("active",couponTab==="published");$("couponHistoryBtn").classList.toggle("active",couponTab==="history");$("activeCoupons").classList.toggle("hidden",couponTab!=="published");$("couponHistory").classList.toggle("hidden",couponTab!=="history");$("activeCoupons").innerHTML=published.length?published.map(c=>couponCard(c,by[c.id]||[])).join(""):'<div class="notice">Aucun coupon publié actuellement.</div>';$("couponHistory").innerHTML=settled.length?settled.map(c=>couponCard(c,by[c.id]||[])).join(""):'<div class="notice">Aucun coupon réglé pour le moment.</div>';$("couponMessage").textContent=""}
+function couponCard(c,events){const tm=getTeamsMap(),mm=Object.fromEntries(matches.map(m=>[m.id,m]));return `<article class="coupon-card"><div class="coupon-header"><strong>COUPON ${c.coupon_number}</strong><span class="match-status ${c.status==="published"?"finished":""}">${c.status==="published"?"PUBLIÉ":"RÉGLÉ"}</span></div><div class="coupon-date">${escapeHTML(c.coupon_date)} · ${events.length} événements</div>${events.map(e=>{const m=mm[e.match_id]||{},h=tm[m.home_team_id]||{},a=tm[m.away_team_id]||{};return `<div class="coupon-event"><div class="coupon-match">${escapeHTML(h.name||"Domicile")} – ${escapeHTML(a.name||"Extérieur")}</div><div class="coupon-market">${escapeHTML(e.market)} : <strong>${escapeHTML(e.selection)}</strong></div><div class="coupon-event-bottom"><span class="coupon-probability">${Number(e.probability).toFixed(2)}%</span><span class="event-result ${escapeHTML(e.result)}">${resultText(e.result)}</span></div></div>`}).join("")}<div class="coupon-date">Résultat : ${resultText(couponOutcome(events))}</div></article>`}
+function renderPerformance(){const settled=predictionResults.filter(p=>["won","lost"].includes(p.result));const wins=settled.filter(p=>p.result==="won").length;const rate=settled.length?wins/settled.length*100:null;const by={};settled.forEach(p=>{by[p.market]??={w:0,l:0};by[p.market][p.result==="won"?"w":"l"]++});$("performanceStats").innerHTML=`<h3>Performances mesurées — marchés multisélections</h3><div class="stats-grid"><div class="stat-box"><strong>${settled.length}</strong><span>Résultats évalués</span></div><div class="stat-box"><strong>${rate===null?"--":rate.toFixed(1)+"%"}</strong><span>Taux observé</span></div><div class="stat-box"><strong>${predictionResults.filter(p=>p.result==="pending").length}</strong><span>En attente</span></div></div><p class="empty">Le taux observé ne devient une mesure de fiabilité qu'avec un échantillon suffisant et une calibration par marché.</p>${Object.keys(by).length?Object.entries(by).map(([k,v])=>`<p class="empty">${escapeHTML(k)} : ${v.w} gagnées / ${v.l} perdues</p>`).join(""):'<p class="empty">Aucun résultat mult marchés évalué pour le moment.</p>'}`}
+function renderLeagueTable(){const id=$("tableCompetition").value;if(!id){$("competitionTable").innerHTML='<p class="empty">Choisis une compétition pour afficher son classement.</p>';return}const tm=getTeamsMap(),ms=matches.filter(m=>m.competition_id===id),s={};ms.forEach(m=>{[m.home_team_id,m.away_team_id].forEach(tid=>{if(tid&&!s[tid])s[tid]={name:tm[tid]?.name||"Équipe",played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}});if(normalizeStatus(m.status)!=="finished"||m.home_score==null||m.away_score==null)return;const h=s[m.home_team_id],a=s[m.away_team_id];if(!h||!a)return;const x=Number(m.home_score),y=Number(m.away_score);h.played++;a.played++;h.gf+=x;h.ga+=y;a.gf+=y;a.ga+=x;if(x>y){h.w++;a.l++;h.pts+=3}else if(x<y){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}});const rows=Object.values(s).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));$("competitionTable").innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Équipe</th><th>MJ</th><th>V</th><th>N</th><th>D</th><th>Diff</th><th>Pts</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${escapeHTML(t.name)}</td><td>${t.played}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga}</td><td><strong style="color:var(--green)">${t.pts}</strong></td></tr>`).join("")}</tbody></table></div>`:'<p class="empty">Aucun résultat terminé disponible pour cette compétition.</p>'}
+async function refreshScores(){if(!currentUserId||document.hidden)return;try{const start=rangeStart+"T00:00:00+01:00",end=shiftDate(rangeStart,7)+"T00:00:00+01:00";const {data,error}=await db.from("matches").select("id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status").gte("kickoff_at",start).lt("kickoff_at",end);if(error)throw error;const map=new Map((data||[]).map(m=>[m.id,m]));matches=matches.map(m=>map.has(m.id)?{...m,...map.get(m.id)}:m);renderHome();renderMatches();renderLeagueTable()}catch(e){console.warn("Actualisation scores",e)}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshScores()});
+setInterval(refreshScores,45000);
 </script>
 </body>
 </html>
