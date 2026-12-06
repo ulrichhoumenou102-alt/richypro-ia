@@ -100,7 +100,76 @@ th{color:var(--muted);font-weight:600}
 .coupon-prob{font-weight:850;color:var(--green);white-space:nowrap}
 .coupon-group-title{font-size:16px;margin:0 0 12px}
 .footer-note{font-size:11px;color:var(--muted);text-align:center;margin:25px 0}
-@media(min-width:851px) and (max-width:1150px){
+/* ANALYSES */
+.analysis-hero{
+ background:linear-gradient(145deg,#102b3d,#0d1b2b);
+}
+
+.analysis-stats{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;
+ margin-top:16px;
+}
+
+.analysis-tabs{
+ display:flex;
+ gap:9px;
+ flex-wrap:wrap;
+ margin:15px 0;
+}
+
+.analysis-tabs button{
+ flex:1;
+ min-width:140px;
+}
+
+.analysis-card{
+ border:1px solid var(--line);
+ border-radius:15px;
+ padding:14px;
+ background:linear-gradient(145deg,#102338,#0b1928);
+ margin-bottom:12px;
+}
+
+.analysis-pick{
+ padding:12px 0;
+ border-top:1px solid var(--line);
+}
+
+.analysis-pick:first-child{
+ border-top:0;
+}
+
+.analysis-pick-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+}
+
+.analysis-probability{
+ color:var(--green);
+ font-weight:850;
+ white-space:nowrap;
+}
+
+.analysis-reason{
+ color:var(--muted);
+ font-size:11px;
+ margin-top:5px;
+}
+
+@media(max-width:600px){
+ .analysis-stats{
+  grid-template-columns:1fr 1fr;
+ }
+ .analysis-tabs{
+  display:grid;
+  grid-template-columns:1fr;
+ }
+}
+ @media(min-width:851px) and (max-width:1150px){
  .app{grid-template-columns:205px minmax(0,1fr)}
  .sidebar{padding:20px 10px}
  .main{padding:22px 18px}
@@ -206,13 +275,58 @@ th{color:var(--muted);font-weight:600}
   </section>
 
   <section id="page-analysis" class="page hidden">
-   <div class="panel">
-    <div class="section-head"><h2>Opportunités sélectionnées</h2><span class="tag good">Seuil de mise en avant : 70 %</span></div>
-    <p class="muted small">Les probabilités sont celles enregistrées dans les sélections. Le seuil sert à mettre en évidence les probabilités élevées ; il ne garantit pas le résultat.</p>
+
+ <div class="panel analysis-hero">
+  <div class="section-head">
+   <h2>Centre d'analyse</h2>
+   <span class="tag good">Horizon : 7 jours</span>
+  </div>
+  <p class="muted small">
+   Toutes les sélections enregistrées restent consultables.
+   Les opportunités à 70 % ou plus sont mises en évidence.
+   Une probabilité ne garantit jamais un résultat.
+  </p>
+
+  <div class="analysis-stats">
+   <div class="stat">
+    <span class="muted small">Sélections affichées</span>
+    <strong id="analysisTotal">0</strong>
    </div>
-   <div class="filters"><input id="analysisSearch" placeholder="Filtrer par équipe ou sélection…"><select id="marketFilter"><option value="">Tous les marchés</option></select></div>
-   <div id="analysisList" class="match-list"></div>
-  </section>
+   <div class="stat">
+    <span class="muted small">Opportunités ≥ 70 %</span>
+    <strong id="analysisOpportunities">0</strong>
+   </div>
+   <div class="stat">
+    <span class="muted small">Matchs concernés</span>
+    <strong id="analysisMatches">0</strong>
+   </div>
+  </div>
+ </div>
+
+ <div class="filters">
+  <input id="analysisDateFrom" type="date">
+  <input id="analysisDateTo" type="date">
+  <select id="analysisCompetition">
+   <option value="">Toutes les compétitions</option>
+  </select>
+ </div>
+
+ <div class="analysis-tabs">
+  <button class="btn" data-analysis-tab="all">Toutes les analyses</button>
+  <button class="btn secondary" data-analysis-tab="opportunities">Opportunités retenues</button>
+ </div>
+
+ <div class="filters">
+  <input id="analysisSearch" placeholder="Rechercher une équipe ou sélection…">
+  <select id="marketFilter">
+   <option value="">Tous les marchés</option>
+  </select>
+ </div>
+
+ <div id="analysisList" class="match-list">
+  <div class="empty">Chargement des analyses…</div>
+ </div>
+</section>
 
   <section id="page-coupons" class="page hidden">
    <div class="section-head"><h2>Coupons du jour</h2><span class="tag good">Publications</span></div>
@@ -464,7 +578,14 @@ async function loadData(){
 
   const markets=[...new Set(selectedPicks.map(p=>p.market_snapshot).filter(Boolean))].sort();
   $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
-   markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+ markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+
+$('analysisCompetition').innerHTML=
+ '<option value="">Toutes les compétitions</option>'+
+ competitions
+  .filter(c=>c.is_active)
+  .map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`)
+  .join('');
 
   matchPage=0;
   renderAll();
@@ -552,15 +673,174 @@ function renderMatchList(){
  $('matchList').innerHTML=slice.length?slice.map(matchCard).join(''):'<div class="empty">Aucun match correspondant à ces filtres.</div>';
  $('loadMore').classList.toggle('hidden',slice.length>=arr.length);
 }
-
+let analysisTab='all';
 function renderAnalysis(){
- const q=($('analysisSearch').value||'').toLowerCase(),market=$('marketFilter').value;
- const ids=[...new Set(selectedPicks.filter(p=>{
+
+ const dateFrom=$('analysisDateFrom');
+ const dateTo=$('analysisDateTo');
+ const competitionFilter=$('analysisCompetition');
+
+ // Dates par défaut : aujourd'hui à J+7
+ const now=new Date();
+
+ const localDate=d=>{
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+ };
+
+ if(!dateFrom.value){
+  dateFrom.value=localDate(now);
+ }
+
+ if(!dateTo.value){
+  const end=new Date(now);
+  end.setDate(end.getDate()+7);
+  dateTo.value=localDate(end);
+ }
+
+ const from=dateFrom.value;
+ const to=dateTo.value;
+ const competition=competitionFilter.value;
+ const q=($('analysisSearch').value||'').toLowerCase().trim();
+ const market=$('marketFilter').value;
+
+ const groups={};
+
+ selectedPicks.forEach(p=>{
+
   const m=matches.find(x=>String(x.id)===String(p.match_id));
-  const hay=(teamName(m?.home_team_id)+' '+teamName(m?.away_team_id)+' '+p.selection_snapshot+' '+p.market_snapshot).toLowerCase();
-  return (!market||p.market_snapshot===market)&&(!q||hay.includes(q));
- }).map(p=>String(p.match_id)))];
- $('analysisList').innerHTML=ids.length?ids.map(pickMatchCard).join(''):'<div class="empty">Aucune sélection ne correspond à ce filtre.</div>';
+  if(!m) return;
+
+  if(!m.kickoff_at) return;
+
+  const kickoff=new Date(m.kickoff_at);
+  if(isNaN(kickoff.getTime())) return;
+
+  const matchDate=localDate(kickoff);
+
+  if(from && matchDate<from) return;
+  if(to && matchDate>to) return;
+
+  if(competition && String(m.competition_id)!==String(competition)) return;
+
+  if(market && p.market_snapshot!==market) return;
+
+  const home=teamName(m.home_team_id);
+  const away=teamName(m.away_team_id);
+
+  const hay=(home+' '+away+' '+
+   (p.selection_snapshot||'')+' '+
+   (p.market_snapshot||'')).toLowerCase();
+
+  if(q && !hay.includes(q)) return;
+
+  const probability=pctValue(p.probability_snapshot);
+
+  const isOpportunity=
+   p.result_status==='pending' &&
+   statusNorm(m.status)==='upcoming' &&
+   kickoff>now &&
+   probability>=70 &&
+   probability<=100;
+
+  if(analysisTab==='opportunities' && !isOpportunity) return;
+
+  const id=String(m.id);
+
+  if(!groups[id]){
+   groups[id]={
+    match:m,
+    picks:[]
+   };
+  }
+
+  groups[id].picks.push({
+   pick:p,
+   probability,
+   isOpportunity
+  });
+
+ });
+
+ const ids=Object.keys(groups);
+
+ const total=ids.reduce((n,id)=>n+groups[id].picks.length,0);
+
+ const opportunities=ids.reduce((n,id)=>
+  n+groups[id].picks.filter(x=>x.isOpportunity).length,0
+ );
+
+ $('analysisTotal').textContent=total;
+ $('analysisOpportunities').textContent=opportunities;
+ $('analysisMatches').textContent=ids.length;
+
+ $('analysisList').innerHTML=ids.length
+  ? ids.map(id=>{
+
+   const group=groups[id];
+   const m=group.match;
+
+   const home=teamName(m.home_team_id);
+   const away=teamName(m.away_team_id);
+
+   const date=new Date(m.kickoff_at);
+
+   const dateLabel=date.toLocaleString('fr-FR',{
+    day:'2-digit',
+    month:'short',
+    hour:'2-digit',
+    minute:'2-digit'
+   });
+
+   const competitionName=
+    competitions.find(c=>String(c.id)===String(m.competition_id))?.name
+    ||'Compétition';
+
+   return `
+    <div class="analysis-card">
+
+     <div class="section-head">
+      <strong>${esc(home)} - ${esc(away)}</strong>
+      <span class="tag">${esc(competitionName)}</span>
+     </div>
+
+     <div class="muted small">${esc(dateLabel)}</div>
+
+     ${group.picks.map(item=>`
+
+      <div class="analysis-pick">
+
+       <div class="analysis-pick-top">
+        <strong>${esc(item.pick.market_snapshot||'Marché')}</strong>
+        <span class="analysis-probability">
+         ${item.probability.toFixed(1)} %
+        </span>
+       </div>
+
+       <div>${esc(item.pick.selection_snapshot||'Sélection non précisée')}</div>
+
+       ${item.pick.reason?`
+        <div class="analysis-reason">
+         ${esc(item.pick.reason)}
+        </div>
+       `:''}
+
+       ${item.isOpportunity?`
+        <span class="tag good">Opportunité retenue</span>
+       `:''}
+
+      </div>
+
+     `).join('')}
+
+    </div>
+   `;
+
+  }).join('')
+  :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
+
 }
 
 function couponCard(c){
@@ -715,6 +995,22 @@ $('statusFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();}
 $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
 $('analysisSearch').addEventListener('input',renderAnalysis);
 $('marketFilter').addEventListener('change',renderAnalysis);
+
+$('analysisDateFrom').addEventListener('change',renderAnalysis);
+$('analysisDateTo').addEventListener('change',renderAnalysis);
+$('analysisCompetition').addEventListener('change',renderAnalysis);
+
+document.querySelectorAll('[data-analysis-tab]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  analysisTab=button.dataset.analysisTab;
+
+  document.querySelectorAll('[data-analysis-tab]').forEach(b=>{
+   b.classList.toggle('secondary',b.dataset.analysisTab!==analysisTab);
+  });
+
+  renderAnalysis();
+ });
+});
 $('loadMore').addEventListener('click',()=>{matchPage++;renderMatchList();});
 $('backMatches').addEventListener('click',()=>showPage('matches'));
 
