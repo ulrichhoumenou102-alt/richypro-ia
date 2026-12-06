@@ -821,12 +821,6 @@ function renderAnalysis(){
 
        <div>${esc(item.pick.selection_snapshot||'Sélection non précisée')}</div>
 
-       ${item.pick.reason?`
-        <div class="analysis-reason">
-         ${esc(item.pick.reason)}
-        </div>
-       `:''}
-
        ${item.isOpportunity?`
         <span class="tag good">Opportunité retenue</span>
        `:''}
