@@ -50,17 +50,18 @@
         <div class="stat"><span class="muted small">Probabilités chargées</span><strong id="kPredictions">—</strong></div>
         <div class="stat"><span class="muted small">Compétitions actives</span><strong id="kCompetitions">—</strong></div>
       </div>
-      <div class="panel"><div class="section-head"><h2>Centre de décision</h2><span class="tag">7 prochains jours</span></div><div class="muted small">Tous les matchs disponibles sont examinés. Les probabilités ne sont affichées que lorsqu'elles existent dans la base de données.</div></div>
+      <div class="panel"><div class="section-head"><h2>Centre de décision</h2><span class="tag">Sélections V1.3</span></div><div class="muted small">Les sélections sont affichées dès leur enregistrement. Le statut « En attente » signifie que le match n’est pas encore évalué, pas que la sélection est cachée. Le moteur est expérimental et ses performances restent à mesurer.</div></div>
       <div class="section-head"><h2>Prochains matchs analysés</h2><button class="btn secondary" data-goto="matches">Voir tous les matchs</button></div>
       <div id="homeMatches" class="match-list"><div class="empty"><span class="spinner"></span> Chargement des données…</div></div>
+      <div class="section-head" style="margin-top:22px"><h2>Sélections enregistrées</h2><span class="tag" id="homePickCount">0 choix</span></div><div id="homePicks" class="match-list"><div class="empty">Chargement des sélections…</div></div>
     </section>
     <section id="page-matches" class="page hidden">
-      <div class="filters"><input id="matchSearch" placeholder="Rechercher une équipe…"><select id="statusFilter"><option value="upcoming">À venir</option><option value="live">En direct</option><option value="finished">Terminés</option><option value="all">Tous les statuts</option></select><select id="competitionFilter"><option value="">Toutes les compétitions</option></select></div>
+      <div class="filters"><input id="matchSearch" placeholder="Rechercher une équipe…"><select id="statusFilter"><option value="upcoming">À venir</option><option value="live">En direct</option><option value="finished">Terminés</option><option value="postponed">Reportés</option><option value="cancelled">Annulés</option><option value="all">Tous les statuts</option></select><select id="competitionFilter"><option value="">Toutes les compétitions</option></select></div>
       <div id="matchList" class="match-list"><div class="empty">Chargement…</div></div>
       <button id="loadMore" class="btn secondary hidden" style="width:100%;margin-top:12px">Charger plus</button>
     </section>
     <section id="page-analysis" class="page hidden">
-      <div class="panel"><div class="section-head"><h2>Probabilités enregistrées</h2><span class="tag good">Aucun seuil minimum</span></div><p class="muted small">Les valeurs sont présentées telles qu'enregistrées. Une probabilité élevée n'est pas une garantie de résultat. Les données absentes ne sont jamais inventées.</p></div>
+      <div class="panel"><div class="section-head"><h2>Sélections du moteur V1.3</h2><span class="tag">Mode silencieux</span></div><p class="muted small">Ces choix sont enregistrés séparément des prédictions originales. « En attente » indique que le résultat du match n’est pas encore disponible. Aucune sélection n’est masquée dans l’attente du résultat.</p><div id="analysisPicks" class="match-list"></div></div><div class="panel"><div class="section-head"><h2>Probabilités originales</h2><span class="tag">Données Supabase</span></div><p class="muted small">Les valeurs sont présentées telles qu’enregistrées. Une probabilité élevée n’est pas une garantie de résultat.</p></div>
       <div class="filters"><input id="analysisSearch" placeholder="Filtrer par équipe ou sélection…"><select id="marketFilter"><option value="">Tous les marchés</option></select></div>
       <div id="analysisList" class="match-list"></div>
     </section>
@@ -75,7 +76,7 @@
         <div class="stat"><span class="muted small">Taux de réussite</span><strong id="sRate">—</strong></div>
         <div class="stat"><span class="muted small">En attente</span><strong id="sPending">—</strong></div>
       </div>
-      <div class="panel"><h2>Transparence du modèle</h2><p class="muted small">Les statistiques sont calculées à partir des résultats renseignés dans la table predictions. Elles ne représentent pas une garantie de performance future.</p><div id="modelStats" class="detail-grid"></div></div>
+      <div class="panel"><h2>Performance des sélections V1.3</h2><p class="muted small">Le taux est calculé uniquement sur les choix évalués (gagnés ou perdus). Les sélections en attente sont exclues du calcul. Le moteur n’est pas encore validé.</p><div id="selectionStats" class="detail-grid"></div></div><div class="panel"><h2>Prédictions originales</h2><p class="muted small">Statistiques des prédictions sources, distinctes des choix retenus par V1.3.</p><div id="modelStats" class="detail-grid"></div></div>
     </section>
     <section id="page-detail" class="page hidden"><button class="btn secondary" id="backMatches">← Retour aux matchs</button><div id="detailContent" style="margin-top:14px"></div></section>
   </main>
@@ -90,12 +91,15 @@ const SUPABASE_URL = 'https://qdtpqokehfdqtkttsztr.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f';
 const $ = id => document.getElementById(id);
 let db = null, user = null, authMode = 'login';
-let competitions = [], matches = [], teams = [], predictions = [], coupons = [];
+let competitions = [], matches = [], teams = [], predictions = [], coupons = [], selectedPicks = [];
+const pickFor = id => selectedPicks.filter(p=>String(p.match_id)===String(id));
 let matchPage = 0, pageSize = 60, currentPage = 'home';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateFmt = v => { if(!v) return 'Date inconnue'; const d=new Date(v); return isNaN(d)?'Date inconnue':d.toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'}); };
 const pct = v => { const n=Number(v); return Number.isFinite(n) ? (n<=1?n*100:n).toFixed(1)+'%' : '—'; };
-const statusNorm = s => { const x=String(s||'').toLowerCase(); if(['live','in_play','inplay','1h','2h','ht','live_in_progress'].includes(x)||x.includes('live')) return 'live'; if(['finished','ft','aet','pen','complete','completed'].includes(x)||x.includes('finish')) return 'finished'; return 'upcoming'; };
+const statusNorm = s => { const x=String(s||'').toLowerCase(); if(['live','in_play','inplay','1h','2h','ht','live_in_progress'].includes(x)||x.includes('live')) return 'live'; if(['finished','ft','aet','pen','complete','completed'].includes(x)||x.includes('finish')) return 'finished'; if(x.includes('postpon')) return 'postponed'; if(x.includes('cancel')||x==='canceled') return 'cancelled'; return 'upcoming'; };
+const statusLabel = s => ({live:'EN DIRECT',finished:'TERMINÉ',postponed:'REPORTÉ',cancelled:'ANNULÉ',upcoming:'À VENIR'}[s]||'STATUT INCONNU');
+const pickStatusLabel = s => s==='won'?'GAGNÉ':s==='lost'?'PERDU':'EN ATTENTE';
 const teamName = id => teams.find(t=>String(t.id)===String(id))?.name || 'Équipe';
 const compName = id => competitions.find(c=>String(c.id)===String(id))?.name || 'Compétition';
 const predictionsFor = id => predictions.filter(p=>String(p.match_id)===String(id));
@@ -158,6 +162,28 @@ async function loadPredictions(matchIds){
  }
  return loaded;
 }
+async function loadSelectedPicks(){
+ const runs=await safeQuery('Historique V1.3',db.from('selection_runs').select('id,match_id,engine_version,mode').eq('engine_version','richypro-selector-v1.3').eq('mode','shadow').order('created_at',{ascending:false}).limit(1000));
+ if(!runs.length){selectedPicks=[];return [];}
+ const runIds=runs.map(r=>r.id);
+ const runMap=new Map(runs.map(r=>[String(r.id),r]));
+ const rows=[];
+ for(let i=0;i<runIds.length;i+=100){
+  const batch=runIds.slice(i,i+100);
+  const part=await safeQuery('Sélections V1.3',db.from('selection_picks').select('id,run_id,match_id,rank,market_snapshot,selection_snapshot,probability_snapshot,quality_score,reason,result_status,evaluated_at,created_at').in('run_id',batch).order('rank',{ascending:true}));
+  rows.push(...part);
+ }
+ selectedPicks=rows.map(p=>({...p,engine_version:runMap.get(String(p.run_id))?.engine_version||'richypro-selector-v1.3'}));
+ return selectedPicks;
+}
+async function loadMissingPickMatches(){
+ const missing=[...new Set(selectedPicks.map(p=>String(p.match_id)))].filter(id=>!matches.some(m=>String(m.id)===id));
+ for(let i=0;i<missing.length;i+=100){
+  const batch=missing.slice(i,i+100);
+  const extra=await safeQuery('Matchs des sélections',db.from('matches').select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status').in('id',batch));
+  matches.push(...extra);
+ }
+}
 async function loadData(){
  if(!db||!user)return;
  $('refreshBtn').disabled=true;$('refreshBtn').innerHTML='<span class="spinner"></span>';
@@ -174,22 +200,20 @@ async function loadData(){
   competitions=c;matches=m;teams=t;
   const ids=matches.map(x=>x.id);
   predictions=await loadPredictions(ids);
+  await loadSelectedPicks();
+  await loadMissingPickMatches();
   coupons=await safeQuery('Coupons',db.from('daily_coupons').select('*').order('created_at',{ascending:false}).limit(50));
   $('kUpcoming').textContent=matches.filter(m=>statusNorm(m.status)==='upcoming').length;
   $('kLive').textContent=matches.filter(m=>statusNorm(m.status)==='live').length;
-  $('kPredictions').textContent=predictions.length;
+  $('kPredictions').textContent=selectedPicks.length;
   $('kCompetitions').textContent=competitions.length;
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  const markets=[...new Set(predictions.map(p=>p.market).filter(Boolean))].sort();
+  const markets=[...new Set([...predictions.map(p=>p.market),...selectedPicks.map(p=>p.market_snapshot)].filter(Boolean))].sort();
   $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
   matchPage=0;
   renderAll();
-  if(predictions.length===0 && matches.length>0){
-   showNotice('Aucune prédiction récupérée pour '+matches.length+' matchs. Vérifiez les droits et les filtres de la table predictions.');
-  }else{
-   const covered=new Set(predictions.map(p=>String(p.match_id))).size;
-   showNotice(predictions.length+' prédictions chargées sur '+covered+' matchs.');
-  }
+  const covered=new Set(selectedPicks.map(p=>String(p.match_id))).size;
+  showNotice(selectedPicks.length+' sélections V1.3 chargées sur '+covered+' matchs. Les choix en attente restent visibles.');
  }catch(e){
   console.error('Chargement général',e);
   showNotice('Erreur pendant le chargement : '+(e.message||'Erreur inconnue'));
@@ -200,14 +224,24 @@ async function loadData(){
  }
 }
 function matchCard(m){
- const ps=predictionsFor(m.id), st=statusNorm(m.status), score=(m.home_score!==null&&m.away_score!==null)?`${m.home_score} - ${m.away_score}`:'VS';
- const chips=ps.length?ps.map(p=>`<span class="pill">${esc(p.market||'Marché')} · ${esc(p.selection||'—')} <b>${pct(p.probability)}</b></span>`).join(''):'<span class="muted small">Aucune probabilité enregistrée pour ce match</span>';
- return `<article class="match"><div class="match-top"><span>${esc(compName(m.competition_id))} · ${dateFmt(m.kickoff_at)}</span><span class="tag ${st==='live'?'good':st==='finished'?'':'warn'}">${st==='live'?'EN DIRECT':st==='finished'?'TERMINÉ':'À VENIR'}</span></div><div class="teams"><span>${esc(teamName(m.home_team_id))}</span><strong class="score">${esc(score)}</strong><span>${esc(teamName(m.away_team_id))}</span></div><div class="preds">${chips}</div><div style="text-align:right;margin-top:10px"><button class="btn secondary" data-detail="${esc(m.id)}">Détails du match</button></div></article>`;
+ const ps=predictionsFor(m.id), picks=pickFor(m.id), st=statusNorm(m.status), score=(m.home_score!==null&&m.away_score!==null)?`${m.home_score} - ${m.away_score}`:'VS';
+ const chips=picks.length?picks.sort((a,b)=>a.rank-b.rank).map(p=>`<span class="pill">${esc(p.market_snapshot)} · ${esc(p.selection_snapshot)} <b>${pct(p.probability_snapshot)}</b> <span class="muted">${pickStatusLabel(p.result_status)}</span></span>`).join(''):ps.length?ps.slice(0,6).map(p=>`<span class="pill">${esc(p.market||'Marché')} · ${esc(p.selection||'—')} <b>${pct(p.probability)}</b></span>`).join(''):'<span class="muted small">Aucune sélection enregistrée pour ce match</span>';
+ return `<article class="match"><div class="match-top"><span>${esc(compName(m.competition_id))} · ${dateFmt(m.kickoff_at)}</span><span class="tag ${st==='live'?'good':st==='finished'?'':st==='postponed'||st==='cancelled'?'bad':'warn'}">${statusLabel(st)}</span></div><div class="teams"><span>${esc(teamName(m.home_team_id))}</span><strong class="score">${esc(score)}</strong><span>${esc(teamName(m.away_team_id))}</span></div><div class="preds">${chips}</div><div style="text-align:right;margin-top:10px"><button class="btn secondary" data-detail="${esc(m.id)}">Détails du match</button></div></article>`;
 }
 function renderAll(){
- const upcoming=matches.filter(m=>statusNorm(m.status)==='upcoming').slice(0,12);
+ const upcoming=matches.filter(m=>statusNorm(m.status)==='upcoming').sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at)).slice(0,12);
  $('homeMatches').innerHTML=upcoming.length?upcoming.map(matchCard).join(''):'<div class="empty">Aucun match à venir dans la période chargée.</div>';
+ const homePickMatches=[...new Set(selectedPicks.map(p=>String(p.match_id)))].sort((a,b)=>new Date(matches.find(m=>String(m.id)===a)?.kickoff_at||0)-new Date(matches.find(m=>String(m.id)===b)?.kickoff_at||0));
+ $('homePickCount').textContent=selectedPicks.length+' choix · '+homePickMatches.length+' matchs';
+ $('homePicks').innerHTML=homePickMatches.length?homePickMatches.slice(0,20).map(id=>pickMatchCard(id)).join(''):'<div class="empty">Aucune sélection V1.3 enregistrée pour le moment.</div>';
  renderMatchList();renderAnalysis();renderCoupons();renderStats();
+}
+function pickCard(p){
+ return `<span class="pill">${esc(p.market_snapshot)} · ${esc(p.selection_snapshot)} <b>${pct(p.probability_snapshot)}</b> <span class="muted">${pickStatusLabel(p.result_status)}</span></span>`;
+}
+function pickMatchCard(id){
+ const m=matches.find(x=>String(x.id)===String(id)), picks=pickFor(id).slice().sort((a,b)=>a.rank-b.rank);
+ return `<article class="match"><div class="match-top"><span>${esc(m?compName(m.competition_id):'Compétition')} · ${dateFmt(m?.kickoff_at)}</span><span class="tag warn">${picks.length} sélections</span></div><b>${esc(m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match')}</b><div class="preds" style="margin-top:10px">${picks.map(pickCard).join('')}</div><div style="text-align:right;margin-top:9px"><button class="btn secondary" data-detail="${esc(id)}">Détails du match</button></div></article>`;
 }
 function renderMatchList(){
  const search=($('matchSearch').value||'').toLowerCase(), status=$('statusFilter').value, comp=$('competitionFilter').value;
@@ -219,8 +253,11 @@ function renderMatchList(){
 }
 function renderAnalysis(){
  const q=($('analysisSearch').value||'').toLowerCase(), market=$('marketFilter').value;
+ const picks=selectedPicks.filter(p=>{const m=matches.find(x=>String(x.id)===String(p.match_id));const hay=(teamName(m?.home_team_id)+' '+teamName(m?.away_team_id)+' '+p.selection_snapshot+' '+p.market_snapshot).toLowerCase();return (!market||p.market_snapshot===market)&&(!q||hay.includes(q));});
+ const pickMatchIds=[...new Set(picks.map(p=>String(p.match_id)))];
+ $('analysisPicks').innerHTML=pickMatchIds.length?pickMatchIds.map(id=>pickMatchCard(id)).join(''):'<div class="empty">Aucune sélection V1.3 ne correspond à ce filtre.</div>';
  const rows=predictions.filter(p=>(!market||p.market===market)&&(!q||(teamName(matches.find(m=>String(m.id)===String(p.match_id))?.home_team_id)+' '+teamName(matches.find(m=>String(m.id)===String(p.match_id))?.away_team_id)+' '+p.selection+' '+p.market).toLowerCase().includes(q)));
- $('analysisList').innerHTML=rows.length?rows.map(p=>{const m=matches.find(x=>String(x.id)===String(p.match_id));return `<article class="match"><div class="match-top"><span>${esc(m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match')}</span><span class="tag">${esc(p.model_version||'Modèle non précisé')}</span></div><div style="display:flex;justify-content:space-between;gap:12px;margin-top:10px"><div><b>${esc(p.market||'Marché')}</b><div class="muted small">${esc(p.selection||'Sélection non précisée')}</div></div><strong style="color:var(--green);font-size:21px">${pct(p.probability)}</strong></div><div class="muted small" style="margin-top:8px">Résultat : ${esc(p.result||'En attente')} · Calcul : ${dateFmt(p.generated_at)}</div></article>`}).join(''):'<div class="empty">Aucune prédiction enregistrée pour les matchs chargés.</div>';
+ $('analysisList').innerHTML=rows.length?rows.slice(0,300).map(p=>{const m=matches.find(x=>String(x.id)===String(p.match_id));return `<article class="match"><div class="match-top"><span>${esc(m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match')}</span><span class="tag">${esc(p.model_version||'Modèle non précisé')}</span></div><div style="display:flex;justify-content:space-between;gap:12px;margin-top:10px"><div><b>${esc(p.market||'Marché')}</b><div class="muted small">${esc(p.selection||'Sélection non précisée')}</div></div><strong style="color:var(--green);font-size:21px">${pct(p.probability)}</strong></div><div class="muted small" style="margin-top:8px">Résultat : ${esc(p.result||'En attente')} · Calcul : ${dateFmt(p.generated_at)}</div></article>`}).join(''):'<div class="empty">Aucune prédiction originale enregistrée pour les matchs chargés.</div>';
 }
 function renderCoupons(){
  $('couponList').innerHTML=coupons.length?coupons.map(c=>`<article class="match"><div class="match-top"><b>${esc(c.title||c.name||'Coupon')}</b><span class="tag">${esc(c.status||'Statut non précisé')}</span></div><div class="muted small" style="margin-top:8px">${esc(c.description||c.created_at||'Coupon publié')}</div></article>`).join(''):'<div class="empty">Aucun coupon disponible ou table non accessible. Les matchs et analyses restent utilisables.</div>';
@@ -229,9 +266,14 @@ function renderStats(){
  const evaluated=predictions.filter(p=>['won','lost','win','loss','correct','incorrect'].includes(String(p.result||'').toLowerCase()));
  const won=evaluated.filter(p=>['won','win','correct'].includes(String(p.result||'').toLowerCase())).length;
  const pending=predictions.length-evaluated.length;
- $('sEvaluated').textContent=evaluated.length;$('sWon').textContent=won;$('sRate').textContent=evaluated.length?(won/evaluated.length*100).toFixed(1)+'%':'—';$('sPending').textContent=pending;
+ $('sEvaluated').textContent=selectedPicks.filter(p=>['won','lost'].includes(p.result_status)).length;$('sWon').textContent=selectedPicks.filter(p=>p.result_status==='won').length;
+ const pickEvaluated=selectedPicks.filter(p=>['won','lost'].includes(p.result_status)).length;
+ $('sRate').textContent=pickEvaluated?(selectedPicks.filter(p=>p.result_status==='won').length/pickEvaluated*100).toFixed(1)+'%':'—';
+ $('sPending').textContent=selectedPicks.filter(p=>p.result_status==='pending').length;
+ const byMarket=[...new Set(selectedPicks.map(p=>p.market_snapshot))].sort();
+ $('selectionStats').innerHTML=byMarket.length?byMarket.map(m=>{const a=selectedPicks.filter(p=>p.market_snapshot===m),e=a.filter(p=>['won','lost'].includes(p.result_status)),w=e.filter(p=>p.result_status==='won').length;return `<div class="detail-box"><b>${esc(m)}</b><div class="muted small">${a.length} choix · ${e.length} évalués · ${a.length-e.length} en attente</div><div style="color:var(--green);font-weight:800;margin-top:5px">${e.length?(w/e.length*100).toFixed(1)+'% de réussite':'Pas encore de taux calculable'}</div></div>`}).join(''):'<div class="muted">Aucune sélection V1.3 disponible.</div>';
  const models=[...new Set(predictions.map(p=>p.model_version||'Non précisé'))];
- $('modelStats').innerHTML=models.length?models.map(x=>{const a=predictions.filter(p=>(p.model_version||'Non précisé')===x);return `<div class="detail-box"><b>${esc(x)}</b><div class="muted small">${a.length} prédictions chargées</div></div>`}).join(''):'<div class="muted">Aucune donnée de modèle disponible.</div>';
+ $('modelStats').innerHTML=models.length?models.map(x=>{const a=predictions.filter(p=>(p.model_version||'Non précisé')===x);return `<div class="detail-box"><b>${esc(x)}</b><div class="muted small">${a.length} prédictions chargées · ${evaluated.length?won+' gagnantes sur '+evaluated.length:'résultats en attente'}</div></div>`}).join(''):'<div class="muted">Aucune donnée de modèle disponible.</div>';
 }
 function showPage(page){
  currentPage=page;document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
@@ -244,7 +286,7 @@ function showPage(page){
 function showDetail(id){
  const m=matches.find(x=>String(x.id)===String(id));if(!m)return;
  const ps=predictionsFor(m.id);
- $('detailContent').innerHTML=`<div class="panel"><div class="muted small">${esc(compName(m.competition_id))} · ${dateFmt(m.kickoff_at)}</div><h2>${esc(teamName(m.home_team_id))} — ${esc(teamName(m.away_team_id))}</h2><div class="teams"><span>${esc(teamName(m.home_team_id))}</span><strong class="score">${m.home_score??'—'} : ${m.away_score??'—'}</strong><span>${esc(teamName(m.away_team_id))}</span></div><span class="tag">${esc(m.status||'Statut inconnu')}</span></div><div class="panel"><h2>Probabilités et analyses enregistrées</h2>${ps.length?ps.map(p=>`<div class="detail-box" style="margin-top:9px;display:flex;justify-content:space-between;gap:10px"><div><b>${esc(p.market||'Marché')}</b><div class="muted small">${esc(p.selection||'—')}</div><div class="muted small">${esc(p.model_version||'Modèle non précisé')}</div></div><strong style="color:var(--green);font-size:20px">${pct(p.probability)}</strong></div>`).join(''):'<div class="empty">Aucune prédiction enregistrée pour ce match. Aucune probabilité ne sera inventée.</div>'}</div><div class="panel"><h2>Qualité des données</h2><div class="detail-grid"><div class="detail-box">Date<br><b>${m.kickoff_at?'Disponible':'Manquante'}</b></div><div class="detail-box">Scores<br><b>${m.home_score!==null&&m.away_score!==null?'Disponibles':'Non disponibles'}</b></div><div class="detail-box">Équipes<br><b>${teamName(m.home_team_id)!=='Équipe'&&teamName(m.away_team_id)!=='Équipe'?'Identifiées':'À vérifier'}</b></div><div class="detail-box">Prédictions<br><b>${ps.length} enregistrée(s)</b></div></div></div>`;
+ $('detailContent').innerHTML=`<div class="panel"><div class="muted small">${esc(compName(m.competition_id))} · ${dateFmt(m.kickoff_at)}</div><h2>${esc(teamName(m.home_team_id))} — ${esc(teamName(m.away_team_id))}</h2><div class="teams"><span>${esc(teamName(m.home_team_id))}</span><strong class="score">${m.home_score??'—'} : ${m.away_score??'—'}</strong><span>${esc(teamName(m.away_team_id))}</span></div><span class="tag">${esc(m.status||'Statut inconnu')}</span></div><div class="panel"><h2>Probabilités et analyses enregistrées</h2>${ps.length?ps.map(p=>`<div class="detail-box" style="margin-top:9px;display:flex;justify-content:space-between;gap:10px"><div><b>${esc(p.market||'Marché')}</b><div class="muted small">${esc(p.selection||'—')}</div><div class="muted small">${esc(p.model_version||'Modèle non précisé')}</div></div><strong style="color:var(--green);font-size:20px">${pct(p.probability)}</strong></div>`).join(''):'<div class="empty">Aucune prédiction enregistrée pour ce match. Aucune probabilité ne sera inventée.</div>'}</div><div class="panel"><h2>Sélections retenues par V1.3</h2>${pickFor(m.id).length?pickFor(m.id).map(p=>`<div class="detail-box" style="margin-top:9px"><b>${esc(p.market_snapshot)} · ${esc(p.selection_snapshot)}</b><div style="display:flex;justify-content:space-between;margin-top:6px"><span class="muted small">${pickStatusLabel(p.result_status)}</span><strong style="color:var(--green)">${pct(p.probability_snapshot)}</strong></div></div>`).join(''):'<div class="empty">Aucune sélection V1.3 pour ce match.</div>'}</div><div class="panel"><h2>Qualité des données</h2><div class="detail-grid"><div class="detail-box">Date<br><b>${m.kickoff_at?'Disponible':'Manquante'}</b></div><div class="detail-box">Scores<br><b>${m.home_score!==null&&m.away_score!==null?'Disponibles':'Non disponibles'}</b></div><div class="detail-box">Équipes<br><b>${teamName(m.home_team_id)!=='Équipe'&&teamName(m.away_team_id)!=='Équipe'?'Identifiées':'À vérifier'}</b></div><div class="detail-box">Prédictions<br><b>${ps.length} enregistrée(s)</b></div></div></div>`;
  showPage('detail');
 }
 document.addEventListener('click',e=>{
