@@ -122,37 +122,82 @@ async function submitAuth(){
  }catch(e){setAuthMessage(e.message||'Une erreur est survenue.');}
  finally{btn.disabled=false;btn.textContent=authMode==='signup'?'Créer mon compte':'Se connecter';}
 }
-async function safeQuery(label, query){ try{const {data,error}=await query;if(error) throw error;return data||[];}catch(e){console.warn(label,e);showNotice(label+' : '+e.message);return [];} }
+async function safeQuery(label, query){
+ try{
+  const {data,error}=await query;
+  if(error) throw error;
+  return data||[];
+ }catch(e){
+  console.error(label,e);
+  showNotice(label+' : '+(e.message||'Erreur inconnue'));
+  return [];
+ }
+}
 function showNotice(msg){$('globalNotice').textContent=msg;$('globalNotice').classList.remove('hidden');}
+async function loadPredictions(matchIds){
+ const loaded=[];
+ const batchSize=100;
+ const pageSize=1000;
+ for(let i=0;i<matchIds.length;i+=batchSize){
+  const batch=matchIds.slice(i,i+batchSize);
+  let from=0;
+  while(true){
+   const rows=await safeQuery(
+    'Prédictions',
+    db.from('predictions')
+      .select('match_id,market,selection,probability,result,model_version,generated_at')
+      .eq('is_published',false)
+      .in('match_id',batch)
+      .order('generated_at',{ascending:false})
+      .range(from,from+pageSize-1)
+   );
+   loaded.push(...rows);
+   if(rows.length<pageSize) break;
+   from+=pageSize;
+  }
+ }
+ return loaded;
+}
 async function loadData(){
  if(!db||!user)return;
  $('refreshBtn').disabled=true;$('refreshBtn').innerHTML='<span class="spinner"></span>';
+ $('globalNotice').classList.add('hidden');
  $('homeMatches').innerHTML='<div class="empty"><span class="spinner"></span> Chargement…</div>';
  $('matchList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement…</div>';
  const now=new Date(), from=new Date(now.getTime()-30*86400000), to=new Date(now.getTime()+7*86400000);
- const [c,m,t] = await Promise.all([
-  safeQuery('Compétitions',db.from('competitions').select('id,name,country,is_active').eq('is_active',true).order('name')),
-  safeQuery('Matchs',db.from('matches').select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status').gte('kickoff_at',from.toISOString()).lte('kickoff_at',to.toISOString()).order('kickoff_at',{ascending:true}).limit(1500)),
-  safeQuery('Équipes',db.from('teams').select('id,name,short_name,logo_url').limit(1000))
- ]);
- competitions=c;matches=m;teams=t;
- predictions=[];
- const ids=matches.map(x=>x.id);
- for(let i=0;i<ids.length;i+=100){
-  const batch=ids.slice(i,i+100);
-  const rows=await safeQuery('Prédictions',db.from('predictions').select('match_id,market,selection,probability,result,model_version,generated_at').in('match_id',batch));
-  predictions.push(...rows);
+ try{
+  const [c,m,t] = await Promise.all([
+   safeQuery('Compétitions',db.from('competitions').select('id,name,country,is_active').eq('is_active',true).order('name')),
+   safeQuery('Matchs',db.from('matches').select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status').gte('kickoff_at',from.toISOString()).lte('kickoff_at',to.toISOString()).order('kickoff_at',{ascending:true}).limit(1500)),
+   safeQuery('Équipes',db.from('teams').select('id,name,short_name,logo_url').limit(1000))
+  ]);
+  competitions=c;matches=m;teams=t;
+  const ids=matches.map(x=>x.id);
+  predictions=await loadPredictions(ids);
+  coupons=await safeQuery('Coupons',db.from('daily_coupons').select('*').order('created_at',{ascending:false}).limit(50));
+  $('kUpcoming').textContent=matches.filter(m=>statusNorm(m.status)==='upcoming').length;
+  $('kLive').textContent=matches.filter(m=>statusNorm(m.status)==='live').length;
+  $('kPredictions').textContent=predictions.length;
+  $('kCompetitions').textContent=competitions.length;
+  $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  const markets=[...new Set(predictions.map(p=>p.market).filter(Boolean))].sort();
+  $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  matchPage=0;
+  renderAll();
+  if(predictions.length===0 && matches.length>0){
+   showNotice('Aucune prédiction récupérée pour '+matches.length+' matchs. Vérifiez les droits et les filtres de la table predictions.');
+  }else{
+   const covered=new Set(predictions.map(p=>String(p.match_id))).size;
+   showNotice(predictions.length+' prédictions chargées sur '+covered+' matchs.');
+  }
+ }catch(e){
+  console.error('Chargement général',e);
+  showNotice('Erreur pendant le chargement : '+(e.message||'Erreur inconnue'));
  }
- // Coups de données facultatifs : une erreur de schéma ne bloque pas l'application.
- coupons=await safeQuery('Coupons',db.from('daily_coupons').select('*').order('created_at',{ascending:false}).limit(50));
- $('kUpcoming').textContent=matches.filter(m=>statusNorm(m.status)==='upcoming').length;
- $('kLive').textContent=matches.filter(m=>statusNorm(m.status)==='live').length;
- $('kPredictions').textContent=predictions.length;
- $('kCompetitions').textContent=competitions.length;
- $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
- const markets=[...new Set(predictions.map(p=>p.market).filter(Boolean))].sort();
- $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
- renderAll(); $('refreshBtn').disabled=false;$('refreshBtn').textContent='Actualiser';
+ finally{
+  $('refreshBtn').disabled=false;
+  $('refreshBtn').textContent='Actualiser';
+ }
 }
 function matchCard(m){
  const ps=predictionsFor(m.id), st=statusNorm(m.status), score=(m.home_score!==null&&m.away_score!==null)?`${m.home_score} - ${m.away_score}`:'VS';
