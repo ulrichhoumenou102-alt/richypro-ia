@@ -386,6 +386,16 @@ function statusNorm(s){
  if(x.includes('cancel')||x==='canceled')return 'cancelled';
  return 'upcoming';
 }
+ function matchStatus(m){
+ const st=statusNorm(m.status);
+ if(st!=='upcoming')return st;
+
+ const kickoff=new Date(m.kickoff_at).getTime();
+ if(!Number.isFinite(kickoff)||kickoff>Date.now())return 'upcoming';
+
+ const hasScore=m.home_score!==null&&m.away_score!==null;
+ return hasScore?'finished':'past_pending';
+ }
 const statusLabel=s=>({live:'EN DIRECT',finished:'TERMINÉ',postponed:'REPORTÉ',cancelled:'ANNULÉ',upcoming:'À VENIR'}[s]||'À VENIR');
 const statusClass=s=>s==='live'?'good':s==='postponed'||s==='cancelled'?'bad':s==='finished'?'blue':'warn';
 const pickStatusLabel=s=>s==='won'?'GAGNÉ':s==='lost'?'PERDU':'EN ATTENTE';
@@ -606,7 +616,7 @@ function pickLine(p){
 }
 
 function matchCard(m){
- const st=statusNorm(m.status);
+ const st=matchStatus(m);
  const picks=pickFor(m.id).slice().sort((a,b)=>a.rank-b.rank);
  const comp=competition(m.competition_id);
  const hasScore=m.home_score!==null&&m.away_score!==null;
@@ -615,8 +625,7 @@ function matchCard(m){
   <div class="match-top">
    <span class="comp-info">${logo(comp?.logo_url,comp?.name,'comp-logo')}<span>${esc(comp?.name||'Compétition')}</span></span>
    <span>${dateFmt(m.kickoff_at)}</span>
-   <span class="tag ${statusClass(st)}">${statusLabel(st)}</span>
-  </div>
+  <span class="tag ${statusClass(st==='past_pending'?'upcoming':st)}">${st==='past_pending'?'RÉSULTAT À CONFIRMER':statusLabel(st)}</span>
   <div class="teams">
    <div class="team">${logo(team(m.home_team_id)?.logo_url,teamName(m.home_team_id),'team-logo')}<span class="team-name">${esc(teamName(m.home_team_id))}</span></div>
    <strong class="score">${showScore?`${m.home_score} - ${m.away_score}`:'VS'}</strong>
@@ -642,8 +651,8 @@ function pickMatchCard(id){
 }
 
 function renderHome(){
- const live=matches.filter(m=>statusNorm(m.status)==='live');
- const upcoming=matches.filter(m=>statusNorm(m.status)==='upcoming').sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
+ const live=matches.filter(m=>matchStatus(m)==='live');
+const upcoming=matches.filter(m=>matchStatus(m)==='upcoming').sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
  const shown=[...live,...upcoming].slice(0,12);
  $('homeMatches').innerHTML=shown.length?shown.map(matchCard).join(''):'<div class="empty">Aucun match en direct ou à venir dans la période sélectionnée.</div>';
 
@@ -661,7 +670,11 @@ function renderHome(){
 function renderMatchList(){
  const search=($('matchSearch').value||'').toLowerCase();
  const status=$('statusFilter').value,comp=$('competitionFilter').value;
- let arr=matches.filter(m=>(status==='all'||statusNorm(m.status)===status)&&(!comp||String(m.competition_id)===comp));
+ let arr=matches.filter(m=>{
+ const st=matchStatus(m);
+ const statusMatch=status==='all'||st===status||(status==='finished'&&st==='past_pending');
+ return statusMatch&&(!comp||String(m.competition_id)===comp);
+});
  if(search)arr=arr.filter(m=>(teamName(m.home_team_id)+' '+teamName(m.away_team_id)+' '+compName(m.competition_id)).toLowerCase().includes(search));
  arr.sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
  const slice=arr.slice(0,(matchPage+1)*pageSize);
