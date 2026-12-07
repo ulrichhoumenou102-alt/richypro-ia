@@ -1019,18 +1019,57 @@ tr:last-child td{
   </header>
   <div id="globalNotice" class="notice hidden"></div>
 
-  <section id="page-home" class="page">
-   <div class="stats-grid">
-    <div class="stat"><span class="muted small">Matchs à venir</span><strong id="kUpcoming">—</strong></div>
-    <div class="stat"><span class="muted small">Matchs en direct</span><strong id="kLive">—</strong></div>
-    <div class="stat"><span class="muted small">Sélections disponibles</span><strong id="kPredictions">—</strong></div>
-    <div class="stat"><span class="muted small">Compétitions actives</span><strong id="kCompetitions">—</strong></div>
-   </div>
-   <div class="section-head"><h2>En direct et prochains matchs</h2><button class="btn secondary" data-goto="matches">Tous les matchs</button></div>
-   <div id="homeMatches" class="match-list"><div class="empty"><span class="spinner"></span> Chargement des données…</div></div>
-   <div class="section-head" style="margin-top:24px"><h2>Opportunités retenues</h2><span class="tag" id="homePickCount">0 choix</span></div>
-   <div id="homePicks" class="match-list"><div class="empty">Chargement…</div></div>
-  </section>
+  
+<section id="page-home" class="page">
+
+  <div class="analysis-hero">
+    <span class="tag">RICHYPRO IA · FOOTBALL INTELLIGENCE</span>
+    <h2>Centre de décision</h2>
+    <p class="muted">Analyse des matchs et détection des meilleures opportunités.</p>
+    <button class="btn" data-goto="analysis">Accéder aux analyses</button>
+  </div>
+
+  <div class="stats-grid" style="margin-top:18px">
+    <div class="stat">
+      <span class="muted small">Matchs à venir</span>
+      <strong id="kUpcoming">—</strong>
+    </div>
+    <div class="stat">
+      <span class="muted small">Matchs en direct</span>
+      <strong id="kLive">—</strong>
+    </div>
+    <div class="stat">
+      <span class="muted small">Sélections disponibles</span>
+      <strong id="kPredictions">—</strong>
+    </div>
+    <div class="stat">
+      <span class="muted small">Compétitions actives</span>
+      <strong id="kCompetitions">—</strong>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>En direct et prochains matchs</h2>
+    <button class="btn secondary" data-goto="matches">Tous les matchs</button>
+  </div>
+
+  <div id="homeMatches" class="match-list">
+    <div class="empty">
+      <span class="spinner"></span>
+      Chargement des données…
+    </div>
+  </div>
+
+  <div class="section-head" style="margin-top:26px">
+    <h2>Opportunités retenues</h2>
+    <span class="tag" id="homePickCount">0 choix</span>
+  </div>
+
+  <div id="homePicks" class="match-list">
+    <div class="empty">Chargement des opportunités…</div>
+  </div>
+
+</section>
 
   <section id="page-matches" class="page hidden">
    <div class="filters">
