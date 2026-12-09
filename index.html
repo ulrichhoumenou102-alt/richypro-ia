@@ -1393,26 +1393,34 @@ async function loadSelectedPicks(){
  selectedPicks=rows.map(p=>({...p,engine_version:runMap.get(String(p.run_id))?.engine_version||''}));
 }
 
+
 async function loadCoupons(){
- coupons=await safeQuery('Coupons publiés',
+ const today = new Date().toLocaleDateString('en-CA', {
+  timeZone:'Africa/Porto-Novo'
+ });
+
+ coupons = await safeQuery('Coupons du jour',
   db.from('daily_coupons')
    .select('id,coupon_date,coupon_number,status,published_at,created_at')
-   .eq('status','published')
-   .order('coupon_date',{ascending:false})
+   .eq('coupon_date',today)
    .order('coupon_number',{ascending:true})
-   .limit(200));
+ );
+
  couponEvents=[];
  const ids=coupons.map(c=>c.id);
+
  for(let i=0;i<ids.length;i+=100){
   const batch=ids.slice(i,i+100);
   const part=await safeQuery('Détails des coupons',
    db.from('daily_coupon_events')
     .select('id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at')
     .in('coupon_id',batch)
-    .order('created_at',{ascending:true}));
+    .order('created_at',{ascending:true})
+  );
   couponEvents.push(...part);
  }
 }
+
 
 async function loadMissingMatches(){
  const ids=new Set([
