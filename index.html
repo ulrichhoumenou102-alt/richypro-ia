@@ -1394,17 +1394,14 @@ async function loadSelectedPicks(){
 }
 
 
-async function loadCoupons(){
- const today = new Date().toLocaleDateString('en-CA', {
-  timeZone:'Africa/Porto-Novo'
- });
 
- coupons = await safeQuery('Coupons du jour',
+async function loadCoupons(){
+ coupons=await safeQuery('Coupons du jour',
   db.from('daily_coupons')
    .select('id,coupon_date,coupon_number,status,published_at,created_at')
-   .eq('coupon_date',today)
+   .order('coupon_date',{ascending:false})
    .order('coupon_number',{ascending:true})
- );
+   .limit(200));
 
  couponEvents=[];
  const ids=coupons.map(c=>c.id);
@@ -1415,11 +1412,11 @@ async function loadCoupons(){
    db.from('daily_coupon_events')
     .select('id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at')
     .in('coupon_id',batch)
-    .order('created_at',{ascending:true})
-  );
+    .order('created_at',{ascending:true}));
   couponEvents.push(...part);
  }
 }
+
 
 
 async function loadMissingMatches(){
