@@ -1396,7 +1396,7 @@ async function loadSelectedPicks(){
 
 
 async function loadCoupons(){
- coupons=await safeQuery('Coupons du jour',
+ coupons=await safeQuery('Coupons',
   db.from('daily_coupons')
    .select('id,coupon_date,coupon_number,status,published_at,created_at')
    .order('coupon_date',{ascending:false})
