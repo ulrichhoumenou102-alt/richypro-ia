@@ -1180,6 +1180,19 @@ tr:last-child td{
   <div class="empty">Chargement des analyses…</div>
  </div>
 </section>
+   <div class="section-head" style="margin-top:30px">
+  <h2>Analyse des corners</h2>
+  <span class="tag warn">EXPÉRIMENTAL</span>
+ </div>
+
+ <div class="notice">
+  Projections statistiques de corners. Ce ne sont ni des probabilités
+  de réussite ni des résultats garantis. Modèle en phase de validation.
+ </div>
+
+ <div id="cornerAnalysisList" class="match-list">
+  <div class="empty">Chargement des projections de corners…</div>
+ </div>
 
   <section id="page-coupons" class="page hidden">
    <div class="section-head"><h2>Coupons du jour</h2><span class="tag good">Publications</span></div>
@@ -1224,6 +1237,7 @@ const $=id=>document.getElementById(id);
 
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
+ let cornerRows=[];
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
 let currentDetailId=null;
 
@@ -1329,7 +1343,16 @@ async function safeQuery(label,query){
   return [];
  }
 }
-
+async function loadCornerAnalysis(){
+ cornerRows=await safeQuery(
+  'Corners expérimentaux',
+  db.from('corner_analysis')
+   .select('match_id,competition,competition_logo,home_team,home_logo,away_team,away_logo,kickoff_at,predicted_home,predicted_away,predicted_total,actual_home,actual_away,prediction_status')
+   .gte('kickoff_at',new Date().toISOString())
+   .order('kickoff_at',{ascending:true})
+   .limit(500)
+ );
+}
 async function loadAllMatches(fromDate,toDate){
  const start=new Date(fromDate+'T00:00:00').toISOString();
  const end=new Date(toDate+'T23:59:59.999').toISOString();
@@ -1433,7 +1456,7 @@ async function loadData(){
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
-  await Promise.all([loadSelectedPicks(),loadCoupons()]);
+  await Promise.all([loadSelectedPicks(),loadCoupons(),loadCornerAnalysis()]);
   await loadMissingMatches();
 
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
@@ -1755,9 +1778,55 @@ function renderStats(){
  }).join(''):'<div class="muted">Aucune sélection évaluée disponible.</div>';
 }
 
+ function renderCornerAnalysis(){
+ const el=$('cornerAnalysisList');
+ if(!el)return;
+
+ const rows=cornerRows.filter(r=>{
+  const d=new Date(r.kickoff_at);
+  if(isNaN(d))return false;
+
+  const search=($('analysisSearch')?.value||'').toLowerCase().trim();
+  const competition=$('analysisCompetition')?.value||'';
+
+  if(search && !`${r.home_team} ${r.away_team} ${r.competition}`.toLowerCase().includes(search))return false;
+  if(competition && competition!==r.competition)return false;
+
+  return true;
+ });
+
+ if(!rows.length){
+  el.innerHTML='<div class="empty">Aucune projection de corners disponible.</div>';
+  return;
+ }
+
+ el.innerHTML=rows.map(r=>`
+  <article class="match-card">
+   <div class="match-meta">
+    <span>${esc(r.competition)}</span>
+    <span class="tag warn">EXPÉRIMENTAL</span>
+   </div>
+   <div class="match-teams">
+    <div>${esc(r.home_team)}</div>
+    <div>${esc(r.away_team)}</div>
+   </div>
+   <div class="notice">
+    Corners domicile : <strong>${Number(r.predicted_home).toFixed(1)}</strong><br>
+    Corners extérieur : <strong>${Number(r.predicted_away).toFixed(1)}</strong><br>
+    Total prédit : <strong>${Number(r.predicted_total).toFixed(1)}</strong>
+   </div>
+   <div class="muted">${dateFmt(r.kickoff_at)}</div>
+  </article>
+ `).join('');
+ }
 function renderAll(){
- renderHome();renderMatchList();renderAnalysis();renderCoupons();renderStats();
-}
+ renderHome();
+ renderMatchList();
+ renderAnalysis();
+ renderCornerAnalysis();
+ renderCoupons();
+ renderStats();
+  }
 
 function showPage(page){
  currentPage=page;
