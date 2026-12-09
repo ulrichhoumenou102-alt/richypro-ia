@@ -1759,28 +1759,16 @@ function couponCard(c){
 
 function renderCoupons(){
  const today=todayLocal();
- const todays=coupons.filter(c=>String(c.coupon_date)===today);
- const history=coupons.filter(c=>String(c.coupon_date)!==today);
- $('todayCoupons').innerHTML=todays.length?todays.map(couponCard).join(''):'<div class="empty">Aucun coupon publié pour aujourd’hui.</div>';
- $('couponHistory').innerHTML=history.length?history.map(couponCard).join(''):'<div class="empty">Aucun coupon publié dans l’historique disponible.</div>';
-}
+ const todays=coupons.filter(c=>String(c.coupon_date).slice(0,10)===today);
+ const history=coupons.filter(c=>String(c.coupon_date).slice(0,10)!==today);
 
-function renderStats(){
- const evaluated=selectedPicks.filter(p=>['won','lost'].includes(String(p.result_status||'').toLowerCase()));
- const won=evaluated.filter(p=>String(p.result_status).toLowerCase()==='won').length;
- const pending=selectedPicks.filter(p=>!['won','lost'].includes(String(p.result_status||'').toLowerCase())).length;
- $('sEvaluated').textContent=evaluated.length;
- $('sWon').textContent=won;
- $('sRate').textContent=evaluated.length?(won/evaluated.length*100).toFixed(1)+'%':'—';
- $('sPending').textContent=pending;
+ $('todayCoupons').innerHTML=todays.length
+  ?todays.map(couponCard).join('')
+  :'<div class="empty">Aucun coupon chargé pour aujourd’hui.</div>';
 
- const markets=[...new Set(selectedPicks.map(p=>p.market_snapshot).filter(Boolean))].sort();
- $('selectionStats').innerHTML=markets.length?markets.map(m=>{
-  const a=selectedPicks.filter(p=>p.market_snapshot===m);
-  const e=a.filter(p=>['won','lost'].includes(String(p.result_status||'').toLowerCase()));
-  const w=e.filter(p=>String(p.result_status).toLowerCase()==='won').length;
-  return `<div class="detail-box"><b>${esc(m)}</b><div class="muted small">${a.length} choix · ${e.length} évalués · ${a.length-e.length} en attente</div><div style="color:var(--green);font-weight:800;margin-top:7px">${e.length?(w/e.length*100).toFixed(1)+'% de réussite':'Pas encore de taux calculable'}</div></div>`;
- }).join(''):'<div class="muted">Aucune sélection évaluée disponible.</div>';
+ $('couponHistory').innerHTML=history.length
+  ?history.map(couponCard).join('')
+  :'<div class="empty">Aucun coupon dans l’historique.</div>';
 }
 
  function renderCornerAnalysis(){
