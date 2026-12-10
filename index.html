@@ -1517,7 +1517,6 @@ await Promise.all([
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
    competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
-  const markets=[...new Set(selectedPicks.map(p=>p.market_snapshot).filter(Boolean))].sort();
   const markets=[
  ...new Set(analysisRows.map(p=>p.market).filter(Boolean))
 ].sort((a,b)=>a.localeCompare(b,'fr'));
