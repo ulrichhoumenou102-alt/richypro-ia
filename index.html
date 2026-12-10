@@ -2039,9 +2039,8 @@ document.addEventListener('click',e=>{
  const go=e.target.closest('[data-goto]');if(go)showPage(go.dataset.goto);
  const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
 });
-
-$('showLogin').addEventListener('click',()=>setAuthMode('login'));
 $('showSignup').addEventListener('click',()=>setAuthMode('signup'));
+$('showLogin').addEventListener('click',()=>setAuthMode('login'));
 $('authSubmit').addEventListener('click',submitAuth);
    
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
