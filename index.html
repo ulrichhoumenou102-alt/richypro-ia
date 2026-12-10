@@ -1313,6 +1313,7 @@ function showAuth(){
  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
 }
 async function submitAuth(){
+ setAuthMessage('La fonction de connexion démarre.');
  const email=$('email').value.trim(),password=$('password').value,name=$('displayName').value.trim();
  if(!email||!password){setAuthMessage('Saisissez votre e-mail et votre mot de passe.');return;}
  if(password.length<6){setAuthMessage('Le mot de passe doit contenir au moins 6 caractères.');return;}
