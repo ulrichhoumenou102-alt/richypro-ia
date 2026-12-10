@@ -2042,6 +2042,9 @@ document.addEventListener('click',e=>{
 $('showLogin').addEventListener('click',()=>setAuthMode('login'));
 $('showSignup').addEventListener('click',()=>setAuthMode('signup'));
 $('authSubmit').addEventListener('click',submitAuth);
+   $('authSubmit').addEventListener('click',()=>{
+ setAuthMessage('CLIC DÉTECTÉ');
+});
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('logout').addEventListener('click',async()=>{
