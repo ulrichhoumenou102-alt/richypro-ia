@@ -1238,6 +1238,7 @@ const $=id=>document.getElementById(id);
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
  let cornerRows=[];
+let analysisRows=[];
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
 let currentDetailId=null;
 
@@ -1353,6 +1354,41 @@ async function loadCornerAnalysis(){
    .limit(500)
  );
 }
+
+ async function loadAnalysisRows(){
+ const from=$('analysisDateFrom').value;
+ const to=$('analysisDateTo').value;
+
+ if(!from || !to || from>to){
+  analysisRows=[];
+  return;
+ }
+
+ const start=new Date(from+'T00:00:00+01:00').toISOString();
+ const end=new Date(to+'T23:59:59.999+01:00').toISOString();
+
+ const rows=[];
+ let offset=0;
+ const batchSize=1000;
+
+ while(true){
+  const part=await safeQuery(
+   'Analyses des 12 marchés',
+   db.from('analysis_markets_unified_v1')
+    .select('match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,market,selection,probability,data_quality,minimum_historique_requis,model_version,source_type')
+    .gte('kickoff_at',start)
+    .lte('kickoff_at',end)
+    .order('kickoff_at',{ascending:true})
+    .range(offset,offset+batchSize-1)
+  );
+
+  rows.push(...part);
+  if(part.length<batchSize) break;
+  offset+=batchSize;
+ }
+
+ analysisRows=rows;
+ }
 async function loadAllMatches(fromDate,toDate){
  const start=new Date(fromDate+'T00:00:00').toISOString();
  const end=new Date(toDate+'T23:59:59.999').toISOString();
@@ -1461,22 +1497,54 @@ async function loadData(){
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
-  await Promise.all([loadSelectedPicks(),loadCoupons(),loadCornerAnalysis()]);
+  if(!$('analysisDateFrom').value){
+ $('analysisDateFrom').value=todayLocal();
+}
+
+if(!$('analysisDateTo').value){
+ $('analysisDateTo').value=addDays(todayLocal(),7);
+}
+
+await Promise.all([
+ loadSelectedPicks(),
+ loadCoupons(),
+ loadCornerAnalysis(),
+ loadAnalysisRows()
+]);
   await loadMissingMatches();
 
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
    competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
   const markets=[...new Set(selectedPicks.map(p=>p.market_snapshot).filter(Boolean))].sort();
-  $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
- markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  const markets=[
+ ...new Set(analysisRows.map(p=>p.market).filter(Boolean))
+].sort((a,b)=>a.localeCompare(b,'fr'));
+
+const selectedMarket=$('marketFilter').value;
+
+$('marketFilter').innerHTML=
+ '<option value="">Tous les marchés</option>'+
+ markets.map(x=>
+  `<option value="${esc(x)}">${esc(x)}</option>`
+ ).join('');
+
+if(markets.includes(selectedMarket)){
+ $('marketFilter').value=selectedMarket;
+}
+const competitionNames=[
+ ...new Set(
+  analysisRows
+   .map(p=>p.competition)
+   .filter(Boolean)
+ )
+].sort((a,b)=>a.localeCompare(b,'fr'));
 
 $('analysisCompetition').innerHTML=
  '<option value="">Toutes les compétitions</option>'+
- competitions
-  .filter(c=>c.is_active)
-  .map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`)
-  .join('');
+ competitionNames.map(name=>
+  `<option value="${esc(name)}">${esc(name)}</option>`
+ ).join('');
 
   matchPage=0;
   renderAll();
@@ -1679,58 +1747,127 @@ function renderAnalysis(){
    const home=teamName(m.home_team_id);
    const away=teamName(m.away_team_id);
 
-   const date=new Date(m.kickoff_at);
 
-   const dateLabel=date.toLocaleString('fr-FR',{
-    day:'2-digit',
-    month:'short',
-    hour:'2-digit',
-    minute:'2-digit'
-   });
+function renderAnalysis(){
 
-   const competitionName=
-    competitions.find(c=>String(c.id)===String(m.competition_id))?.name
-    ||'Compétition';
+ const competition=$('analysisCompetition').value;
+ const q=($('analysisSearch').value||'').toLowerCase().trim();
+ const market=$('marketFilter').value;
 
-   return `
-    <div class="analysis-card">
+ let rows=analysisRows.filter(p=>{
 
-     <div class="section-head">
-      <strong>${esc(home)} - ${esc(away)}</strong>
-      <span class="tag">${esc(competitionName)}</span>
-     </div>
+  if(competition && p.competition!==competition) return false;
+  if(market && p.market!==market) return false;
 
-     <div class="muted small">${esc(dateLabel)}</div>
+  const hay=(
+   (p.equipe_domicile||'')+' '+
+   (p.equipe_exterieure||'')+' '+
+   (p.selection||'')+' '+
+   (p.market||'')+' '+
+   (p.competition||'')
+  ).toLowerCase();
 
-     ${group.picks.map(item=>`
+  if(q && !hay.includes(q)) return false;
 
+  const probability=Number(p.probability);
+  if(!Number.isFinite(probability)) return false;
+
+  if(analysisTab==='opportunities' && probability<70) return false;
+
+  return true;
+ });
+
+ const groups={};
+
+ rows.forEach(p=>{
+  const id=String(p.match_id);
+
+  if(!groups[id]){
+   groups[id]={
+    match:p,
+    picks:[]
+   };
+  }
+
+  groups[id].picks.push(p);
+ });
+
+ const ids=Object.keys(groups);
+
+ $('analysisTotal').textContent=rows.length;
+ $('analysisOpportunities').textContent=
+  rows.filter(p=>Number(p.probability)>=70).length;
+ $('analysisMatches').textContent=ids.length;
+
+ $('analysisList').innerHTML=ids.length
+ ?ids.map(id=>{
+
+  const group=groups[id];
+  const m=group.match;
+
+  const dateLabel=new Date(m.kickoff_at).toLocaleString('fr-FR',{
+   day:'2-digit',
+   month:'short',
+   hour:'2-digit',
+   minute:'2-digit'
+  });
+
+  group.picks.sort((a,b)=>
+   Number(b.probability)-Number(a.probability)
+  );
+
+  return `
+   <article class="analysis-card">
+
+    <div class="section-head">
+     <strong>${esc(m.equipe_domicile)} - ${esc(m.equipe_exterieure)}</strong>
+     <span class="tag">${esc(m.competition||'Compétition')}</span>
+    </div>
+
+    <div class="muted small">${esc(dateLabel)}</div>
+
+    ${group.picks.map(p=>{
+
+     const probability=Number(p.probability);
+     const high=probability>=70;
+     const experimental=p.source_type==='EXPÉRIMENTAL';
+
+     return `
       <div class="analysis-pick">
 
        <div class="analysis-pick-top">
-        <strong>${esc(item.pick.market_snapshot||'Marché')}</strong>
+        <strong>${esc(p.market)}</strong>
         <span class="analysis-probability">
-         ${item.probability.toFixed(1)} %
+         ${probability.toFixed(2)} %
         </span>
        </div>
 
-       <div>${esc(item.pick.selection_snapshot||'Sélection non précisée')}</div>
+       <div>${esc(p.selection)}</div>
 
-       ${item.isOpportunity?`
-        <span class="tag good">Opportunité retenue</span>
-       `:''}
+       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
+        ${high?'<span class="tag good">70 % et plus</span>':''}
+        ${experimental
+         ?'<span class="tag warn">EXPÉRIMENTAL</span>'
+         :'<span class="tag blue">CLASSIQUE</span>'}
+       </div>
+
+       <div class="muted small" style="margin-top:6px">
+        ${esc(p.data_quality||'Qualité non renseignée')}
+       </div>
 
       </div>
+     `;
 
-     `).join('')}
+    }).join('')}
 
-    </div>
-   `;
+   </article>
+  `;
 
-  }).join('')
-  :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
+ }).join('')
+ :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
 
 }
-
+   
 function couponCard(c){
  const events=couponFor(c.id);
  const number=c.coupon_number?`Coupon n° ${c.coupon_number}`:'Coupon publié';
@@ -1918,8 +2055,49 @@ $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchLis
 $('analysisSearch').addEventListener('input',renderAnalysis);
 $('marketFilter').addEventListener('change',renderAnalysis);
 
-$('analysisDateFrom').addEventListener('change',renderAnalysis);
-$('analysisDateTo').addEventListener('change',renderAnalysis);
+
+async function reloadAnalysis(){
+ const from=$('analysisDateFrom').value;
+ const to=$('analysisDateTo').value;
+
+ if(!from || !to || from>to){
+  showNotice('Vérifie les dates de ton analyse.');
+  return;
+ }
+
+ const selectedMarket=$('marketFilter').value;
+
+ await loadAnalysisRows();
+
+ const markets=[
+  ...new Set(analysisRows.map(p=>p.market).filter(Boolean))
+ ].sort((a,b)=>a.localeCompare(b,'fr'));
+
+ $('marketFilter').innerHTML=
+  '<option value="">Tous les marchés</option>'+
+  markets.map(x=>
+   `<option value="${esc(x)}">${esc(x)}</option>`
+  ).join('');
+
+ if(markets.includes(selectedMarket)){
+  $('marketFilter').value=selectedMarket;
+ }
+
+ const names=[
+  ...new Set(analysisRows.map(p=>p.competition).filter(Boolean))
+ ].sort((a,b)=>a.localeCompare(b,'fr'));
+
+ $('analysisCompetition').innerHTML=
+  '<option value="">Toutes les compétitions</option>'+
+  names.map(x=>
+   `<option value="${esc(x)}">${esc(x)}</option>`
+  ).join('');
+
+ renderAnalysis();
+}
+
+$('analysisDateFrom').addEventListener('change',reloadAnalysis);
+$('analysisDateTo').addEventListener('change',reloadAnalysis);
 $('analysisCompetition').addEventListener('change',renderAnalysis);
 
 document.querySelectorAll('[data-analysis-tab]').forEach(button=>{
