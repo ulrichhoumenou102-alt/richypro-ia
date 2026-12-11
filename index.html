@@ -1027,7 +1027,7 @@ tr:last-child td{
 </head>
 <body>
 
-<div id="authScreen" class="auth-wrap hidden">
+<div id="authScreen" class="auth-wrap">
  <div class="auth-card">
   <div class="brand">RICHYPRO <span>IA</span></div>
   <div class="muted small">FOOTBALL INTELLIGENCE PLATFORM</div>
@@ -1037,14 +1037,14 @@ tr:last-child td{
   <div class="field"><label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="email" placeholder="nom@exemple.com"></div>
   <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum"></div>
   <div class="auth-actions">
-   <button class="btn" id="authSubmit" type="button">Se connecter</button>
+   <button class="btn" id="authSubmit">Se connecter</button>
    <div class="auth-switch"><button class="btn secondary" id="showLogin">Connexion</button><button class="btn secondary" id="showSignup">Créer un compte</button></div>
   </div>
   <div id="authMessage" aria-live="polite"></div>
  </div>
 </div>
 
-<div id="appScreen" class="app">
+<div id="appScreen" class="app hidden">
  <aside class="sidebar">
   <div><div class="brand">RICHYPRO <span>IA</span></div><div class="muted small">FOOTBALL INTELLIGENCE</div></div>
   <nav class="nav" id="sideNav">
@@ -1238,7 +1238,6 @@ const $=id=>document.getElementById(id);
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
  let cornerRows=[];
-let analysisRows=[];
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
 let currentDetailId=null;
 
@@ -1305,14 +1304,14 @@ function setAuthMode(mode){
 function showApp(){
  $('authScreen').classList.add('hidden');
  $('appScreen').classList.remove('hidden');
- $('userLabel').textContent='Accès public';
+ $('userLabel').textContent=user?.email||'Membre';
 }
 function showAuth(){
- $('authScreen').classList.add('hidden');
- $('appScreen').classList.remove('hidden');
+ $('appScreen').classList.add('hidden');
+ $('authScreen').classList.remove('hidden');
+ if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
 }
 async function submitAuth(){
- setAuthMessage('La fonction de connexion démarre.');
  const email=$('email').value.trim(),password=$('password').value,name=$('displayName').value.trim();
  if(!email||!password){setAuthMessage('Saisissez votre e-mail et votre mot de passe.');return;}
  if(password.length<6){setAuthMessage('Le mot de passe doit contenir au moins 6 caractères.');return;}
@@ -1354,41 +1353,6 @@ async function loadCornerAnalysis(){
    .limit(500)
  );
 }
-
- async function loadAnalysisRows(){
- const from=$('analysisDateFrom').value;
- const to=$('analysisDateTo').value;
-
- if(!from || !to || from>to){
-  analysisRows=[];
-  return;
- }
-
- const start=new Date(from+'T00:00:00+01:00').toISOString();
- const end=new Date(to+'T23:59:59.999+01:00').toISOString();
-
- const rows=[];
- let offset=0;
- const batchSize=1000;
-
- while(true){
-  const part=await safeQuery(
-   'Analyses des 12 marchés',
-   db.from('analysis_markets_unified_v1')
-    .select('match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,market,selection,probability,data_quality,minimum_historique_requis,model_version,source_type')
-    .gte('kickoff_at',start)
-    .lte('kickoff_at',end)
-    .order('kickoff_at',{ascending:true})
-    .range(offset,offset+batchSize-1)
-  );
-
-  rows.push(...part);
-  if(part.length<batchSize) break;
-  offset+=batchSize;
- }
-
- analysisRows=rows;
- }
 async function loadAllMatches(fromDate,toDate){
  const start=new Date(fromDate+'T00:00:00').toISOString();
  const end=new Date(toDate+'T23:59:59.999').toISOString();
@@ -1482,7 +1446,7 @@ function setDefaultDates(){
 }
 
 async function loadData(){
- if(!db)return;
+ if(!db||!user)return;
  const btn=$('refreshBtn');
  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
  hideNotice();
@@ -1497,53 +1461,22 @@ async function loadData(){
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
-  if(!$('analysisDateFrom').value){
- $('analysisDateFrom').value=todayLocal();
-}
-
-if(!$('analysisDateTo').value){
- $('analysisDateTo').value=addDays(todayLocal(),7);
-}
-
-await Promise.all([
- loadSelectedPicks(),
- loadCoupons(),
- loadCornerAnalysis(),
- loadAnalysisRows()
-]);
+  await Promise.all([loadSelectedPicks(),loadCoupons(),loadCornerAnalysis()]);
   await loadMissingMatches();
 
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
    competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
-  const markets=[
- ...new Set(analysisRows.map(p=>p.market).filter(Boolean))
-].sort((a,b)=>a.localeCompare(b,'fr'));
-
-const selectedMarket=$('marketFilter').value;
-
-$('marketFilter').innerHTML=
- '<option value="">Tous les marchés</option>'+
- markets.map(x=>
-  `<option value="${esc(x)}">${esc(x)}</option>`
- ).join('');
-
-if(markets.includes(selectedMarket)){
- $('marketFilter').value=selectedMarket;
-}
-const competitionNames=[
- ...new Set(
-  analysisRows
-   .map(p=>p.competition)
-   .filter(Boolean)
- )
-].sort((a,b)=>a.localeCompare(b,'fr'));
+  const markets=[...new Set(selectedPicks.map(p=>p.market_snapshot).filter(Boolean))].sort();
+  $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
+ markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
 
 $('analysisCompetition').innerHTML=
  '<option value="">Toutes les compétitions</option>'+
- competitionNames.map(name=>
-  `<option value="${esc(name)}">${esc(name)}</option>`
- ).join('');
+ competitions
+  .filter(c=>c.is_active)
+  .map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`)
+  .join('');
 
   matchPage=0;
   renderAll();
@@ -1746,127 +1679,58 @@ function renderAnalysis(){
    const home=teamName(m.home_team_id);
    const away=teamName(m.away_team_id);
 
+   const date=new Date(m.kickoff_at);
 
-function renderAnalysis(){
+   const dateLabel=date.toLocaleString('fr-FR',{
+    day:'2-digit',
+    month:'short',
+    hour:'2-digit',
+    minute:'2-digit'
+   });
 
- const competition=$('analysisCompetition').value;
- const q=($('analysisSearch').value||'').toLowerCase().trim();
- const market=$('marketFilter').value;
+   const competitionName=
+    competitions.find(c=>String(c.id)===String(m.competition_id))?.name
+    ||'Compétition';
 
- let rows=analysisRows.filter(p=>{
+   return `
+    <div class="analysis-card">
 
-  if(competition && p.competition!==competition) return false;
-  if(market && p.market!==market) return false;
+     <div class="section-head">
+      <strong>${esc(home)} - ${esc(away)}</strong>
+      <span class="tag">${esc(competitionName)}</span>
+     </div>
 
-  const hay=(
-   (p.equipe_domicile||'')+' '+
-   (p.equipe_exterieure||'')+' '+
-   (p.selection||'')+' '+
-   (p.market||'')+' '+
-   (p.competition||'')
-  ).toLowerCase();
+     <div class="muted small">${esc(dateLabel)}</div>
 
-  if(q && !hay.includes(q)) return false;
+     ${group.picks.map(item=>`
 
-  const probability=Number(p.probability);
-  if(!Number.isFinite(probability)) return false;
-
-  if(analysisTab==='opportunities' && probability<70) return false;
-
-  return true;
- });
-
- const groups={};
-
- rows.forEach(p=>{
-  const id=String(p.match_id);
-
-  if(!groups[id]){
-   groups[id]={
-    match:p,
-    picks:[]
-   };
-  }
-
-  groups[id].picks.push(p);
- });
-
- const ids=Object.keys(groups);
-
- $('analysisTotal').textContent=rows.length;
- $('analysisOpportunities').textContent=
-  rows.filter(p=>Number(p.probability)>=70).length;
- $('analysisMatches').textContent=ids.length;
-
- $('analysisList').innerHTML=ids.length
- ?ids.map(id=>{
-
-  const group=groups[id];
-  const m=group.match;
-
-  const dateLabel=new Date(m.kickoff_at).toLocaleString('fr-FR',{
-   day:'2-digit',
-   month:'short',
-   hour:'2-digit',
-   minute:'2-digit'
-  });
-
-  group.picks.sort((a,b)=>
-   Number(b.probability)-Number(a.probability)
-  );
-
-  return `
-   <article class="analysis-card">
-
-    <div class="section-head">
-     <strong>${esc(m.equipe_domicile)} - ${esc(m.equipe_exterieure)}</strong>
-     <span class="tag">${esc(m.competition||'Compétition')}</span>
-    </div>
-
-    <div class="muted small">${esc(dateLabel)}</div>
-
-    ${group.picks.map(p=>{
-
-     const probability=Number(p.probability);
-     const high=probability>=70;
-     const experimental=p.source_type==='EXPÉRIMENTAL';
-
-     return `
       <div class="analysis-pick">
 
        <div class="analysis-pick-top">
-        <strong>${esc(p.market)}</strong>
+        <strong>${esc(item.pick.market_snapshot||'Marché')}</strong>
         <span class="analysis-probability">
-         ${probability.toFixed(2)} %
+         ${item.probability.toFixed(1)} %
         </span>
        </div>
 
-       <div>${esc(p.selection)}</div>
+       <div>${esc(item.pick.selection_snapshot||'Sélection non précisée')}</div>
 
-       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
-        ${high?'<span class="tag good">70 % et plus</span>':''}
-        ${experimental
-         ?'<span class="tag warn">EXPÉRIMENTAL</span>'
-         :'<span class="tag blue">CLASSIQUE</span>'}
-       </div>
-
-       <div class="muted small" style="margin-top:6px">
-        ${esc(p.data_quality||'Qualité non renseignée')}
-       </div>
+       ${item.isOpportunity?`
+        <span class="tag good">Opportunité retenue</span>
+       `:''}
 
       </div>
-     `;
 
-    }).join('')}
+     `).join('')}
 
-   </article>
-  `;
+    </div>
+   `;
 
- }).join('')
- :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
+  }).join('')
+  :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
 
 }
-   
+
 function couponCard(c){
  const events=couponFor(c.id);
  const number=c.coupon_number?`Coupon n° ${c.coupon_number}`:'Coupon publié';
@@ -2037,10 +1901,16 @@ document.addEventListener('click',e=>{
  const go=e.target.closest('[data-goto]');if(go)showPage(go.dataset.goto);
  const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
 });
-$('showSignup').addEventListener('click',()=>setAuthMode('signup'));
+
 $('showLogin').addEventListener('click',()=>setAuthMode('login'));
+$('showSignup').addEventListener('click',()=>setAuthMode('signup'));
 $('authSubmit').addEventListener('click',submitAuth);
-   
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+$('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+$('logout').addEventListener('click',async()=>{
+ if(db)await db.auth.signOut();
+ user=null;showAuth();
+});
 $('refreshBtn').addEventListener('click',loadData);
 $('matchSearch').addEventListener('input',()=>{matchPage=0;renderMatchList();});
 $('statusFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
@@ -2048,49 +1918,8 @@ $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchLis
 $('analysisSearch').addEventListener('input',renderAnalysis);
 $('marketFilter').addEventListener('change',renderAnalysis);
 
-
-async function reloadAnalysis(){
- const from=$('analysisDateFrom').value;
- const to=$('analysisDateTo').value;
-
- if(!from || !to || from>to){
-  showNotice('Vérifie les dates de ton analyse.');
-  return;
- }
-
- const selectedMarket=$('marketFilter').value;
-
- await loadAnalysisRows();
-
- const markets=[
-  ...new Set(analysisRows.map(p=>p.market).filter(Boolean))
- ].sort((a,b)=>a.localeCompare(b,'fr'));
-
- $('marketFilter').innerHTML=
-  '<option value="">Tous les marchés</option>'+
-  markets.map(x=>
-   `<option value="${esc(x)}">${esc(x)}</option>`
-  ).join('');
-
- if(markets.includes(selectedMarket)){
-  $('marketFilter').value=selectedMarket;
- }
-
- const names=[
-  ...new Set(analysisRows.map(p=>p.competition).filter(Boolean))
- ].sort((a,b)=>a.localeCompare(b,'fr'));
-
- $('analysisCompetition').innerHTML=
-  '<option value="">Toutes les compétitions</option>'+
-  names.map(x=>
-   `<option value="${esc(x)}">${esc(x)}</option>`
-  ).join('');
-
- renderAnalysis();
-}
-
-$('analysisDateFrom').addEventListener('change',reloadAnalysis);
-$('analysisDateTo').addEventListener('change',reloadAnalysis);
+$('analysisDateFrom').addEventListener('change',renderAnalysis);
+$('analysisDateTo').addEventListener('change',renderAnalysis);
 $('analysisCompetition').addEventListener('change',renderAnalysis);
 
 document.querySelectorAll('[data-analysis-tab]').forEach(button=>{
@@ -2123,14 +1952,29 @@ $('dateFrom').addEventListener('change',scheduleDateReload);
 $('dateTo').addEventListener('change',scheduleDateReload);
 
 async function init(){
- if(!window.supabase) return;
-
+ if(!window.supabase){
+  setAuthMessage('Le service de connexion n’a pas pu être chargé. Vérifiez Internet puis rechargez la page.');
+  return;
+ }
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
  setDefaultDates();
- showApp();
- await loadData();
- startAutoRefresh();
+ const {data,error}=await db.auth.getSession();
+ if(error){
+  setAuthMessage('Impossible de vérifier la session : '+error.message);
+  return;
+ }
+ if(data.session){
+  user=data.session.user;showApp();await loadData();startAutoRefresh();
+ }
+ db.auth.onAuthStateChange(async(_event,session)=>{
+  if(session?.user){
+   const changed=user?.id!==session.user.id;
+   user=session.user;showApp();
+   if(changed){await loadData();startAutoRefresh();}
+  }else{
+   user=null;showAuth();
+  }
+ });
 }
 setAuthMode('login');
 init();
