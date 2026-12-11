@@ -1308,9 +1308,8 @@ function showApp(){
  $('userLabel').textContent=user?.email||'Membre';
 }
 function showAuth(){
- $('appScreen').classList.add('hidden');
- $('authScreen').classList.remove('hidden');
- if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
+ $('authScreen').classList.add('hidden');
+ $('appScreen').classList.remove('hidden');
 }
 async function submitAuth(){
  setAuthMessage('La fonction de connexion démarre.');
