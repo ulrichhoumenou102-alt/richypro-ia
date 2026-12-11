@@ -1483,7 +1483,7 @@ function setDefaultDates(){
 }
 
 async function loadData(){
- if(!db||!user)return;
+ if(!db)return;
  const btn=$('refreshBtn');
  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
  hideNotice();
@@ -2130,29 +2130,14 @@ $('dateFrom').addEventListener('change',scheduleDateReload);
 $('dateTo').addEventListener('change',scheduleDateReload);
 
 async function init(){
- if(!window.supabase){
-  setAuthMessage('Le service de connexion n’a pas pu être chargé. Vérifiez Internet puis rechargez la page.');
-  return;
- }
+ if(!window.supabase) return;
+
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
  setDefaultDates();
- const {data,error}=await db.auth.getSession();
- if(error){
-  setAuthMessage('Impossible de vérifier la session : '+error.message);
-  return;
- }
- if(data.session){
-  user=data.session.user;showApp();await loadData();startAutoRefresh();
- }
- db.auth.onAuthStateChange(async(_event,session)=>{
-  if(session?.user){
-   const changed=user?.id!==session.user.id;
-   user=session.user;showApp();
-   if(changed){await loadData();startAutoRefresh();}
-  }else{
-   user=null;showAuth();
-  }
- });
+ showApp();
+ await loadData();
+ startAutoRefresh();
 }
 setAuthMode('login');
 init();
