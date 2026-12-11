@@ -2041,12 +2041,6 @@ $('showSignup').addEventListener('click',()=>setAuthMode('signup'));
 $('showLogin').addEventListener('click',()=>setAuthMode('login'));
 $('authSubmit').addEventListener('click',submitAuth);
    
-$('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
-$('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
-$('logout').addEventListener('click',async()=>{
- if(db)await db.auth.signOut();
- user=null;showAuth();
-});
 $('refreshBtn').addEventListener('click',loadData);
 $('matchSearch').addEventListener('input',()=>{matchPage=0;renderMatchList();});
 $('statusFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
