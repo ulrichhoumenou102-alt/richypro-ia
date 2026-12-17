@@ -1788,7 +1788,7 @@ function renderAll(){
  renderMatchList();
  renderAnalysis();
  renderCoupons();
- renderStats();
+ if(typeof renderStats==='function') renderStats();
   }
 
 function showPage(page){
