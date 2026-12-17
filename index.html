@@ -19,7 +19,7 @@
  --amber:#f5c66b;
  --blue:#70b7ff;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-8box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Arial,sans-serif}
 button,input,select{font:inherit}
 button{cursor:pointer}
@@ -159,7 +159,7 @@ th{color:var(--muted);font-weight:600}
  color:var(--green);
  font-weight:850;
  white-space:nowrap;
-
+}
 :root{
  --bg:#030b16;
  --panel:#0b192a;
@@ -1181,10 +1181,6 @@ tr:last-child td{
   <div class="empty">Chargement des analyses…</div>
  </div>
 </section>
-   <div class="section-head" style="margin-top:30px">
-  <h2>Analyse des corners</h2>
-  <span class="tag warn">EXPÉRIMENTAL</span>
- </div>
 
  <div class="notice">
   Projections statistiques de corners. Ce ne sont ni des probabilités
@@ -1238,7 +1234,7 @@ const $=id=>document.getElementById(id);
 
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
- let cornerRows=[];
+ let analysisRows=[];
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
 let currentDetailId=null;
 
@@ -1344,32 +1340,41 @@ async function safeQuery(label,query){
   return [];
  }
 }
-async function loadCornerAnalysis(){
- cornerRows=await safeQuery(
-  'Corners expérimentaux',
-  db.from('corner_analysis')
-   .select('match_id,competition,competition_logo,home_team,home_logo,away_team,away_logo,kickoff_at,predicted_home,predicted_away,predicted_total,actual_home,actual_away,prediction_status')
-   .gte('kickoff_at',new Date().toISOString())
-   .order('kickoff_at',{ascending:true})
-   .limit(500)
- );
-}
-async function loadAllMatches(fromDate,toDate){
- const start=new Date(fromDate+'T00:00:00').toISOString();
- const end=new Date(toDate+'T23:59:59.999').toISOString();
+
+async function loadUnifiedAnalyses(){
+ const from=$('analysisDateFrom').value;
+ const to=$('analysisDateTo').value;
+
+ if(!from||!to||from>to){
+  analysisRows=[];
+  return;
+ }
+
+ const start=new Date(from+'T00:00:00+01:00').toISOString();
+ const end=new Date(to+'T23:59:59.999+01:00').toISOString();
+
  const rows=[];
- let offset=0,batchSize=1000;
+ const batchSize=1000;
+ let offset=0;
+
  while(true){
-  const part=await safeQuery('Matchs',db.from('matches')
-   .select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status')
-   .gte('kickoff_at',start).lte('kickoff_at',end)
-   .order('kickoff_at',{ascending:true})
-   .range(offset,offset+batchSize-1));
+  const part=await safeQuery(
+   'Analyses des 12 marchés',
+   db.from('analysis_markets_unified_v1')
+    .select('match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,market,selection,probability,data_quality,minimum_historique_requis,model_version,source_type')
+    .gte('kickoff_at',start)
+    .lte('kickoff_at',end)
+    .order('kickoff_at',{ascending:true})
+    .range(offset,offset+batchSize-1)
+  );
+
   rows.push(...part);
-  if(part.length<batchSize)break;
+
+  if(part.length<batchSize) break;
   offset+=batchSize;
  }
- return rows;
+
+ analysisRows=rows;
 }
 
 async function loadSelectedPicks(){
@@ -1442,8 +1447,12 @@ async function loadMissingMatches(){
 
 function setDefaultDates(){
  const today=todayLocal();
+
  $('dateFrom').value=today;
  $('dateTo').value=addDays(today,7);
+
+ $('analysisDateFrom').value=today;
+ $('analysisDateTo').value=addDays(today,7);
 }
 
 async function loadData(){
@@ -1462,21 +1471,22 @@ async function loadData(){
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
-  await Promise.all([loadSelectedPicks(),loadCoupons(),loadCornerAnalysis()]);
+  await Promise.all([loadSelectedPicks(),loadCoupons(),loadUnifiedAnalyses()]);
   await loadMissingMatches();
 
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
    competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
-  const markets=[...new Set(selectedPicks.map(p=>p.market_snapshot).filter(Boolean))].sort();
-  $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
+  const markets=[...new Set(analysisRows.map(p=>p.market).filter(Boolean))].sort();
+$('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
  markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+ 
+const analysisCompetitions=[...new Set(analysisRows.map(r=>r.competition).filter(Boolean))].sort();
 
 $('analysisCompetition').innerHTML=
  '<option value="">Toutes les compétitions</option>'+
- competitions
-  .filter(c=>c.is_active)
-  .map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`)
+ analysisCompetitions
+  .map(c=>`<option value="${esc(c)}">${esc(c)}</option>`)
   .join('');
 
   matchPage=0;
@@ -1569,13 +1579,10 @@ function renderMatchList(){
  $('loadMore').classList.toggle('hidden',slice.length>=arr.length);
 }
 let analysisTab='all';
-function renderAnalysis(){
 
+function renderAnalysis(){
  const dateFrom=$('analysisDateFrom');
  const dateTo=$('analysisDateTo');
- const competitionFilter=$('analysisCompetition');
-
- // Dates par défaut : aujourd'hui à J+7
  const now=new Date();
 
  const localDate=d=>{
@@ -1585,9 +1592,7 @@ function renderAnalysis(){
   return `${y}-${m}-${day}`;
  };
 
- if(!dateFrom.value){
-  dateFrom.value=localDate(now);
- }
+ if(!dateFrom.value) dateFrom.value=localDate(now);
 
  if(!dateTo.value){
   const end=new Date(now);
@@ -1597,72 +1602,71 @@ function renderAnalysis(){
 
  const from=dateFrom.value;
  const to=dateTo.value;
- const competition=competitionFilter.value;
+ const competition=$('analysisCompetition').value;
  const q=($('analysisSearch').value||'').toLowerCase().trim();
  const market=$('marketFilter').value;
 
+ const normalize=s=>(s||'')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'')
+  .toUpperCase();
+
  const groups={};
 
- selectedPicks.forEach(p=>{
+ analysisRows.forEach(r=>{
+  if(!r.kickoff_at) return;
 
-  const m=matches.find(x=>String(x.id)===String(p.match_id));
-  if(!m) return;
-
-  if(!m.kickoff_at) return;
-
-  const kickoff=new Date(m.kickoff_at);
+  const kickoff=new Date(r.kickoff_at);
   if(isNaN(kickoff.getTime())) return;
 
   const matchDate=localDate(kickoff);
 
   if(from && matchDate<from) return;
   if(to && matchDate>to) return;
+  if(competition && r.competition!==competition) return;
+  if(market && r.market!==market) return;
 
-  if(competition && String(m.competition_id)!==String(competition)) return;
+  const experimental=normalize(r.source_type).includes('EXPERIMENT');
 
-  if(market && p.market_snapshot!==market) return;
+  if(analysisTab==='experimental' && !experimental) return;
 
-  const home=teamName(m.home_team_id);
-  const away=teamName(m.away_team_id);
+  const probability=Number(r.probability);
+  if(!Number.isFinite(probability)) return;
 
-  const hay=(home+' '+away+' '+
-   (p.selection_snapshot||'')+' '+
-   (p.market_snapshot||'')).toLowerCase();
-
-  if(q && !hay.includes(q)) return;
-
-  const probability=pctValue(p.probability_snapshot);
-
-  const isOpportunity=
-   p.result_status==='pending' &&
-   statusNorm(m.status)==='upcoming' &&
-   kickoff>now &&
-   probability>=70 &&
-   probability<=100;
+  const isOpportunity=kickoff>now &&
+   probability>=70 && probability<=100;
 
   if(analysisTab==='opportunities' && !isOpportunity) return;
 
-  const id=String(m.id);
+  const home=r.equipe_domicile||'Équipe domicile';
+  const away=r.equipe_exterieure||'Équipe extérieure';
+
+  const hay=(home+' '+away+' '+r.market+' '+r.selection+' '+r.competition).toLowerCase();
+  if(q && !hay.includes(q)) return;
+
+  const id=String(r.match_id);
 
   if(!groups[id]){
    groups[id]={
-    match:m,
+    home,away,
+    competition:r.competition||'Compétition',
+    kickoff,
     picks:[]
    };
   }
 
   groups[id].picks.push({
-   pick:p,
+   market:r.market,
+   selection:r.selection,
    probability,
+   source:r.source_type,
+   quality:r.data_quality,
    isOpportunity
   });
-
  });
 
  const ids=Object.keys(groups);
-
  const total=ids.reduce((n,id)=>n+groups[id].picks.length,0);
-
  const opportunities=ids.reduce((n,id)=>
   n+groups[id].picks.filter(x=>x.isOpportunity).length,0
  );
@@ -1673,63 +1677,38 @@ function renderAnalysis(){
 
  $('analysisList').innerHTML=ids.length
   ? ids.map(id=>{
-
    const group=groups[id];
-   const m=group.match;
-
-   const home=teamName(m.home_team_id);
-   const away=teamName(m.away_team_id);
-
-   const date=new Date(m.kickoff_at);
-
-   const dateLabel=date.toLocaleString('fr-FR',{
-    day:'2-digit',
-    month:'short',
-    hour:'2-digit',
-    minute:'2-digit'
+   const dateLabel=group.kickoff.toLocaleString('fr-FR',{
+    day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'
    });
-
-   const competitionName=
-    competitions.find(c=>String(c.id)===String(m.competition_id))?.name
-    ||'Compétition';
 
    return `
     <div class="analysis-card">
-
      <div class="section-head">
-      <strong>${esc(home)} - ${esc(away)}</strong>
-      <span class="tag">${esc(competitionName)}</span>
+      <strong>${esc(group.home)} - ${esc(group.away)}</strong>
+      <span class="tag">${esc(group.competition)}</span>
      </div>
 
      <div class="muted small">${esc(dateLabel)}</div>
 
      ${group.picks.map(item=>`
-
       <div class="analysis-pick">
-
        <div class="analysis-pick-top">
-        <strong>${esc(item.pick.market_snapshot||'Marché')}</strong>
-        <span class="analysis-probability">
-         ${item.probability.toFixed(1)} %
-        </span>
+        <strong>${esc(item.market||'Marché')}</strong>
+        <span class="analysis-probability">${item.probability.toFixed(1)} %</span>
        </div>
-
-       <div>${esc(item.pick.selection_snapshot||'Sélection non précisée')}</div>
-
-       ${item.isOpportunity?`
-        <span class="tag good">Opportunité retenue</span>
-       `:''}
-
+       <div>${esc(item.selection||'Sélection non précisée')}</div>
+       <div class="muted small">
+        ${esc(item.source||'')}
+        ${item.quality?' · '+esc(item.quality):''}
+       </div>
+       ${item.isOpportunity?'<span class="tag good">Opportunité retenue</span>':''}
       </div>
-
      `).join('')}
-
     </div>
    `;
-
   }).join('')
   :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
-
 }
 
 function couponCard(c){
@@ -1772,52 +1751,11 @@ function renderCoupons(){
   :'<div class="empty">Aucun coupon dans l’historique.</div>';
 }
 
- function renderCornerAnalysis(){
- const el=$('cornerAnalysisList');
- if(!el)return;
-
- const rows=cornerRows.filter(r=>{
-  const d=new Date(r.kickoff_at);
-  if(isNaN(d))return false;
-
-  const search=($('analysisSearch')?.value||'').toLowerCase().trim();
-  const competition=$('analysisCompetition')?.value||'';
-
-  if(search && !`${r.home_team} ${r.away_team} ${r.competition}`.toLowerCase().includes(search))return false;
-  if(competition && competition!==r.competition)return false;
-
-  return true;
- });
-
- if(!rows.length){
-  el.innerHTML='<div class="empty">Aucune projection de corners disponible.</div>';
-  return;
- }
-
- el.innerHTML=rows.map(r=>`
-  <article class="match-card">
-   <div class="match-meta">
-    <span>${esc(r.competition)}</span>
-    <span class="tag warn">EXPÉRIMENTAL</span>
-   </div>
-   <div class="match-teams">
-    <div>${esc(r.home_team)}</div>
-    <div>${esc(r.away_team)}</div>
-   </div>
-   <div class="notice">
-    Corners domicile : <strong>${Number(r.predicted_home).toFixed(1)}</strong><br>
-    Corners extérieur : <strong>${Number(r.predicted_away).toFixed(1)}</strong><br>
-    Total prédit : <strong>${Number(r.predicted_total).toFixed(1)}</strong>
-   </div>
-   <div class="muted">${dateFmt(r.kickoff_at)}</div>
-  </article>
- `).join('');
- }
+ 
 function renderAll(){
  renderHome();
  renderMatchList();
  renderAnalysis();
- renderCornerAnalysis();
  renderCoupons();
  renderStats();
   }
@@ -1919,8 +1857,23 @@ $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchLis
 $('analysisSearch').addEventListener('input',renderAnalysis);
 $('marketFilter').addEventListener('change',renderAnalysis);
 
-$('analysisDateFrom').addEventListener('change',renderAnalysis);
-$('analysisDateTo').addEventListener('change',renderAnalysis);
+async function reloadAnalyses(){
+ await loadUnifiedAnalyses();
+
+ const markets=[...new Set(analysisRows.map(r=>r.market).filter(Boolean))].sort();
+ $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
+  markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+
+ const competitionsList=[...new Set(analysisRows.map(r=>r.competition).filter(Boolean))].sort();
+ $('analysisCompetition').innerHTML=
+  '<option value="">Toutes les compétitions</option>'+
+  competitionsList.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+
+ renderAnalysis();
+}
+
+$('analysisDateFrom').addEventListener('change',reloadAnalyses);
+$('analysisDateTo').addEventListener('change',reloadAnalyses);
 $('analysisCompetition').addEventListener('change',renderAnalysis);
 
 document.querySelectorAll('[data-analysis-tab]').forEach(button=>{
