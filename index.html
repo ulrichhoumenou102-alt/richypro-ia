@@ -1489,8 +1489,13 @@ async function loadData(){
  $('homeMatches').innerHTML='<div class="empty"><span class="spinner"></span> Chargement…</div>';
  $('matchList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement…</div>';
  try{
-  if(!$('dateFrom').value)setDefaultDates();
-  if(!$('dateTo').value)setDefaultDates();
+  const today=todayLocal();
+
+if(!$('dateFrom').value) $('dateFrom').value=today;
+if(!$('dateTo').value) $('dateTo').value=addDays($('dateFrom').value,7);
+
+if(!$('analysisDateFrom').value) $('analysisDateFrom').value=today;
+if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDateFrom').value,7);
   const [c,t,m]=await Promise.all([
    safeQuery('Compétitions',db.from('competitions').select('id,name,country,logo_url,is_active').order('name').limit(1000)),
    safeQuery('Équipes',db.from('teams').select('id,name,short_name,logo_url').limit(2000)),
