@@ -1788,8 +1788,11 @@ function renderAll(){
  renderMatchList();
  renderAnalysis();
  renderCoupons();
- if(typeof renderStats==='function') renderStats();
-  }
+
+ if(typeof renderStats==='function'){
+  renderStats();
+ }
+}
 
 function showPage(page){
  currentPage=page;
