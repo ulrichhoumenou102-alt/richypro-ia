@@ -1449,8 +1449,6 @@ async function loadCoupons(){
  }
 }
 
-
-
 async function loadMissingMatches(){
  const ids=new Set([
   ...selectedPicks.map(p=>String(p.match_id)),
@@ -1826,84 +1824,205 @@ function renderAnalysis(){
    });
 
    const opportunityCount=group.picks.filter(
-    x=>x.isOpportunity
-   ).length;
 
-   return `
-    <details class="analysis-card">
-     <summary style="cursor:pointer;list-style:none;">
-      <div class="section-head">
-       <strong>
-        ${esc(group.home)} - ${esc(group.away)}
-       </strong>
-       <span class="tag">
-        ${esc(group.competition)}
+function renderAnalysis(){
+ const dateFrom=$('analysisDateFrom');
+ const dateTo=$('analysisDateTo');
+ const now=new Date();
+
+ const localDate=d=>{
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+ };
+
+ if(!dateFrom.value) dateFrom.value=localDate(now);
+
+ if(!dateTo.value){
+  const end=new Date(now);
+  end.setDate(end.getDate()+7);
+  dateTo.value=localDate(end);
+ }
+
+ const from=dateFrom.value;
+ const to=dateTo.value;
+ const competition=$('analysisCompetition').value;
+ const q=($('analysisSearch').value||'').toLowerCase().trim();
+ const market=$('marketFilter').value;
+
+ const normalize=s=>(s||'')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'')
+  .toUpperCase();
+
+ const groups={};
+
+ analysisRows.forEach(r=>{
+  if(!r.kickoff_at) return;
+
+  const kickoff=new Date(r.kickoff_at);
+  if(isNaN(kickoff.getTime())) return;
+
+  const matchDate=localDate(kickoff);
+
+  if(from && matchDate<from) return;
+  if(to && matchDate>to) return;
+  if(competition && r.competition!==competition) return;
+  if(market && r.market!==market) return;
+
+  const experimental=normalize(r.source_type).includes('EXPERIMENT');
+
+  if(analysisTab==='experimental' && !experimental) return;
+
+  const probability=Number(r.probability);
+  if(!Number.isFinite(probability)) return;
+
+  const isOpportunity=kickoff>now &&
+   probability>=70 && probability<=100;
+
+  if(analysisTab==='opportunities' && !isOpportunity) return;
+
+  const home=r.equipe_domicile||'Équipe domicile';
+  const away=r.equipe_exterieure||'Équipe extérieure';
+
+  const hay=(home+' '+away+' '+r.market+' '+r.selection+' '+r.competition).toLowerCase();
+  if(q && !hay.includes(q)) return;
+
+  const id=String(r.match_id);
+
+  if(!groups[id]){
+   groups[id]={
+    home,away,
+    competition:r.competition||'Compétition',
+    kickoff,
+    picks:[]
+   };
+  }
+
+  groups[id].picks.push({
+   market:r.market,
+   selection:r.selection,
+   probability,
+   source:r.source_type,
+   quality:r.data_quality,
+   isOpportunity
+  });
+ });
+
+ const ids=Object.keys(groups);
+
+ let total=0;
+ let opportunities=0;
+
+ ids.forEach(id=>{
+  const group=groups[id];
+
+  group.picks.sort((a,b)=>b.probability-a.probability);
+
+  total+=group.picks.length;
+  opportunities+=group.picks.filter(x=>x.isOpportunity).length;
+ });
+
+ $('analysisTotal').textContent=total;
+ $('analysisOpportunities').textContent=opportunities;
+ $('analysisMatches').textContent=ids.length;
+
+ $('analysisList').innerHTML=ids.length
+  ? ids.map(id=>{
+   const group=groups[id];
+
+   const dateLabel=group.kickoff.toLocaleString('fr-FR',{
+    day:'2-digit',
+    month:'short',
+    hour:'2-digit',
+    minute:'2-digit'
+   });
+
+   const best=group.picks.filter(x=>x.isOpportunity);
+   const others=group.picks.filter(x=>!x.isOpportunity);
+
+   const renderPick=item=>{
+    const sourceLabel=
+     normalize(item.source).includes('EXPERIMENT')
+      ? 'EXPÉRIMENTAL'
+      : 'CLASSIQUE';
+
+    const quality=(item.quality||'').replace(
+     /^EXPÉRIMENTAL\s*[-·]\s*/i,''
+    );
+
+    return `
+     <div class="analysis-pick">
+      <div class="analysis-pick-top">
+       <strong>${esc(item.market||'Marché')}</strong>
+       <span class="analysis-probability">
+        ${item.probability.toFixed(1)} %
        </span>
       </div>
+
+      <div>${esc(item.selection||'Sélection non précisée')}</div>
 
       <div class="muted small">
-       ${esc(dateLabel)}
+       ${sourceLabel}${quality?' · '+esc(quality):''}
       </div>
+      ${item.isOpportunity
+       ? '<span class="tag good">Opportunité retenue</span>'
+       : ''
+      }
+     </div>
+    `;
+   };
 
-      <div class="section-head" style="margin-top:10px;">
-       <span class="tag">
-        ${group.picks.length} analyses
-       </span>
+   const extraId='extra_'+id.replace(/[^a-zA-Z0-9_-]/g,'');
 
-       ${opportunityCount
-        ? `<span class="tag good">${opportunityCount} opportunité(s) ≥ 70 %</span>`
-        : '<span class="muted small">Aucune opportunité ≥ 70 %</span>'
-       }
-      </div>
+   return `
+    <div class="analysis-card">
+     <div class="section-head">
+      <strong>${esc(group.home)} - ${esc(group.away)}</strong>
+      <span class="tag">${esc(group.competition)}</span>
+     </div>
 
-      <div class="muted small" style="margin-top:8px;">
-       Voir les analyses ▼
-      </div>
-     </summary>
+     <div class="muted small">${esc(dateLabel)}</div>
 
      <div style="margin-top:12px;">
-      ${group.picks.map(item=>{
-       const sourceLabel=
-        normalize(item.source).includes('EXPERIMENT')
-         ? 'EXPÉRIMENTAL'
-         : 'CLASSIQUE';
-
-       let quality=(item.quality||'').replace(
-        /^EXPÉRIMENTAL\s*[-·]\s*/i,''
-       );
-
-       return `
-        <div class="analysis-pick">
-         <div class="analysis-pick-top">
-          <strong>${esc(item.market||'Marché')}</strong>
-          <span class="analysis-probability">
-           ${item.probability.toFixed(1)} %
-          </span>
-         </div>
-
-         <div>
-          ${esc(item.selection||'Sélection non précisée')}
-         </div>
-
-         <div class="muted small">
-          ${sourceLabel}
-          ${quality?' · '+esc(quality):''}
-         </div>
-
-         ${item.isOpportunity
-          ? '<span class="tag good">Opportunité retenue</span>'
-          : ''
-         }
-        </div>
-       `;
-      }).join('')}
+      ${best.length
+       ? best.map(renderPick).join('')
+       : '<div class="muted small">Aucune opportunité ≥ 70 % pour ce match.</div>'
+      }
      </div>
-    </details>
+
+     ${others.length?`
+      <button type="button"
+       class="btn-secondary"
+       style="width:100%;margin-top:12px;"
+       onclick="toggleAnalysisMore('${extraId}',this)">
+       Voir plus (${others.length})
+      </button>
+
+      <div id="${extraId}" hidden>
+       ${others.map(renderPick).join('')}
+      </div>
+     `:''}
+    </div>
    `;
   }).join('')
   :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
 }
 
+function toggleAnalysisMore(id,button){
+ const panel=document.getElementById(id);
+ if(!panel) return;
+
+ const opening=panel.hidden;
+ panel.hidden=!opening;
+
+ const count=panel.querySelectorAll('.analysis-pick').length;
+
+ button.textContent=opening
+  ? 'Réduire'
+  : 'Voir plus ('+count+')';
+}
 
 function couponCard(c){
  const events=couponFor(c.id);
