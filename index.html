@@ -1655,7 +1655,7 @@ function matchCard(m){
   <div class="match-top">
    <span class="comp-info">${logo(comp?.logo_url,comp?.name,'comp-logo')}<span>${esc(comp?.name||'Compétition')}</span></span>
    <span>${dateFmt(m.kickoff_at)}</span>
-  <span class="tag ${statusClass(st==='past_pending'?'upcoming':st)}">${st==='past_pending'?'RÉSULTAT À CONFIRMER':statusLabel(st)}</span>
+  <span class="tag ${statusClass(st)}">${statusLabel(st)}</span>
   <div class="teams">
    <div class="team">${logo(team(m.home_team_id)?.logo_url,teamName(m.home_team_id),'team-logo')}<span class="team-name">${esc(teamName(m.home_team_id))}</span></div>
    <strong class="score">${centerText}</strong>
@@ -1704,17 +1704,21 @@ function renderHome(){
 }
 
 function normalizeMatchName(value){
-  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-   .replace(/[^a-z0-9 ]/g,' ').split(/\s+/)
-   .filter(word=>word&&!['fc','afc','cf','sc','sk','sv','fk','us','ac','as','pae','kv','calcio','club','football','1913','1965','65'].includes(word))
-   .join(' ');
+  let name=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+   .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  // Variantes longues courantes des noms officiels vers leur nom usuel.
+  name=name.replace(/^sport lisboa e /,'').replace(/ balompie$/,'').replace(/^athletic club /,'athletic ');
+  const ignored=new Set(['fc','afc','cf','sc','sk','sv','fk','us','ac','as','pae','kv','calcio','club','football','1913','1965','65','de','the']);
+  return name.split(/\s+/).filter(word=>word&&!ignored.has(word)).join(' ');
  }
  function uniqueMatches(rows){
   const seen=new Set(),result=[];
   rows.forEach(m=>{
    const time=new Date(m.kickoff_at);
    if(isNaN(time.getTime())){result.push(m);return;}
-   const key=[m.competition_id,time.toISOString().slice(0,16),normalizeMatchName(teamName(m.home_team_id)),normalizeMatchName(teamName(m.away_team_id))].join('|');
+   // Le même match peut être rattaché à des libellés de compétition différents.
+   // L'identité visuelle repose donc sur le coup d'envoi et les deux équipes normalisées.
+   const key=[time.toISOString().slice(0,16),normalizeMatchName(teamName(m.home_team_id)),normalizeMatchName(teamName(m.away_team_id))].join('|');
    if(seen.has(key))return;
    seen.add(key);result.push(m);
   });
