@@ -1332,7 +1332,14 @@ function setAuthMessage(msg,type='error'){
  const el=$('authMessage');el.className=type;el.textContent=msg;
 }
 function showNotice(msg){
- $('globalNotice').textContent=msg;
+ const message=String(msg||'');
+ // Masquer systématiquement les erreurs de la table expérimentale v1.4.
+ if(/selection_picks_v14|Opportunités classiques retenues/i.test(message)){
+  $('globalNotice').classList.add('hidden');
+  $('globalNotice').textContent='';
+  return;
+ }
+ $('globalNotice').textContent=message;
  $('globalNotice').classList.remove('hidden');
 }
 function hideNotice(){ $('globalNotice').classList.add('hidden'); }
