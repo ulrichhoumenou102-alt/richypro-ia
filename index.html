@@ -1231,9 +1231,9 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
      <input type="date" id="dateFrom" aria-label="Date de début">
      <input type="date" id="dateTo" aria-label="Date de fin">
      <select id="statusFilter" aria-label="Statut du match">
-      <option value="upcoming">À venir</option><option value="live">En cours</option>
+      <option value="all" selected>Tous les statuts</option><option value="upcoming">À venir</option><option value="live">En cours</option>
       <option value="finished">Terminés</option><option value="postponed">Reportés</option>
-      <option value="cancelled">Annulés</option><option value="all">Tous les statuts</option>
+      <option value="cancelled">Annulés</option>
      </select>
      <select id="competitionFilter" aria-label="Championnat"><option value="">Toutes les compétitions</option></select>
     </div>
@@ -1618,8 +1618,9 @@ async function loadMissingMatches(){
 function setDefaultDates(){
  const today=todayLocal();
 
- $('dateFrom').value=today;
- $('dateTo').value=addDays(today,7);
+ // Charger tout l'historique disponible et les calendriers futurs déjà enregistrés.
+ $('dateFrom').value='2000-01-01';
+ $('dateTo').value='2035-12-31';
 
  $('analysisDateFrom').value=today;
  $('analysisDateTo').value=addDays(today,7);
