@@ -1635,16 +1635,26 @@ function setDefaultDates(){
 }
 
 async function loadBasketballData(){
+ const allowedLeagueIds=[1,6,13,14];
  const fromDate=$('dateFrom').value||todayLocal(),toDate=$('dateTo').value||addDays(fromDate,7);
  const start=new Date(fromDate+'T00:00:00+01:00').toISOString(),end=new Date(toDate+'T23:59:59.999+01:00').toISOString();
- const [comps,clubs]=await Promise.all([
-  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,competition_type,logo_url,season').order('name').limit(1000)),
-  safeQuery('Équipes Basketball',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').order('name').limit(2000))
- ]);
+ const comps=await safeQuery('Compétitions Basketball',
+  db.from('basketball_competitions').select('provider_league_id,name,country,competition_type,logo_url,season')
+   .in('provider_league_id',allowedLeagueIds).order('name').limit(100));
  const games=[];let offset=0;const size=1000;
  while(true){
-  const part=await safeQuery('Matchs Basketball',db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,provider_status,home_team_id,away_team_id,home_score,away_score,venue,periods').gte('kickoff_at',start).lte('kickoff_at',end).order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+  const part=await safeQuery('Matchs Basketball',
+   db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,provider_status,home_team_id,away_team_id,home_score,away_score,venue,periods')
+    .in('provider_league_id',allowedLeagueIds).gte('kickoff_at',start).lte('kickoff_at',end)
+    .order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
   games.push(...part);if(part.length<size)break;offset+=size;
+ }
+ const teamIds=[...new Set(games.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(x=>x!==null&&x!==undefined))];
+ let clubs=[];
+ for(let i=0;i<teamIds.length;i+=500){
+  const part=await safeQuery('Équipes Basketball',
+   db.from('basketball_teams').select('provider_team_id,name,country,logo_url').in('provider_team_id',teamIds.slice(i,i+500)).order('name'));
+  clubs.push(...part);
  }
  basketballCompetitions=comps;basketballTeams=clubs;basketballMatches=games;basketballLoadError='';
 }
