@@ -1141,6 +1141,7 @@ tr:last-child td{
   </div>
 
   <div class="analysis-stats">
+   <div class="muted small" style="grid-column:1/-1">Le moteur v1.4 est actuellement en mode test (shadow). Les sélections classiques sont évaluées avant toute publication.</div>
    <div class="stat">
     <span class="muted small">Sélections affichées</span>
     <strong id="analysisTotal">0</strong>
@@ -1166,7 +1167,7 @@ tr:last-child td{
 
  <div class="analysis-tabs">
  <button class="btn" data-analysis-tab="all">Analyses classiques</button>
- <button class="btn secondary" data-analysis-tab="opportunities">Opportunités classiques retenues</button>
+ <button class="btn secondary" data-analysis-tab="opportunities">Opportunités classiques retenues · test v1.4</button>
  <button class="btn secondary" data-analysis-tab="experimental">Marchés statistiques</button>
 </div>
 
@@ -1272,7 +1273,7 @@ const team=id=>teams.find(t=>String(t.id)===String(id));
 const competition=id=>competitions.find(c=>String(c.id)===String(id));
 const teamName=id=>team(id)?.name||'Équipe';
 const compName=id=>competition(id)?.name||'Compétition';
-const pickFor=id=>selectedPicks.filter(p=>String(p.match_id)===String(id));
+const pickFor=id=>selectedPicks.filter(p=>String(p.match_id)===String(id)).sort((a,b)=>a.rank-b.rank).slice(0,3);
 const couponFor=id=>couponEvents.filter(e=>String(e.coupon_id)===String(id));
 
 function logo(url,alt,cls){
@@ -1587,9 +1588,13 @@ const upcoming=matches.filter(m=>matchStatus(m)==='upcoming').sort((a,b)=>new Da
  const shown=[...live,...upcoming].slice(0,12);
  $('homeMatches').innerHTML=shown.length?shown.map(matchCard).join(''):'<div class="empty">Aucun match en direct ou à venir dans la période sélectionnée.</div>';
 
- const ids=[...new Set(selectedPicks.map(p=>String(p.match_id)))];
+ const ids=[...new Set(selectedPicks.map(p=>String(p.match_id)))].filter(id=>{
+  const m=matches.find(x=>String(x.id)===id);
+  return m&&new Date(m.kickoff_at)>new Date();
+ });
  const sorted=ids.sort((a,b)=>new Date(matches.find(m=>String(m.id)===a)?.kickoff_at||0)-new Date(matches.find(m=>String(m.id)===b)?.kickoff_at||0));
- $('homePickCount').textContent=selectedPicks.length+' choix';
+ const visiblePickCount=sorted.reduce((n,id)=>n+pickFor(id).length,0);
+ $('homePickCount').textContent=visiblePickCount+' choix';
  $('homePicks').innerHTML=sorted.length?sorted.slice(0,12).map(pickMatchCard).join(''):'<div class="empty">Aucune opportunité enregistrée pour le moment.</div>';
 
  $('kUpcoming').textContent=upcoming.length;
