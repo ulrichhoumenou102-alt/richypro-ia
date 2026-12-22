@@ -1357,7 +1357,7 @@ const $=id=>document.getElementById(id);
 
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
-let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='';
+let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
  let analysisRows=[];
 let analysisLoaded=false,analysisLoading=false,analysisLoadError='';
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
@@ -1552,18 +1552,16 @@ async function loadSelectedPicks(){
    .limit(1000));
  if(!runs.length){selectedPicks=[];return;}
  const runIds=runs.map(r=>r.id),runMap=new Map(runs.map(r=>[String(r.id),r]));
- const rows=[];
- for(let i=0;i<runIds.length;i+=100){
-  const batch=runIds.slice(i,i+100);
-  const part=await safeQuery('Opportunités classiques retenues',
-   db.from('selection_picks_v14')
-    .select('id,run_id,prediction_id,experiment_prediction_id,match_id,rank,market_snapshot,selection_snapshot,probability_snapshot,quality_score,reason,result_status,evaluated_at,created_at')
-    .in('run_id',batch)
-    .not('prediction_id','is',null)
-    .is('experiment_prediction_id',null)
-    .order('rank',{ascending:true}));
-  rows.push(...part);
- }
+ const batches=[];
+ for(let i=0;i<runIds.length;i+=100)batches.push(runIds.slice(i,i+100));
+ const parts=await Promise.all(batches.map(batch=>safeQuery('Opportunités classiques retenues',
+  db.from('selection_picks_v14')
+   .select('id,run_id,prediction_id,experiment_prediction_id,match_id,rank,market_snapshot,selection_snapshot,probability_snapshot,quality_score,reason,result_status,evaluated_at,created_at')
+   .in('run_id',batch)
+   .not('prediction_id','is',null)
+   .is('experiment_prediction_id',null)
+   .order('rank',{ascending:true}))));
+ const rows=parts.flat();
  selectedPicks=rows.map(p=>({...p,engine_version:runMap.get(String(p.run_id))?.engine_version||''}));
 }
 
@@ -1577,18 +1575,14 @@ async function loadCoupons(){
    .order('coupon_number',{ascending:true})
    .limit(200));
 
- couponEvents=[];
- const ids=coupons.map(c=>c.id);
-
- for(let i=0;i<ids.length;i+=100){
-  const batch=ids.slice(i,i+100);
-  const part=await safeQuery('Détails des coupons',
-   db.from('daily_coupon_events')
-    .select('id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at')
-    .in('coupon_id',batch)
-    .order('created_at',{ascending:true}));
-  couponEvents.push(...part);
- }
+ const ids=coupons.map(c=>c.id),batches=[];
+ for(let i=0;i<ids.length;i+=100)batches.push(ids.slice(i,i+100));
+ const parts=await Promise.all(batches.map(batch=>safeQuery('Détails des coupons',
+  db.from('daily_coupon_events')
+   .select('id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at')
+   .in('coupon_id',batch)
+   .order('created_at',{ascending:true}))));
+ couponEvents=parts.flat();
 }
 
 
@@ -1598,29 +1592,26 @@ async function loadMissingMatches(){
   ...selectedPicks.map(p=>String(p.match_id)),
   ...couponEvents.map(e=>String(e.match_id))
  ])];
- const idMap=new Map();
- for(let i=0;i<sourceIds.length;i+=100){
-  const batch=sourceIds.slice(i,i+100);
-  const mappings=await safeQuery('Correspondance des identifiants de matchs',
-   db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch));
-  mappings.forEach(x=>idMap.set(String(x.source_match_id),String(x.canonical_match_id)));
- }
+ const idMap=new Map(),mappingBatches=[];
+ for(let i=0;i<sourceIds.length;i+=100)mappingBatches.push(sourceIds.slice(i,i+100));
+ const mappingParts=await Promise.all(mappingBatches.map(batch=>safeQuery('Correspondance des identifiants de matchs',
+  db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch))));
+ mappingParts.flat().forEach(x=>idMap.set(String(x.source_match_id),String(x.canonical_match_id)));
  const canonicalId=id=>idMap.get(String(id))||String(id);
  selectedPicks=selectedPicks.map(p=>({...p,match_id:canonicalId(p.match_id)}));
  couponEvents=couponEvents.map(e=>({...e,match_id:canonicalId(e.match_id)}));
  analysisRows=analysisRows.map(r=>({...r,match_id:canonicalId(r.match_id)}));
  const missing=[...new Set(sourceIds.map(canonicalId))].filter(id=>!matches.some(m=>String(m.id)===id));
- for(let i=0;i<missing.length;i+=100){
-  const batch=missing.slice(i,i+100);
-  const extra=await safeQuery('Matchs associés',
-   db.from('matches_canonical_v1')
-    .select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status')
-    .in('id',batch));
-  for(const m of extra){
-   const index=matches.findIndex(x=>String(x.id)===String(m.id));
-   if(index<0)matches.push(m);
-   else matches[index]=m;
-  }
+ const missingBatches=[];
+ for(let i=0;i<missing.length;i+=100)missingBatches.push(missing.slice(i,i+100));
+ const missingParts=await Promise.all(missingBatches.map(batch=>safeQuery('Matchs associés',
+  db.from('matches_canonical_v1')
+   .select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status')
+   .in('id',batch))));
+ for(const m of missingParts.flat()){
+  const index=matches.findIndex(x=>String(x.id)===String(m.id));
+  if(index<0)matches.push(m);
+  else matches[index]=m;
  }
 }
 
@@ -1682,9 +1673,14 @@ function renderBasketballMatchList(){
  $('matchList').innerHTML=html||(basketballLoadError?'<div class="empty">Basketball indisponible : '+esc(basketballLoadError)+'</div>':'<div class="empty">Aucune rencontre Basketball dans cette période avec les filtres sélectionnés.</div>');
  $('loadMore').classList.toggle('hidden',!ordered.some(st=>rows.filter(m=>matchStatus(m)===st).length>limit));
 }
-function switchMatchSport(sport){
+async function switchMatchSport(sport){
  activeMatchSport=sport==='basketball'?'basketball':'football';
  document.querySelectorAll('[data-match-sport]').forEach(b=>b.classList.toggle('active',b.dataset.matchSport===activeMatchSport));
+ if(activeMatchSport==='basketball'&&!basketballDataLoaded){
+  $('matchList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement des rencontres Basketball…</div>';
+  try{await loadBasketballData();basketballDataLoaded=true;}
+  catch(e){basketballLoadError=e?.message||'Erreur inconnue';}
+ }
  const options=activeMatchSport==='basketball'?basketballCompetitions:competitions,selected=$('competitionFilter').value;
  $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+options.map(c=>activeMatchSport==='basketball'?'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>':'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
  if(options.some(c=>String(activeMatchSport==='basketball'?c.provider_league_id:c.id)===selected))$('competitionFilter').value=selected;
@@ -1713,13 +1709,16 @@ if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDate
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
-  try{await loadBasketballData();}catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';basketballCompetitions=[];basketballTeams=[];basketballMatches=[];}
+  if(activeMatchSport==='basketball'){
+   try{await loadBasketballData();basketballDataLoaded=true;}
+   catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';}
+  }
   fillStandingFilters();
   await Promise.all([loadSelectedPicks(),loadCoupons()]);
   analysisRows=[];analysisLoaded=false;analysisLoadError='';
   await loadMissingMatches();
 
-  switchMatchSport(activeMatchSport);
+  await switchMatchSport(activeMatchSport);
 
   matchPage=0;
   renderAll();
@@ -2130,7 +2129,7 @@ function showDetail(id){
 async function refreshMatchScores(){
  if(!db||!user)return;
  if(activeMatchSport==='basketball'){
-  try{await loadBasketballData();renderMatchList();}catch(e){basketballLoadError=e?.message||'Erreur inconnue';renderBasketballMatchList();}
+  try{await loadBasketballData();basketballDataLoaded=true;renderMatchList();}catch(e){basketballLoadError=e?.message||'Erreur inconnue';renderBasketballMatchList();}
   return;
  }
  if(!matches.length)return;
