@@ -1213,13 +1213,7 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
   <div class="empty">Chargement des analyses…</div>
  </div>
 
- <div class="notice">
-  Projections statistiques de corners. Ce ne sont ni des probabilités
-  de réussite ni des résultats garantis. Modèle en phase de validation.
- </div>
-
- <div id="cornerAnalysisList" class="match-list">
-  <div class="empty">Chargement des projections de corners…</div>
+ 
  </div>
 </section>
 
@@ -1391,7 +1385,8 @@ async function safeQuery(label,query){
   return data||[];
  }catch(e){
   console.error(label,e);
-  showNotice(label+' : '+(e.message||'Erreur inconnue'));
+  // Ne pas afficher sur l'accueil les erreurs de la table expérimentale.
+  if(label!=='Opportunités classiques retenues') showNotice(label+' : '+(e.message||'Erreur inconnue'));
   return [];
  }
 }
