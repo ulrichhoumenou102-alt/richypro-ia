@@ -1080,6 +1080,35 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 @media(max-width:600px){.matches-hero{align-items:flex-start;flex-direction:column;padding:17px}.matches-hero h2{font-size:20px}.matches-counts{gap:7px}.match-count{padding:11px}.match-count strong{font-size:20px}.matches-filter-panel .filters input,.matches-filter-panel .filters select{width:100%;min-width:0}}
 
 
+/* MATCHS — interface dédiée, source de données inchangée */
+#appScreen.matches-page-active>.main>.topbar{display:none}
+#page-matches{max-width:1120px;margin:0 auto}
+.matches-brandbar{display:flex;align-items:center;gap:11px;padding:13px 16px;margin:0 0 22px;background:linear-gradient(120deg,#101f33,#091523);border:1px solid #34445a;border-radius:16px}
+.matches-brandmark{font-size:26px;line-height:1}
+.matches-brandcopy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.matches-brandcopy strong{font-size:17px;letter-spacing:.07em;font-weight:950;color:#f4f6fb}
+.matches-brandcopy strong span{color:#e4bd63}
+.matches-brandcopy small{font-size:10px;color:#aab7c8}
+.matches-system-badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #1b684c;border-radius:999px;background:#0c3025;color:#65e6ad;font-size:10px;font-weight:850;white-space:nowrap}
+.matches-system-badge i{width:7px;height:7px;border-radius:50%;background:#36dc91;box-shadow:0 0 9px #36dc91}
+.matches-hero{display:block;padding:4px 2px 12px;margin-bottom:8px;background:none;border:0;border-radius:0}
+.matches-kicker{font-size:10px;letter-spacing:.18em;font-weight:900;color:#e3bd66}
+.matches-hero h2{margin:5px 0 3px;font-size:30px;line-height:1.2;color:#f5f7fb;font-weight:900}
+.matches-hero p{margin:0;color:#aab7c8;font-size:12px}
+.matches-sports{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0 17px}
+.matches-sports .sport-choice{min-height:43px;padding:10px 13px;border:1px solid #34445a;border-radius:11px;background:#0c1a2b;color:#c4cede;font-size:13px;font-weight:800}
+.matches-sports .sport-choice.active{border-color:#c39c4d;color:#f0d17a;background:#2a2418}
+.matches-date-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;align-items:center;gap:10px;margin:0 0 12px;padding:12px;background:#0b192a;border:1px solid #293d55;border-radius:13px}
+.matches-date-row label{font-size:12px;font-weight:800;color:#e5c36f}
+.matches-date-row input{min-width:0;width:100%;min-height:41px;padding:9px 11px;background:#071423;color:#f4f8ff;border:1px solid #34445a;border-radius:9px}
+.matches-refresh-button{min-height:41px;padding:9px 13px;white-space:nowrap}
+.matches-search{display:block;width:100%;min-height:44px;margin:0 0 11px;padding:11px 14px;background:#0b192a;color:#f4f8ff;border:1px solid #293d55;border-radius:11px}
+.matches-select-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:17px}
+.matches-select-row select{width:100%;min-width:0;min-height:43px;background:#0b192a;color:#dce4ef;border:1px solid #293d55;border-radius:10px;padding:9px 11px}
+#page-matches .match-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-matches .match-group{margin:14px 0 20px}
+@media(max-width:650px){.matches-brandbar{padding:12px}.matches-brandcopy strong{font-size:15px}.matches-system-badge{font-size:9px;padding:6px 8px}.matches-hero h2{font-size:27px}.matches-date-row{grid-template-columns:1fr auto}.matches-date-row label{grid-column:1/-1}.matches-date-row input{grid-column:1}.matches-refresh-button{grid-column:2;grid-row:2;padding:8px 10px;font-size:12px}.matches-select-row{gap:7px}.matches-select-row select{font-size:11px;padding:8px 6px}#page-matches .match-list{grid-template-columns:1fr}}
+
 /* ANALYSES — présentation bleu nuit et or */
 #page-analysis{max-width:1040px;margin:0 auto}
 #page-analysis .analysis-hero{padding:22px;background:radial-gradient(circle at 92% 0,rgba(232,195,94,.16),transparent 38%),linear-gradient(145deg,#14243b,#0a1322);border:1px solid #80683a;border-radius:21px}
@@ -1203,40 +1232,33 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 </section>
 
   <section id="page-matches" class="page hidden">
+   <header class="matches-brandbar">
+    <div class="matches-brandmark">👑 ⚽</div>
+    <div class="matches-brandcopy"><strong>RICHYPRO <span>IA</span></strong><small>Analyse • Prédiction sportive</small></div>
+    <span class="matches-system-badge"><i></i> Système actif</span>
+   </header>
    <div class="matches-hero">
-    <div><span class="matches-kicker">CENTRE DES RENCONTRES</span><h2>Calendrier & résultats</h2><p>Les rencontres réellement disponibles dans la base de données.</p></div>
-    <div class="matches-refresh"><span class="matches-live-dot"></span> Actualisation des scores : 60 s</div>
+    <span class="matches-kicker">CENTRE DES RENCONTRES</span>
+    <h2>Matchs</h2>
+    <p>Calendrier et scores — données des fournisseurs connectés</p>
    </div>
    <div class="matches-sports">
-    <button type="button" class="sport-choice active" data-match-sport="football">⚽ Football · actif</button>
-    <button type="button" class="sport-choice" data-match-sport="basketball">🏀 Basketball · actif</button>
+    <button type="button" class="sport-choice active" data-match-sport="football">⚽ Football</button>
+    <button type="button" class="sport-choice" data-match-sport="basketball">🏀 Basketball</button>
    </div>
-   <div class="matches-counts" id="matchCounts">
-    <div class="match-count"><small>À VENIR</small><strong id="countUpcoming">—</strong></div>
-    <div class="match-count"><small>EN DIRECT</small><strong id="countLive">—</strong></div>
-    <div class="match-count"><small>TERMINÉS</small><strong id="countFinished">—</strong></div>
+   <div class="matches-date-row">
+    <label for="dateFrom">Date des rencontres</label>
+    <input type="date" id="dateFrom" aria-label="Date des rencontres">
+    <button type="button" class="btn matches-refresh-button" id="matchesRefreshBtn">↻ Actualiser</button>
    </div>
-   <div class="match-tabs" role="group" aria-label="Catégories de matchs">
-    <button type="button" class="active" data-match-status="upcoming">À venir</button>
-    <button type="button" data-match-status="live">En cours</button>
-    <button type="button" data-match-status="finished">Terminés</button>
-    <button type="button" data-match-status="postponed">Reportés</button>
-    <button type="button" data-match-status="cancelled">Annulés</button>
-    <button type="button" data-match-status="all">Tous</button>
-   </div>
-   <div class="matches-filter-panel">
-    <div class="matches-filter-title">Affiner les rencontres</div>
-    <div class="filters">
-     <input id="matchSearch" placeholder="Rechercher une équipe…" aria-label="Rechercher une équipe">
-     <input type="date" id="dateFrom" aria-label="Date de début">
-     <input type="date" id="dateTo" aria-label="Date de fin">
-     <select id="statusFilter" aria-label="Statut du match">
-      <option value="all" selected>Tous les statuts</option><option value="upcoming">À venir</option><option value="live">En cours</option>
-      <option value="finished">Terminés</option><option value="postponed">Reportés</option>
-      <option value="cancelled">Annulés</option>
-     </select>
-     <select id="competitionFilter" aria-label="Championnat"><option value="">Toutes les compétitions</option></select>
-    </div>
+   <input id="dateTo" type="hidden" aria-hidden="true">
+   <input class="matches-search" id="matchSearch" placeholder="Rechercher une équipe…" aria-label="Rechercher une équipe">
+   <div class="matches-select-row">
+    <select id="competitionFilter" aria-label="Compétition"><option value="">Toutes les compétitions</option></select>
+    <select id="statusFilter" aria-label="Statut du match">
+     <option value="all" selected>Tous les statuts</option><option value="upcoming">À venir</option><option value="live">En direct</option>
+     <option value="finished">Terminés</option><option value="postponed">Reportés</option><option value="cancelled">Annulés</option>
+    </select>
    </div>
    <div id="matchList" class="match-list"><div class="empty">Chargement des rencontres…</div></div>
    <button id="loadMore" class="btn secondary hidden" style="width:100%;margin-top:12px">Charger plus</button>
@@ -1620,8 +1642,8 @@ function setDefaultDates(){
 
  // Deux saisons par compétition : saison précédente + saison en cours.
  // La plage globale couvre les calendriers européens et les saisons sur année civile.
- $('dateFrom').value='2025-01-01';
- $('dateTo').value='2027-06-30';
+ $('dateFrom').value=today;
+ $('dateTo').value=today;
 
  $('analysisDateFrom').value=today;
  $('analysisDateTo').value=addDays(today,7);
@@ -1668,7 +1690,6 @@ function renderBasketballMatchList(){
  const within=basketballMatches.filter(inRange);
  const rows=within.filter(m=>{const st=matchStatus(m),names=(basketballTeamName(m.home_team_id)+' '+basketballTeamName(m.away_team_id)+' '+(basketballCompetition(m.provider_league_id)?.name||'')).toLowerCase();return (status==='all'||st===status)&&(!comp||String(m.provider_league_id)===comp)&&(!search||names.includes(search));});
  const counts={upcoming:0,live:0,finished:0,postponed:0,cancelled:0};within.forEach(m=>{const st=matchStatus(m);if(Object.prototype.hasOwnProperty.call(counts,st))counts[st]++;});
- $('countUpcoming').textContent=counts.upcoming;$('countLive').textContent=counts.live;$('countFinished').textContent=counts.finished;
  document.querySelectorAll('[data-match-status]').forEach(b=>b.classList.toggle('active',b.dataset.matchStatus===status));
  const ordered=status==='all'?['live','upcoming','finished','postponed','cancelled','unconfirmed']:[status],limit=(matchPage+1)*pageSize;let html='';
  ordered.forEach(st=>{const group=rows.filter(m=>matchStatus(m)===st).sort((a,b)=>{const d=new Date(a.kickoff_at)-new Date(b.kickoff_at);return ['finished','unconfirmed','postponed','cancelled'].includes(st)?-d:d;});if(!group.length)return;const title={live:'🔴 Rencontres en cours',upcoming:'📅 Prochaines rencontres',finished:'🏁 Résultats terminés',postponed:'⏸ Rencontres reportées',cancelled:'⊘ Rencontres annulées',unconfirmed:'❔ Résultats à confirmer'}[st]||'Rencontres';html+='<section class="match-group"><div class="match-group-head"><h3>'+title+'</h3><span>'+group.length+' rencontre(s)</span></div><div class="match-list">'+group.slice(0,limit).map(renderBasketballMatchCard).join('')+'</div></section>';});
@@ -1701,7 +1722,7 @@ async function loadData(){
   const today=todayLocal();
 
 if(!$('dateFrom').value) $('dateFrom').value=today;
-if(!$('dateTo').value) $('dateTo').value=addDays($('dateFrom').value,7);
+if(!$('dateTo').value) $('dateTo').value=$('dateFrom').value;
 
 if(!$('analysisDateFrom').value) $('analysisDateFrom').value=today;
 if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDateFrom').value,7);
@@ -1862,10 +1883,7 @@ function normalizeMatchName(value){
   const dateMatches=uniqueMatches(matches.filter(inDateRange));
   const counts={upcoming:0,live:0,finished:0,postponed:0,cancelled:0};
   dateMatches.forEach(m=>{const st=matchStatus(m);if(Object.prototype.hasOwnProperty.call(counts,st))counts[st]++;});
-  $('countUpcoming').textContent=counts.upcoming;
-  $('countLive').textContent=counts.live;
-  $('countFinished').textContent=counts.finished;
-  document.querySelectorAll('[data-match-status]').forEach(b=>b.classList.toggle('active',b.dataset.matchStatus===status));
+   document.querySelectorAll('[data-match-status]').forEach(b=>b.classList.toggle('active',b.dataset.matchStatus===status));
   const all=dateMatches.filter(m=>{
    const st=matchStatus(m),text=(teamName(m.home_team_id)+' '+teamName(m.away_team_id)+' '+compName(m.competition_id)).toLowerCase();
    return (status==='all'||st===status)&&(!comp||String(m.competition_id)===comp)&&(!search||text.includes(search));
@@ -2098,6 +2116,7 @@ function showPage(page){
   stats:['Statistiques','PERFORMANCE DES SÉLECTIONS'],
   detail:['Détail du match','FICHE MATCH']
  };
+ $('appScreen').classList.toggle('matches-page-active',page==='matches');
  $('pageTitle').textContent=titles[page]?.[0]||'RICHYPRO IA';
  $('pageKicker').textContent=titles[page]?.[1]||'ANALYSE';
  if(page==='analysis'&&!analysisLoaded&&!analysisLoading) reloadAnalyses();
@@ -2242,7 +2261,8 @@ let dateReloadTimer=null;
 function scheduleDateReload(){
  if(dateReloadTimer)clearTimeout(dateReloadTimer);
  dateReloadTimer=setTimeout(async()=>{
-  if(!$('dateFrom').value||!$('dateTo').value)return;
+  if(!$('dateFrom').value)return;
+  $('dateTo').value=$('dateFrom').value;
   if($('dateFrom').value>$('dateTo').value){
    showNotice('La date de début doit être antérieure ou égale à la date de fin.');
    return;
@@ -2250,8 +2270,8 @@ function scheduleDateReload(){
   await loadData();
  },500);
 }
-$('dateFrom').addEventListener('change',scheduleDateReload);
-$('dateTo').addEventListener('change',scheduleDateReload);
+$('dateFrom').addEventListener('change',()=>{$('dateTo').value=$('dateFrom').value;scheduleDateReload();});
+$('matchesRefreshBtn').addEventListener('click',async()=>{const b=$('matchesRefreshBtn');b.disabled=true;b.textContent='Actualisation…';try{await loadData();}finally{b.disabled=false;b.textContent='↻ Actualiser';}});
 
 async function init(){
  if(!window.supabase){
