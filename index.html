@@ -1066,6 +1066,19 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 .home-coupons-empty span{max-width:440px;color:#aeb8c8;font-size:13px;line-height:1.65}
 .home-coupon-card{border-color:#77633b;border-radius:19px}
 @media(max-width:600px){.home-coupons-panel{margin-bottom:25px;padding:21px 17px 17px;border-radius:27px}.home-coupons-heading{align-items:center;margin-bottom:20px}.home-coupons-title{gap:11px}.home-coupons-title h2{font-size:19px}.home-coupons-trophy{font-size:34px}.home-see-all{padding:10px 14px;font-size:11px}.home-coupons-empty{min-height:154px;padding:20px 12px}.home-coupons-empty strong{font-size:15px}.home-coupons-empty span{font-size:12px}}
+
+/* MATCHS — interface reconstruite, données historiques conservées */
+.matches-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px;margin-bottom:14px;background:radial-gradient(circle at 90% 0,rgba(245,198,107,.13),transparent 38%),linear-gradient(135deg,#102b43,#091727);border:1px solid #8c6b32;border-radius:18px}
+.matches-kicker{font-size:10px;letter-spacing:.16em;font-weight:850;color:var(--amber)}
+.matches-hero h2{margin:5px 0;font-size:23px}.matches-hero p{margin:0;color:var(--muted);font-size:12px}
+.matches-refresh{white-space:nowrap;color:var(--muted);font-size:11px}.matches-live-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #25e99a}
+.matches-sports{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.matches-sports .sport-choice{padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:#102338;color:var(--text);font-size:12px;font-weight:800}.matches-sports .sport-choice.active{border-color:var(--amber);color:var(--amber);background:#332a19}.matches-sports .sport-choice.disabled{opacity:.55}
+.matches-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.match-count{padding:13px 15px;background:linear-gradient(145deg,#102338,#0b1928);border:1px solid var(--line);border-radius:13px}.match-count small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em}.match-count strong{display:block;margin-top:4px;font-size:23px;color:var(--amber)}
+.match-tabs{display:flex;gap:8px;overflow-x:auto;margin:16px 0}.match-tabs button{flex:1;min-width:85px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:#0b192a;color:var(--muted);font-weight:750}.match-tabs button.active{background:#3a2e17;border-color:var(--amber);color:var(--amber)}
+.matches-filter-panel{padding:15px;background:#0b192a;border:1px solid var(--line);border-radius:15px;margin-bottom:16px}.matches-filter-title{font-size:12px;font-weight:850;margin-bottom:10px}.matches-filter-panel .filters{margin:0}.matches-stat-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}.matches-stat-filters>span{font-size:11px;font-weight:800;color:var(--muted)}.matches-stat-filters label{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:11px}.matches-stat-filters input{width:auto;min-height:0;margin:0}.matches-stat-filters small{flex-basis:100%;color:var(--muted);font-size:10px}
+.match-group{margin:15px 0 20px}.match-group-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.match-group-head h3{margin:0;font-size:14px}.match-group-head span{font-size:11px;color:var(--muted)}.match-group .match-list{margin-top:8px}
+@media(max-width:600px){.matches-hero{align-items:flex-start;flex-direction:column;padding:17px}.matches-hero h2{font-size:20px}.matches-counts{gap:7px}.match-count{padding:11px}.match-count strong{font-size:20px}.matches-filter-panel .filters input,.matches-filter-panel .filters select{width:100%;min-width:0}.matches-stat-filters{gap:6px}}
+
 </style>
 </head>
 <body>
@@ -1147,19 +1160,49 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 </section>
 
   <section id="page-matches" class="page hidden">
-   <div class="sport-switch"><button class="sport-choice active" type="button">⚽ Football</button><button class="sport-choice" type="button" disabled>🏀 Basketball · en préparation</button></div>
-   <div class="filters">
-    <input id="matchSearch" placeholder="Rechercher une équipe…">
-    <input type="date" id="dateFrom" aria-label="Date de début">
-    <input type="date" id="dateTo" aria-label="Date de fin">
-    <select id="statusFilter">
-     <option value="upcoming">À venir</option><option value="live">En direct</option>
-     <option value="finished">Terminés</option><option value="postponed">Reportés</option>
-     <option value="cancelled">Annulés</option><option value="all">Tous les statuts</option>
-    </select>
-    <select id="competitionFilter"><option value="">Toutes les compétitions</option></select>
+   <div class="matches-hero">
+    <div><span class="matches-kicker">CENTRE DES RENCONTRES</span><h2>Calendrier & résultats</h2><p>Les rencontres réellement disponibles dans la base de données.</p></div>
+    <div class="matches-refresh"><span class="matches-live-dot"></span> Actualisation des scores : 60 s</div>
    </div>
-   <div id="matchList" class="match-list"><div class="empty">Chargement…</div></div>
+   <div class="matches-sports">
+    <span class="sport-choice active">⚽ Football · actif</span>
+    <span class="sport-choice disabled" aria-disabled="true">🏀 Basketball · données non connectées</span>
+   </div>
+   <div class="matches-counts" id="matchCounts">
+    <div class="match-count"><small>À VENIR</small><strong id="countUpcoming">—</strong></div>
+    <div class="match-count"><small>EN DIRECT</small><strong id="countLive">—</strong></div>
+    <div class="match-count"><small>TERMINÉS</small><strong id="countFinished">—</strong></div>
+   </div>
+   <div class="match-tabs" role="group" aria-label="Catégories de matchs">
+    <button type="button" class="active" data-match-status="upcoming">À venir</button>
+    <button type="button" data-match-status="live">En direct</button>
+    <button type="button" data-match-status="finished">Terminés</button>
+    <button type="button" data-match-status="all">Tous</button>
+   </div>
+   <div class="matches-filter-panel">
+    <div class="matches-filter-title">Affiner les rencontres</div>
+    <div class="filters">
+     <input id="matchSearch" placeholder="Rechercher une équipe…" aria-label="Rechercher une équipe">
+     <input type="date" id="dateFrom" aria-label="Date de début">
+     <input type="date" id="dateTo" aria-label="Date de fin">
+     <select id="statusFilter" aria-label="Statut du match">
+      <option value="upcoming">À venir</option><option value="live">En direct</option>
+      <option value="finished">Terminés</option><option value="postponed">Reportés</option>
+      <option value="cancelled">Annulés</option><option value="all">Tous les statuts</option>
+     </select>
+     <select id="competitionFilter" aria-label="Championnat"><option value="">Toutes les compétitions</option></select>
+    </div>
+    <div class="matches-stat-filters">
+     <span>Filtres statistiques</span>
+     <label><input type="checkbox" disabled> Corners</label>
+     <label><input type="checkbox" disabled> Cartons</label>
+     <label><input type="checkbox" disabled> Tirs</label>
+     <label><input type="checkbox" disabled> Tirs cadrés</label>
+     <label><input type="checkbox" disabled> Fautes</label>
+     <small>Indisponibles : ces statistiques ne sont pas encore fournies par les données de match de l’ancien projet.</small>
+    </div>
+   </div>
+   <div id="matchList" class="match-list"><div class="empty">Chargement des rencontres…</div></div>
    <button id="loadMore" class="btn secondary hidden" style="width:100%;margin-top:12px">Charger plus</button>
   </section>
 
@@ -1663,18 +1706,32 @@ function renderHome(){
 }
 
 function renderMatchList(){
- const search=($('matchSearch').value||'').toLowerCase();
+ const search=($('matchSearch').value||'').toLowerCase().trim();
  const status=$('statusFilter').value,comp=$('competitionFilter').value;
- let arr=matches.filter(m=>{
- const st=matchStatus(m);
- const statusMatch=status==='all'||st===status||(status==='finished'&&st==='past_pending');
- return statusMatch&&(!comp||String(m.competition_id)===comp);
-});
- if(search)arr=arr.filter(m=>(teamName(m.home_team_id)+' '+teamName(m.away_team_id)+' '+compName(m.competition_id)).toLowerCase().includes(search));
- arr.sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
- const slice=arr.slice(0,(matchPage+1)*pageSize);
- $('matchList').innerHTML=slice.length?slice.map(matchCard).join(''):'<div class="empty">Aucun match correspondant à ces filtres.</div>';
- $('loadMore').classList.toggle('hidden',slice.length>=arr.length);
+ const all=matches.filter(m=>{
+  const st=matchStatus(m);
+  const statusMatch=status==='all'||st===status||(status==='finished'&&st==='past_pending');
+  const text=(teamName(m.home_team_id)+' '+teamName(m.away_team_id)+' '+compName(m.competition_id)).toLowerCase();
+  return statusMatch&&(!comp||String(m.competition_id)===comp)&&(!search||text.includes(search));
+ });
+ const counts={upcoming:0,live:0,finished:0};
+ matches.forEach(m=>{const st=matchStatus(m);if(st==='upcoming')counts.upcoming++;if(st==='live')counts.live++;if(st==='finished'||st==='past_pending')counts.finished++;});
+ $('countUpcoming').textContent=counts.upcoming;
+ $('countLive').textContent=counts.live;
+ $('countFinished').textContent=counts.finished;
+ document.querySelectorAll('[data-match-status]').forEach(b=>b.classList.toggle('active',b.dataset.matchStatus===status));
+ const ordered=status==='all'?['live','upcoming','finished','postponed','cancelled']:[status];
+ let remaining=(matchPage+1)*pageSize,html='';
+ ordered.forEach(st=>{
+  let rows=all.filter(m=>{const actual=matchStatus(m);return st==='finished'?(actual==='finished'||actual==='past_pending'):actual===st;});
+  rows.sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
+  if(!rows.length)return;
+  const shown=rows.slice(0,remaining);remaining-=shown.length;
+  const title={live:'🔴 En direct',upcoming:'📅 Prochains matchs',finished:'🏁 Derniers résultats',postponed:'Matchs reportés',cancelled:'Matchs annulés'}[st]||st;
+  html+=`<section class="match-group"><div class="match-group-head"><h3>${title}</h3><span>${rows.length} rencontre(s)</span></div><div class="match-list">${shown.map(matchCard).join('')}</div></section>`;
+ });
+ $('matchList').innerHTML=html||'<div class="empty">Aucun match correspondant à ces filtres.</div>';
+ $('loadMore').classList.toggle('hidden',all.length<=((matchPage+1)*pageSize));
 }
 let analysisTab='all';
 function isExperimentalAnalysis(row){
@@ -1891,6 +1948,7 @@ $('logout').addEventListener('click',async()=>{
 $('refreshBtn').addEventListener('click',loadData);
 $('matchSearch').addEventListener('input',()=>{matchPage=0;renderMatchList();});
 $('statusFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
+document.querySelectorAll('[data-match-status]').forEach(button=>button.addEventListener('click',()=>{$('statusFilter').value=button.dataset.matchStatus;matchPage=0;renderMatchList();}));
 $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
 $('analysisSearch').addEventListener('input',renderAnalysis);
 $('marketFilter').addEventListener('change',renderAnalysis);
