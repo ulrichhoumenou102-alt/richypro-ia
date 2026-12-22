@@ -128,6 +128,7 @@ th{color:var(--muted);font-weight:600}
 .standing-refresh:active{transform:translateY(1px)}
 .standing-empty{margin-top:12px}
 .standings-page .table-wrap{margin-top:12px}
+.standing-team-cell{display:flex;align-items:center;gap:9px;min-width:145px}.standing-team-logo{width:27px;height:27px;flex:0 0 27px;object-fit:contain;display:block}
 @media(max-width:650px){.standings-filters{grid-template-columns:1fr;gap:11px}.standings-heading{margin-bottom:18px}}
 
 /* ANALYSES */
@@ -2200,7 +2201,7 @@ async function loadStandings(){
   rows.forEach(m=>{const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}});
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
-  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+esc(teamName(r.id))+'</strong></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
+  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(team(r.id)?.logo_url,teamName(r.id),'standing-team-logo')+'<strong>'+esc(teamName(r.id))+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
   target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+(seasonLabel||'disponible')+' pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
