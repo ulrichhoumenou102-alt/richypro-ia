@@ -1165,9 +1165,9 @@ tr:last-child td{
  </div>
 
  <div class="analysis-tabs">
- <button class="btn" data-analysis-tab="all">Toutes les analyses</button>
- <button class="btn secondary" data-analysis-tab="opportunities">Opportunités retenues</button>
- <button class="btn secondary" data-analysis-tab="experimental">Statistiques expérimentales</button>
+ <button class="btn" data-analysis-tab="all">Analyses classiques</button>
+ <button class="btn secondary" data-analysis-tab="opportunities">Opportunités classiques retenues</button>
+ <button class="btn secondary" data-analysis-tab="experimental">Marchés statistiques</button>
 </div>
 
  <div class="filters">
@@ -1404,10 +1404,10 @@ async function loadAllMatches(fromDate,toDate){
 }
 
 async function loadSelectedPicks(){
- const runs=await safeQuery('Historique des sélections',
+ const runs=await safeQuery('Exécutions du moteur v1.4',
   db.from('selection_runs')
    .select('id,match_id,engine_version,mode,created_at')
-   .eq('engine_version','richypro-selector-v1.3')
+   .eq('engine_version','richypro-selector-v1.4')
    .eq('mode','shadow')
    .order('created_at',{ascending:false})
    .limit(1000));
@@ -1416,10 +1416,13 @@ async function loadSelectedPicks(){
  const rows=[];
  for(let i=0;i<runIds.length;i+=100){
   const batch=runIds.slice(i,i+100);
-  const part=await safeQuery('Sélections',
-   db.from('selection_picks')
-    .select('id,run_id,match_id,rank,market_snapshot,selection_snapshot,probability_snapshot,quality_score,reason,result_status,evaluated_at,created_at')
-    .in('run_id',batch).order('rank',{ascending:true}));
+  const part=await safeQuery('Opportunités classiques retenues',
+   db.from('selection_picks_v14')
+    .select('id,run_id,prediction_id,experiment_prediction_id,match_id,rank,market_snapshot,selection_snapshot,probability_snapshot,quality_score,reason,result_status,evaluated_at,created_at')
+    .in('run_id',batch)
+    .not('prediction_id','is',null)
+    .is('experiment_prediction_id',null)
+    .order('rank',{ascending:true}));
   rows.push(...part);
  }
  selectedPicks=rows.map(p=>({...p,engine_version:runMap.get(String(p.run_id))?.engine_version||''}));
@@ -1559,14 +1562,14 @@ function matchCard(m){
    <strong class="score">${showScore?`${m.home_score} - ${m.away_score}`:'VS'}</strong>
    <div class="team away"><span class="team-name">${esc(teamName(m.away_team_id))}</span>${logo(team(m.away_team_id)?.logo_url,teamName(m.away_team_id),'team-logo')}</div>
   </div>
-  ${picks.length?`<div class="preds">${picks.slice(0,4).map(pickLine).join('')}</div>`:'<div class="muted small">Aucune opportunité retenue pour ce match.</div>'}
+  ${picks.length?`<div class="preds">${picks.slice(0,3).map(pickLine).join('')}</div>`:'<div class="muted small">Aucune opportunité classique retenue pour ce match.</div>'}
   <div style="text-align:right;margin-top:12px"><button class="btn secondary" data-detail="${esc(m.id)}">Voir le match</button></div>
  </article>`;
 }
 
 function pickMatchCard(id){
  const m=matches.find(x=>String(x.id)===String(id));
- const picks=pickFor(id).slice().sort((a,b)=>a.rank-b.rank);
+ const picks=pickFor(id).slice().sort((a,b)=>a.rank-b.rank).slice(0,3);
  if(!m)return '';
  const comp=competition(m.competition_id);
  return `<article class="match">
@@ -1610,137 +1613,68 @@ function renderMatchList(){
  $('loadMore').classList.toggle('hidden',slice.length>=arr.length);
 }
 let analysisTab='all';
-
-
+function isExperimentalAnalysis(row){
+ const source=String(row?.source_type||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+ return source.includes('EXPERIMENT');
+}
+function refreshAnalysisMarketOptions(){
+ const select=$('marketFilter');if(!select)return;
+ const source=analysisTab==='experimental'?analysisRows.filter(isExperimentalAnalysis):
+  analysisTab==='opportunities'?selectedPicks.map(p=>({market:p.market_snapshot})):
+  analysisRows.filter(r=>!isExperimentalAnalysis(r));
+ const markets=[...new Set(source.map(r=>r.market).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
+ const previous=select.value;
+ select.innerHTML='<option value="">Tous les marchés</option>'+markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+ if(markets.includes(previous))select.value=previous;
+}
 function renderAnalysis(){
- const dateFrom=$('analysisDateFrom');
- const dateTo=$('analysisDateTo');
- const now=new Date();
-
- const localDate=d=>{
-  const y=d.getFullYear();
-  const m=String(d.getMonth()+1).padStart(2,'0');
-  const day=String(d.getDate()).padStart(2,'0');
-  return `${y}-${m}-${day}`;
- };
-
- if(!dateFrom.value) dateFrom.value=localDate(now);
-
- if(!dateTo.value){
-  const end=new Date(now);
-  end.setDate(end.getDate()+7);
-  dateTo.value=localDate(end);
- }
-
- const from=dateFrom.value;
- const to=dateTo.value;
- const competition=$('analysisCompetition').value;
- const q=($('analysisSearch').value||'').toLowerCase().trim();
- const market=$('marketFilter').value;
-
- const normalize=s=>(s||'')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g,'')
-  .toUpperCase();
-
- const groups={};
-
- analysisRows.forEach(r=>{
-  if(!r.kickoff_at) return;
-
-  const kickoff=new Date(r.kickoff_at);
-  if(isNaN(kickoff.getTime())) return;
-
-  const matchDate=localDate(kickoff);
-
-  if(from && matchDate<from) return;
-  if(to && matchDate>to) return;
-  if(competition && r.competition!==competition) return;
-  if(market && r.market!==market) return;
-
-  const experimental=normalize(r.source_type).includes('EXPERIMENT');
-
-  if(analysisTab==='experimental' && !experimental) return;
-
-  const probability=Number(r.probability);
-  if(!Number.isFinite(probability)) return;
-
-  const isOpportunity=kickoff>now &&
-   probability>=70 && probability<=100;
-
-  if(analysisTab==='opportunities' && !isOpportunity) return;
-
-  const home=r.equipe_domicile||'Équipe domicile';
-  const away=r.equipe_exterieure||'Équipe extérieure';
-
-  const hay=(home+' '+away+' '+r.market+' '+r.selection+' '+r.competition).toLowerCase();
-  if(q && !hay.includes(q)) return;
-
-  const id=String(r.match_id);
-
-  if(!groups[id]){
-   groups[id]={
-    home,away,
-    competition:r.competition||'Compétition',
-    kickoff,
-    picks:[]
-   };
-  }
-
-  groups[id].picks.push({
-   market:r.market,
-   selection:r.selection,
-   probability,
-   source:r.source_type,
-   quality:r.data_quality,
-   isOpportunity
+ refreshAnalysisMarketOptions();
+ const dateFrom=$('analysisDateFrom'),dateTo=$('analysisDateTo'),now=new Date();
+ const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ if(!dateFrom.value)dateFrom.value=localDate(now);
+ if(!dateTo.value){const end=new Date(now);end.setDate(end.getDate()+7);dateTo.value=localDate(end);}
+ const from=dateFrom.value,to=dateTo.value,competitionFilter=$('analysisCompetition').value;
+ const q=($('analysisSearch').value||'').toLowerCase().trim(),market=$('marketFilter').value,groups={};
+ const add=(id,home,away,comp,kickoff,pick)=>{if(!groups[id])groups[id]={home,away,competition:comp,kickoff,picks:[]};groups[id].picks.push(pick);};
+ if(analysisTab==='opportunities'){
+  selectedPicks.forEach(p=>{
+   const m=matches.find(x=>String(x.id)===String(p.match_id));if(!m)return;
+   const kickoff=new Date(m.kickoff_at);if(isNaN(kickoff.getTime())||kickoff<=now)return;
+   const matchDate=localDate(kickoff),comp=competition(m.competition_id),compLabel=comp?.name||'Compétition';
+   if((from&&matchDate<from)||(to&&matchDate>to)||(competitionFilter&&compLabel!==competitionFilter)||(market&&p.market_snapshot!==market))return;
+   const home=teamName(m.home_team_id),away=teamName(m.away_team_id);
+   if(q&&!(home+' '+away+' '+compLabel+' '+p.market_snapshot+' '+p.selection_snapshot).toLowerCase().includes(q))return;
+   add(String(m.id),home,away,compLabel,kickoff,{market:p.market_snapshot,selection:p.selection_snapshot,
+    probability:pctValue(p.probability_snapshot),source:'Moteur v1.4 · sélection classique',
+    quality:p.reason||'Sélection retenue par le moteur',isOpportunity:true});
   });
- });
-
- const ids=Object.keys(groups);
+ }else{
+  analysisRows.forEach(r=>{
+   if(!r.kickoff_at)return;const kickoff=new Date(r.kickoff_at);if(isNaN(kickoff.getTime()))return;
+   const experimental=isExperimentalAnalysis(r);
+   if((analysisTab==='experimental'&&!experimental)||(analysisTab==='all'&&experimental))return;
+   const matchDate=localDate(kickoff);
+   if((from&&matchDate<from)||(to&&matchDate>to)||(competitionFilter&&r.competition!==competitionFilter)||(market&&r.market!==market))return;
+   const probability=Number(r.probability);if(!Number.isFinite(probability))return;
+   const home=r.equipe_domicile||'Équipe domicile',away=r.equipe_exterieure||'Équipe extérieure';
+   if(q&&!(home+' '+away+' '+r.market+' '+r.selection+' '+r.competition).toLowerCase().includes(q))return;
+   add(String(r.match_id),home,away,r.competition||'Compétition',kickoff,{market:r.market,selection:r.selection,
+    probability:pctValue(probability),source:experimental?'Marché statistique expérimental':'Analyse classique',
+    quality:r.data_quality,isOpportunity:false});
+  });
+ }
+ Object.values(groups).forEach(g=>{g.picks.sort((x,y)=>(y.probability||0)-(x.probability||0));if(analysisTab==='opportunities')g.picks=g.picks.slice(0,3);});
+ const ids=Object.keys(groups).sort((x,y)=>groups[x].kickoff-groups[y].kickoff);
  const total=ids.reduce((n,id)=>n+groups[id].picks.length,0);
- const opportunities=ids.reduce((n,id)=>
-  n+groups[id].picks.filter(x=>x.isOpportunity).length,0
- );
-
- $('analysisTotal').textContent=total;
- $('analysisOpportunities').textContent=opportunities;
- $('analysisMatches').textContent=ids.length;
-
- $('analysisList').innerHTML=ids.length
-  ? ids.map(id=>{
-   const group=groups[id];
-   const dateLabel=group.kickoff.toLocaleString('fr-FR',{
-    day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'
-   });
-
-   return `
-    <div class="analysis-card">
-     <div class="section-head">
-      <strong>${esc(group.home)} - ${esc(group.away)}</strong>
-      <span class="tag">${esc(group.competition)}</span>
-     </div>
-
-     <div class="muted small">${esc(dateLabel)}</div>
-
-     ${group.picks.map(item=>`
-      <div class="analysis-pick">
-       <div class="analysis-pick-top">
-        <strong>${esc(item.market||'Marché')}</strong>
-        <span class="analysis-probability">${item.probability.toFixed(1)} %</span>
-       </div>
-       <div>${esc(item.selection||'Sélection non précisée')}</div>
-       <div class="muted small">
-        ${esc(item.source||'')}
-        ${item.quality?' · '+esc(item.quality):''}
-       </div>
-       ${item.isOpportunity?'<span class="tag good">Opportunité retenue</span>':''}
-      </div>
-     `).join('')}
-    </div>
-   `;
-  }).join('')
-  :'<div class="empty">Aucune analyse ne correspond à ces filtres.</div>';
+ $('analysisTotal').textContent=total;$('analysisOpportunities').textContent=analysisTab==='opportunities'?total:0;$('analysisMatches').textContent=ids.length;
+ $('analysisList').innerHTML=ids.length?ids.map(id=>{
+  const g=groups[id],dateLabel=g.kickoff.toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  return `<div class="analysis-card"><div class="section-head"><strong>${esc(g.home)} - ${esc(g.away)}</strong><span class="tag">${esc(g.competition)}</span></div>
+   <div class="muted small">${esc(dateLabel)}</div>
+   ${g.picks.map(p=>`<div class="analysis-pick"><div class="analysis-pick-top"><strong>${esc(p.market||'Marché')}</strong><span class="analysis-probability">${p.probability===null?'—':p.probability.toFixed(1)+' %'}</span></div>
+    <div>${esc(p.selection||'Sélection non précisée')}</div><div class="muted small">${esc(p.source||'')}${p.quality?' · '+esc(p.quality):''}</div>
+    ${p.isOpportunity?'<span class="tag good">Opportunité classique retenue</span>':''}</div>`).join('')}</div>`;
+ }).join(''):'<div class="empty">'+(analysisTab==='opportunities'?'Aucune opportunité classique retenue par le moteur v1.4 ne correspond à ces filtres.':analysisTab==='experimental'?'Aucun marché statistique expérimental ne correspond à ces filtres.':'Aucune analyse classique ne correspond à ces filtres.')+'</div>';
 }
 
 function couponCard(c){
