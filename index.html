@@ -1840,8 +1840,6 @@ function homeCouponCard(c,index){
 function renderHome(){
  const live=matches.filter(m=>matchStatus(m)==='live');
  const upcoming=matches.filter(m=>matchStatus(m)==='upcoming').sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
- $('homeUpcomingCount').textContent=upcoming.length;
- $('homeLiveCount').textContent=live.length;
  const today=todayLocal();
  const todays=coupons.filter(c=>String(c.coupon_date).slice(0,10)===today)
   .sort((a,b)=>(Number(a.coupon_number)||999)-(Number(b.coupon_number)||999)).slice(0,3);
