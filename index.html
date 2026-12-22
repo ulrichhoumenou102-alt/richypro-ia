@@ -1618,9 +1618,10 @@ async function loadMissingMatches(){
 function setDefaultDates(){
  const today=todayLocal();
 
- // Charger tout l'historique disponible et les calendriers futurs déjà enregistrés.
- $('dateFrom').value='2000-01-01';
- $('dateTo').value='2035-12-31';
+ // Deux saisons par compétition : saison précédente + saison en cours.
+ // La plage globale couvre les calendriers européens et les saisons sur année civile.
+ $('dateFrom').value='2025-01-01';
+ $('dateTo').value='2027-06-30';
 
  $('analysisDateFrom').value=today;
  $('analysisDateTo').value=addDays(today,7);
@@ -1705,7 +1706,7 @@ if(!$('dateTo').value) $('dateTo').value=addDays($('dateFrom').value,7);
 if(!$('analysisDateFrom').value) $('analysisDateFrom').value=today;
 if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDateFrom').value,7);
   const [c,t,m]=await Promise.all([
-   safeQuery('Compétitions',db.from('competitions').select('id,name,country,logo_url,is_active').order('name').limit(1000)),
+   safeQuery('Compétitions',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').order('name').limit(1000)),
    safeQuery('Équipes',db.from('teams').select('id,name,short_name,logo_url').limit(2000)),
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
@@ -1837,6 +1838,14 @@ function normalizeMatchName(value){
   });
   return result;
  }
+ function competitionSeasonRange(competitionId){
+  const season=String(competition(competitionId)?.pitchapi_season||'').trim();
+  let parts=season.match(/^(\\d{4})\\/(\\d{4})$/);
+  if(parts){return {from:(Number(parts[1])-1)+'-07-01',to:Number(parts[2])+'-06-30'};}
+  parts=season.match(/^(\\d{4})$/);
+  if(parts){return {from:(Number(parts[1])-1)+'-01-01',to:Number(parts[1])+'-12-31'};}
+  return null;
+ }
  function renderMatchList(){
   if(activeMatchSport==='basketball'){renderBasketballMatchList();return;}
   const search=($('matchSearch').value||'').toLowerCase().trim();
@@ -1846,7 +1855,9 @@ function normalizeMatchName(value){
    if(!m.kickoff_at)return false;
    const d=new Date(m.kickoff_at);if(isNaN(d.getTime()))return false;
    const matchDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Porto-Novo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-   return (!dateFrom||matchDate>=dateFrom)&&(!dateTo||matchDate<=dateTo);
+   const seasonRange=competitionSeasonRange(m.competition_id);
+   return (!dateFrom||matchDate>=dateFrom)&&(!dateTo||matchDate<=dateTo)&&
+    (!seasonRange||(matchDate>=seasonRange.from&&matchDate<=seasonRange.to));
   };
   const dateMatches=uniqueMatches(matches.filter(inDateRange));
   const counts={upcoming:0,live:0,finished:0,postponed:0,cancelled:0};
