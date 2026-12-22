@@ -1208,8 +1208,8 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
     <div class="matches-refresh"><span class="matches-live-dot"></span> Actualisation des scores : 60 s</div>
    </div>
    <div class="matches-sports">
-    <span class="sport-choice active">⚽ Football · actif</span>
-    <span class="sport-choice disabled" aria-disabled="true">🏀 Basketball · données non connectées</span>
+    <button type="button" class="sport-choice active" data-match-sport="football">⚽ Football · actif</button>
+    <button type="button" class="sport-choice" data-match-sport="basketball">🏀 Basketball · actif</button>
    </div>
    <div class="matches-counts" id="matchCounts">
     <div class="match-count"><small>À VENIR</small><strong id="countUpcoming">—</strong></div>
@@ -1357,6 +1357,7 @@ const $=id=>document.getElementById(id);
 
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
+let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='';
  let analysisRows=[];
 let analysisLoaded=false,analysisLoading=false,analysisLoadError='';
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
@@ -1633,6 +1634,53 @@ function setDefaultDates(){
  $('analysisDateTo').value=addDays(today,7);
 }
 
+async function loadBasketballData(){
+ const fromDate=$('dateFrom').value||todayLocal(),toDate=$('dateTo').value||addDays(fromDate,7);
+ const start=new Date(fromDate+'T00:00:00+01:00').toISOString(),end=new Date(toDate+'T23:59:59.999+01:00').toISOString();
+ const [comps,clubs]=await Promise.all([
+  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,competition_type,logo_url,season').order('name').limit(1000)),
+  safeQuery('Équipes Basketball',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').order('name').limit(2000))
+ ]);
+ const games=[];let offset=0;const size=1000;
+ while(true){
+  const part=await safeQuery('Matchs Basketball',db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,provider_status,home_team_id,away_team_id,home_score,away_score,venue,periods').gte('kickoff_at',start).lte('kickoff_at',end).order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+  games.push(...part);if(part.length<size)break;offset+=size;
+ }
+ basketballCompetitions=comps;basketballTeams=clubs;basketballMatches=games;basketballLoadError='';
+}
+function basketballCompetition(id){return basketballCompetitions.find(c=>String(c.provider_league_id)===String(id));}
+function basketballTeam(id){return basketballTeams.find(t=>String(t.provider_team_id)===String(id));}
+function basketballTeamName(id){return basketballTeam(id)?.name||'Équipe';}
+function renderBasketballMatchCard(m){
+ const st=matchStatus(m),comp=basketballCompetition(m.provider_league_id),home=basketballTeam(m.home_team_id),away=basketballTeam(m.away_team_id);
+ const hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
+ const score=(st==='live'||st==='finished')&&hasScore?m.home_score+' - '+m.away_score:(st==='live'||st==='finished'?'—':'VS');
+ const period=st==='live'&&m.provider_status?' · '+esc(m.provider_status):'';
+ return '<article class="match"><div class="match-top"><span class="comp-info">'+logo(comp?.logo_url,comp?.name,'comp-logo')+'<span>'+esc(comp?.name||'Compétition')+'</span></span><span>'+dateFmt(m.kickoff_at)+'</span><span class="tag '+statusClass(st)+'">'+statusLabel(st)+period+'</span></div><div class="teams"><div class="team">'+logo(home?.logo_url,home?.name,'team-logo')+'<span class="team-name">'+esc(home?.name||'Équipe')+'</span></div><strong class="score">'+score+'</strong><div class="team away"><span class="team-name">'+esc(away?.name||'Équipe')+'</span>'+logo(away?.logo_url,away?.name,'team-logo')+'</div></div>'+(m.venue?'<div class="muted small" style="margin-top:10px">📍 '+esc(m.venue)+'</div>':'')+'</article>';
+}
+function renderBasketballMatchList(){
+ const search=($('matchSearch').value||'').toLowerCase().trim(),status=$('statusFilter').value,comp=$('competitionFilter').value;
+ const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
+ const inRange=m=>{if(!m.kickoff_at)return false;const d=new Date(m.kickoff_at);if(isNaN(d.getTime()))return false;const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Porto-Novo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return (!dateFrom||day>=dateFrom)&&(!dateTo||day<=dateTo);};
+ const within=basketballMatches.filter(inRange);
+ const rows=within.filter(m=>{const st=matchStatus(m),names=(basketballTeamName(m.home_team_id)+' '+basketballTeamName(m.away_team_id)+' '+(basketballCompetition(m.provider_league_id)?.name||'')).toLowerCase();return (status==='all'||st===status)&&(!comp||String(m.provider_league_id)===comp)&&(!search||names.includes(search));});
+ const counts={upcoming:0,live:0,finished:0,postponed:0,cancelled:0};within.forEach(m=>{const st=matchStatus(m);if(Object.prototype.hasOwnProperty.call(counts,st))counts[st]++;});
+ $('countUpcoming').textContent=counts.upcoming;$('countLive').textContent=counts.live;$('countFinished').textContent=counts.finished;
+ document.querySelectorAll('[data-match-status]').forEach(b=>b.classList.toggle('active',b.dataset.matchStatus===status));
+ const ordered=status==='all'?['live','upcoming','finished','postponed','cancelled','unconfirmed']:[status],limit=(matchPage+1)*pageSize;let html='';
+ ordered.forEach(st=>{const group=rows.filter(m=>matchStatus(m)===st).sort((a,b)=>{const d=new Date(a.kickoff_at)-new Date(b.kickoff_at);return ['finished','unconfirmed','postponed','cancelled'].includes(st)?-d:d;});if(!group.length)return;const title={live:'🔴 Rencontres en cours',upcoming:'📅 Prochaines rencontres',finished:'🏁 Résultats terminés',postponed:'⏸ Rencontres reportées',cancelled:'⊘ Rencontres annulées',unconfirmed:'❔ Résultats à confirmer'}[st]||'Rencontres';html+='<section class="match-group"><div class="match-group-head"><h3>'+title+'</h3><span>'+group.length+' rencontre(s)</span></div><div class="match-list">'+group.slice(0,limit).map(renderBasketballMatchCard).join('')+'</div></section>';});
+ $('matchList').innerHTML=html||(basketballLoadError?'<div class="empty">Basketball indisponible : '+esc(basketballLoadError)+'</div>':'<div class="empty">Aucune rencontre Basketball dans cette période avec les filtres sélectionnés.</div>');
+ $('loadMore').classList.toggle('hidden',!ordered.some(st=>rows.filter(m=>matchStatus(m)===st).length>limit));
+}
+function switchMatchSport(sport){
+ activeMatchSport=sport==='basketball'?'basketball':'football';
+ document.querySelectorAll('[data-match-sport]').forEach(b=>b.classList.toggle('active',b.dataset.matchSport===activeMatchSport));
+ const options=activeMatchSport==='basketball'?basketballCompetitions:competitions,selected=$('competitionFilter').value;
+ $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+options.map(c=>activeMatchSport==='basketball'?'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>':'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+ if(options.some(c=>String(activeMatchSport==='basketball'?c.provider_league_id:c.id)===selected))$('competitionFilter').value=selected;
+ matchPage=0;renderMatchList();
+}
+
 async function loadData(){
  if(!db||!user)return;
  const plusUser=$('plusUser');if(plusUser)plusUser.textContent=user.email||'Compte connecté';
@@ -1655,13 +1703,13 @@ if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDate
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
+  try{await loadBasketballData();}catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';basketballCompetitions=[];basketballTeams=[];basketballMatches=[];}
   fillStandingFilters();
   await Promise.all([loadSelectedPicks(),loadCoupons()]);
   analysisRows=[];analysisLoaded=false;analysisLoadError='';
   await loadMissingMatches();
 
-  $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
-   competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  switchMatchSport(activeMatchSport);
 
   matchPage=0;
   renderAll();
@@ -1780,6 +1828,7 @@ function normalizeMatchName(value){
   return result;
  }
  function renderMatchList(){
+  if(activeMatchSport==='basketball'){renderBasketballMatchList();return;}
   const search=($('matchSearch').value||'').toLowerCase().trim();
   const status=$('statusFilter').value,comp=$('competitionFilter').value;
   const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
@@ -2069,7 +2118,12 @@ function showDetail(id){
 }
 
 async function refreshMatchScores(){
- if(!db||!user||!matches.length)return;
+ if(!db||!user)return;
+ if(activeMatchSport==='basketball'){
+  try{await loadBasketballData();renderMatchList();}catch(e){basketballLoadError=e?.message||'Erreur inconnue';renderBasketballMatchList();}
+  return;
+ }
+ if(!matches.length)return;
  const ids=matches.map(m=>m.id);
  if(!ids.length)return;
  let changed=false;
@@ -2094,6 +2148,7 @@ function startAutoRefresh(){
 }
 
 document.addEventListener('click',e=>{
+ const sport=e.target.closest('[data-match-sport]');if(sport){switchMatchSport(sport.dataset.matchSport);return;}
  const nav=e.target.closest('[data-page]');if(nav)showPage(nav.dataset.page);
  const go=e.target.closest('[data-goto]');if(go)showPage(go.dataset.goto);
  const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
