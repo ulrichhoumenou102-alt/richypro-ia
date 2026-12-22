@@ -1840,9 +1840,9 @@ function normalizeMatchName(value){
  }
  function competitionSeasonRange(competitionId){
   const season=String(competition(competitionId)?.pitchapi_season||'').trim();
-  let parts=season.match(/^(\\d{4})\\/(\\d{4})$/);
+  let parts=season.match(/^(\d{4})\/(\d{4})$/);
   if(parts){return {from:(Number(parts[1])-1)+'-07-01',to:Number(parts[2])+'-06-30'};}
-  parts=season.match(/^(\\d{4})$/);
+  parts=season.match(/^(\d{4})$/);
   if(parts){return {from:(Number(parts[1])-1)+'-01-01',to:Number(parts[1])+'-12-31'};}
   return null;
  }
