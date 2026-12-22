@@ -1367,7 +1367,7 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
    <div class="standings-heading">
     <div class="standings-kicker">PERFORMANCES FOOTBALL</div>
     <h2>Classements</h2>
-    <p>Tableaux officiels des compétitions disponibles</p>
+    <p>Classements calculés à partir des résultats confirmés de la saison en cours</p>
    </div>
    <div class="standings-filters">
     <div class="standing-select-wrap">
@@ -2178,13 +2178,21 @@ async function loadStandings(){
  const competitionId=$('standingCompetition').value;
  const notice=$('standingNotice'),target=$('standingTable');
  if(!competitionId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition pour afficher son classement.';return;}
- notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés et calcul du classement indicatif…';
+ const selectedCompetition=competitions.find(c=>String(c.id)===String(competitionId));
+ const season=String(selectedCompetition?.pitchapi_season||'').trim();
+ let seasonStart=null,seasonEnd=null,seasonLabel=season;
+ const split=season.match(/^(\\d{4})\\/(\\d{4})$/);
+ const annual=season.match(/^(\\d{4})$/);
+ if(split){seasonStart=split[1]+'-07-01';seasonEnd=split[2]+'-07-01';}
+ else if(annual){seasonStart=annual[1]+'-01-01';seasonEnd=(Number(annual[1])+1)+'-01-01';}
+ notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés de la saison '+(seasonLabel||'disponible')+'…';
  target.classList.add('hidden');
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   const part=await safeQuery('Résultats pour le classement',
-    db.from('matches_canonical_v1').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null).order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   let query=db.from('matches_canonical_v1').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
+   const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   const table=new Map();
@@ -2193,7 +2201,7 @@ async function loadStandings(){
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+esc(teamName(r.id))+'</strong></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
-  target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
+  target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+(seasonLabel||'disponible')+' pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 
