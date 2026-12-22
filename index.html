@@ -1697,10 +1697,22 @@ function renderHome(){
 function normalizeMatchName(value){
   let name=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
    .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-  // Variantes longues courantes des noms officiels vers leur nom usuel.
   name=name.replace(/^sport lisboa e /,'').replace(/ balompie$/,'').replace(/^athletic club /,'athletic ');
+  // Retire les préfixes institutionnels qui varient selon le fournisseur.
+  name=name.replace(/^(sporting clube de|clube de|grupo desportivo|grupo deportivo|gd|cd|cs|fc|afc|cf) /,'');
   const ignored=new Set(['fc','afc','cf','sc','sk','sv','fk','us','ac','as','pae','kv','calcio','club','football','1913','1965','65','de','the']);
-  return name.split(/\s+/).filter(word=>word&&!ignored.has(word)).join(' ');
+  name=name.split(/\s+/).filter(word=>word&&!ignored.has(word)).join(' ').trim();
+  // Alias connus de clubs : noms complets, noms courts et abréviations.
+  const aliases={
+   'braga':'braga','sporting braga':'braga',
+   'academico viseu':'academico viseu',
+   'estoril praia':'estoril','estoril':'estoril',
+   'sporting portugal':'sporting cp','sporting cp':'sporting cp',
+   'santa clara':'santa clara','estrela da amadora':'estrela amadora',
+   'maritimo':'maritimo','porto':'porto','nacional':'nacional',
+   'benfica':'benfica'
+  };
+  return aliases[name]||name;
  }
  function uniqueMatches(rows){
   const seen=new Set(),result=[];
