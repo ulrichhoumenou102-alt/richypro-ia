@@ -1342,19 +1342,20 @@ const pct=v=>{const n=pctValue(v);return n===null?'—':Math.max(0,Math.min(100,
 const isHigh=v=>{const n=pctValue(v);return n!==null&&n>=70;};
 
 function statusNorm(s){
- const x=String(s||'').toLowerCase().trim().replace(/[\s-]+/g,'_');
- if(['live','in_play','inplay','1h','2h','ht','live_in_progress','first_half','second_half','extra_time','penalties','paused','break_time'].includes(x)||x.includes('live')||x.includes('in_progress'))return 'live';
- if(['finished','ft','aet','pen','complete','completed','full_time','after_extra_time'].includes(x)||x.includes('finish'))return 'finished';
- if(x.includes('postpon'))return 'postponed';
- if(x.includes('cancel')||x==='canceled')return 'cancelled';
- return 'upcoming';
-}
+  const x=String(s||'').toLowerCase().trim().replace(/[\s-]+/g,'_');
+  if(['live','in_play','inplay','1h','2h','ht','live_in_progress','first_half','second_half','extra_time','penalties','paused','break_time'].includes(x)||x.includes('live')||x.includes('in_progress'))return 'live';
+  if(['finished','ft','aet','pen','complete','completed','full_time','after_extra_time'].includes(x)||x.includes('finish'))return 'finished';
+  if(x.includes('postpon'))return 'postponed';
+  if(x.includes('cancel')||x==='canceled')return 'cancelled';
+  if(['past_pending','pending_result','result_pending','unknown','tbd'].includes(x)||!x)return 'unconfirmed';
+  return 'upcoming';
+ }
  function matchStatus(m){
  // Le statut fourni en base fait foi ; l'heure prévue ne suffit pas à inventer un état.
  return statusNorm(m.status);
  }
-const statusLabel=s=>({live:'EN DIRECT',finished:'TERMINÉ',postponed:'REPORTÉ',cancelled:'ANNULÉ',upcoming:'À VENIR'}[s]||'À VENIR');
-const statusClass=s=>s==='live'?'good':s==='postponed'||s==='cancelled'?'bad':s==='finished'?'blue':'warn';
+const statusLabel=s=>({live:'EN COURS',finished:'TERMINÉ',postponed:'REPORTÉ',cancelled:'ANNULÉ',upcoming:'À VENIR',unconfirmed:'RÉSULTAT À CONFIRMER'}[s]||'STATUT INCONNU');
+ const statusClass=s=>s==='live'?'good':s==='postponed'||s==='cancelled'?'bad':s==='finished'?'blue':'warn';
 const pickStatusLabel=s=>s==='won'?'GAGNÉ':s==='lost'?'PERDU':'EN ATTENTE';
 const team=id=>teams.find(t=>String(t.id)===String(id));
 const competition=id=>competitions.find(c=>String(c.id)===String(id));
@@ -1364,9 +1365,9 @@ const pickFor=id=>selectedPicks.filter(p=>String(p.match_id)===String(id)).sort(
 const couponFor=id=>couponEvents.filter(e=>String(e.coupon_id)===String(id));
 
 function logo(url,alt,cls){
- if(!url)return '';
- return `<img class="${cls}" src="${esc(url)}" alt="${esc(alt||'')}" loading="lazy" onerror="this.style.display='none'">`;
-}
+  if(!url)return '';
+  return `<img class="${cls}" src="${esc(url)}" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">`;
+ }
 function setAuthMessage(msg,type='error'){
  const el=$('authMessage');el.className=type;el.textContent=msg;
 }
@@ -1702,42 +1703,58 @@ function renderHome(){
  $('homeCoupons').innerHTML=todays.length?todays.map((c,i)=>homeCouponCard(c,i)).join(''):'<div class="home-coupons-empty"><strong>Aucun coupon publié aujourd’hui</strong><span>Seuls les coupons réellement publiés et enregistrés apparaîtront ici.</span></div>';
 }
 
-function renderMatchList(){
+function normalizeMatchName(value){
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+   .replace(/[^a-z0-9 ]/g,' ').split(/\s+/)
+   .filter(word=>word&&!['fc','afc','cf','sc','sk','sv','fk','us','ac','as','pae','kv','calcio','club','football','1913','1965','65'].includes(word))
+   .join(' ');
+ }
+ function uniqueMatches(rows){
+  const seen=new Set(),result=[];
+  rows.forEach(m=>{
+   const time=new Date(m.kickoff_at);
+   if(isNaN(time.getTime())){result.push(m);return;}
+   const key=[m.competition_id,time.toISOString().slice(0,16),normalizeMatchName(teamName(m.home_team_id)),normalizeMatchName(teamName(m.away_team_id))].join('|');
+   if(seen.has(key))return;
+   seen.add(key);result.push(m);
+  });
+  return result;
+ }
+ function renderMatchList(){
   const search=($('matchSearch').value||'').toLowerCase().trim();
   const status=$('statusFilter').value,comp=$('competitionFilter').value;
   const dateFrom=$('dateFrom').value,dateTo=$('dateTo').value;
-  // Les matchs associés aux coupons restent chargés pour les autres sections,
-  // mais ne doivent pas contourner la période choisie dans le calendrier.
   const inDateRange=m=>{
    if(!m.kickoff_at)return false;
-   const d=new Date(m.kickoff_at);
-   if(isNaN(d.getTime()))return false;
-   const matchDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+   const d=new Date(m.kickoff_at);if(isNaN(d.getTime()))return false;
+   const matchDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Porto-Novo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
    return (!dateFrom||matchDate>=dateFrom)&&(!dateTo||matchDate<=dateTo);
   };
-  const dateMatches=matches.filter(inDateRange);
-  const all=dateMatches.filter(m=>{
-   const st=matchStatus(m);
-   const text=(teamName(m.home_team_id)+' '+teamName(m.away_team_id)+' '+compName(m.competition_id)).toLowerCase();
-   return (status==='all'||st===status)&&(!comp||String(m.competition_id)===comp)&&(!search||text.includes(search));
-  });
+  const dateMatches=uniqueMatches(matches.filter(inDateRange));
   const counts={upcoming:0,live:0,finished:0,postponed:0,cancelled:0};
   dateMatches.forEach(m=>{const st=matchStatus(m);if(Object.prototype.hasOwnProperty.call(counts,st))counts[st]++;});
   $('countUpcoming').textContent=counts.upcoming;
   $('countLive').textContent=counts.live;
   $('countFinished').textContent=counts.finished;
   document.querySelectorAll('[data-match-status]').forEach(b=>b.classList.toggle('active',b.dataset.matchStatus===status));
-  const ordered=status==='all'?['live','upcoming','finished','postponed','cancelled']:[status];
-  let remaining=(matchPage+1)*pageSize,html='';
+  const all=dateMatches.filter(m=>{
+   const st=matchStatus(m),text=(teamName(m.home_team_id)+' '+teamName(m.away_team_id)+' '+compName(m.competition_id)).toLowerCase();
+   return (status==='all'||st===status)&&(!comp||String(m.competition_id)===comp)&&(!search||text.includes(search));
+  });
+  const ordered=status==='all'?['live','upcoming','finished','postponed','cancelled','unconfirmed']:[status];
+  const limit=(matchPage+1)*pageSize;let html='';
   ordered.forEach(st=>{
-   const rows=all.filter(m=>matchStatus(m)===st).sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
+   const rows=all.filter(m=>matchStatus(m)===st).sort((a,b)=>{
+    const diff=new Date(a.kickoff_at)-new Date(b.kickoff_at);
+    return ['finished','unconfirmed','postponed','cancelled'].includes(st)?-diff:diff;
+   });
    if(!rows.length)return;
-   const shown=rows.slice(0,remaining);remaining-=shown.length;
-   const title={live:'🔴 Matchs en cours',upcoming:'📅 Matchs à venir',finished:'🏁 Matchs terminés — scores finaux',postponed:'⏸ Matchs reportés',cancelled:'⊘ Matchs annulés'}[st]||st;
+   const title={live:'🔴 Rencontres en cours',upcoming:'📅 Prochaines rencontres',finished:'🏁 Résultats terminés',postponed:'⏸ Rencontres reportées',cancelled:'⊘ Rencontres annulées',unconfirmed:'❔ Résultats à confirmer'}[st]||'Rencontres';
+   const shown=rows.slice(0,limit);
    html+='<section class="match-group"><div class="match-group-head"><h3>'+title+'</h3><span>'+rows.length+' rencontre(s)</span></div><div class="match-list">'+shown.map(matchCard).join('')+'</div></section>';
   });
-  $('matchList').innerHTML=html||'<div class="empty">Aucun match dans cette catégorie avec les filtres sélectionnés.</div>';
-  $('loadMore').classList.toggle('hidden',all.length<=((matchPage+1)*pageSize));
+  $('matchList').innerHTML=html||'<div class="empty">Aucune rencontre dans cette période avec les filtres sélectionnés.</div>';
+  $('loadMore').classList.toggle('hidden',!ordered.some(st=>all.filter(m=>matchStatus(m)===st).length>limit));
  }
 let analysisTab='all';
 function isExperimentalAnalysis(row){
