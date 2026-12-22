@@ -1329,6 +1329,7 @@ const $=id=>document.getElementById(id);
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
  let analysisRows=[];
+let analysisLoaded=false,analysisLoading=false,analysisLoadError='';
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
 let currentDetailId=null;
 
@@ -1432,7 +1433,8 @@ async function safeQuery(label,query){
   return data||[];
  }catch(e){
   console.error(label,e);
-  // Ne pas afficher sur l'accueil les erreurs de la table expérimentale.
+  // L'erreur des analyses est gérée dans leur propre section, sans bloquer les autres pages.
+  if(label==='Analyses des 12 marchés') throw e;
   if(label!=='Opportunités classiques retenues') showNotice(label+' : '+(e.message||'Erreur inconnue'));
   return [];
  }
@@ -1603,23 +1605,12 @@ if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDate
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
-  await Promise.all([loadSelectedPicks(),loadCoupons(),loadUnifiedAnalyses()]);
+  await Promise.all([loadSelectedPicks(),loadCoupons()]);
+  analysisRows=[];analysisLoaded=false;analysisLoadError='';
   await loadMissingMatches();
 
   $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+
    competitions.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-
-  const markets=[...new Set(analysisRows.map(p=>p.market).filter(Boolean))].sort();
-$('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
- markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
- 
-const analysisCompetitions=[...new Set(analysisRows.map(r=>r.competition).filter(Boolean))].sort();
-
-$('analysisCompetition').innerHTML=
- '<option value="">Toutes les compétitions</option>'+
- analysisCompetitions
-  .map(c=>`<option value="${esc(c)}">${esc(c)}</option>`)
-  .join('');
 
   matchPage=0;
   renderAll();
@@ -1776,6 +1767,15 @@ function refreshAnalysisMarketOptions(){
  if(markets.includes(previous))select.value=previous;
 }
 function renderAnalysis(){
+ const list=$('analysisList');
+ if(!analysisLoaded&&analysisTab!=='opportunities'){
+  list.innerHTML='<div class="empty">Les analyses seront chargées à l’ouverture de cette section.</div>';
+  return;
+ }
+ if(analysisLoadError&&analysisTab!=='opportunities'){
+  list.innerHTML='<div class="empty">Impossible de charger les analyses pour le moment.<br><span class="small">'+esc(analysisLoadError)+'</span><br><button class="btn secondary" type="button" onclick="window.reloadRichyAnalyses?.()">Réessayer</button></div>';
+  return;
+ }
  refreshAnalysisMarketOptions();
  const dateFrom=$('analysisDateFrom'),dateTo=$('analysisDateTo'),now=new Date();
  const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1895,6 +1895,7 @@ function showPage(page){
  };
  $('pageTitle').textContent=titles[page]?.[0]||'RICHYPRO IA';
  $('pageKicker').textContent=titles[page]?.[1]||'ANALYSE';
+ if(page==='analysis'&&!analysisLoaded&&!analysisLoading) reloadAnalyses();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -1981,22 +1982,31 @@ $('analysisSearch').addEventListener('input',renderAnalysis);
 $('marketFilter').addEventListener('change',renderAnalysis);
 
 async function reloadAnalyses(){
- await loadUnifiedAnalyses();
-
- const markets=[...new Set(analysisRows.map(r=>r.market).filter(Boolean))].sort();
- $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
-  markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
-
- const competitionsList=[...new Set(analysisRows.map(r=>r.competition).filter(Boolean))].sort();
- $('analysisCompetition').innerHTML=
-  '<option value="">Toutes les compétitions</option>'+
-  competitionsList.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
-
- renderAnalysis();
+ if(analysisLoading)return;
+ analysisLoading=true;analysisLoadError='';
+ $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement des analyses…</div>';
+ try{
+  await loadUnifiedAnalyses();
+  analysisLoaded=true;
+  const markets=[...new Set(analysisRows.map(r=>r.market).filter(Boolean))].sort();
+  $('marketFilter').innerHTML='<option value="">Tous les marchés</option>'+
+   markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  const competitionsList=[...new Set(analysisRows.map(r=>r.competition).filter(Boolean))].sort();
+  $('analysisCompetition').innerHTML='<option value="">Toutes les compétitions</option>'+
+   competitionsList.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+ }catch(e){
+  console.error('Chargement des analyses',e);
+  analysisRows=[];analysisLoaded=true;
+  analysisLoadError=e?.message||'Erreur inconnue';
+ }finally{
+  analysisLoading=false;
+  renderAnalysis();
+ }
 }
+window.reloadRichyAnalyses=reloadAnalyses;
 
-$('analysisDateFrom').addEventListener('change',reloadAnalyses);
-$('analysisDateTo').addEventListener('change',reloadAnalyses);
+$('analysisDateFrom').addEventListener('change',()=>{analysisLoaded=false;reloadAnalyses();});
+$('analysisDateTo').addEventListener('change',()=>{analysisLoaded=false;reloadAnalyses();});
 $('analysisCompetition').addEventListener('change',renderAnalysis);
 
 document.querySelectorAll('[data-analysis-tab]').forEach(button=>{
