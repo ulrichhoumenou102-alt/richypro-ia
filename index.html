@@ -1499,7 +1499,15 @@ async function loadUnifiedAnalyses(){
   offset+=batchSize;
  }
 
- analysisRows=rows;
+ const analysisIds=[...new Set(rows.map(r=>String(r.match_id)).filter(Boolean))];
+ const analysisMap=new Map();
+ for(let i=0;i<analysisIds.length;i+=100){
+  const batch=analysisIds.slice(i,i+100);
+  const mappings=await safeQuery('Correspondance des analyses',
+   db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch));
+  mappings.forEach(x=>analysisMap.set(String(x.source_match_id),String(x.canonical_match_id)));
+ }
+ analysisRows=rows.map(r=>({...r,match_id:analysisMap.get(String(r.match_id))||r.match_id}));
 }
 
 async function loadAllMatches(fromDate,toDate){
