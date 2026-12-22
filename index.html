@@ -1580,15 +1580,26 @@ async function loadCoupons(){
 
 
 async function loadMissingMatches(){
- const ids=new Set([
+ const sourceIds=[...new Set([
   ...selectedPicks.map(p=>String(p.match_id)),
   ...couponEvents.map(e=>String(e.match_id))
- ]);
- const missing=[...ids].filter(id=>!matches.some(m=>String(m.id)===id));
+ ])];
+ const idMap=new Map();
+ for(let i=0;i<sourceIds.length;i+=100){
+  const batch=sourceIds.slice(i,i+100);
+  const mappings=await safeQuery('Correspondance des identifiants de matchs',
+   db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch));
+  mappings.forEach(x=>idMap.set(String(x.source_match_id),String(x.canonical_match_id)));
+ }
+ const canonicalId=id=>idMap.get(String(id))||String(id);
+ selectedPicks=selectedPicks.map(p=>({...p,match_id:canonicalId(p.match_id)}));
+ couponEvents=couponEvents.map(e=>({...e,match_id:canonicalId(e.match_id)}));
+ analysisRows=analysisRows.map(r=>({...r,match_id:canonicalId(r.match_id)}));
+ const missing=[...new Set(sourceIds.map(canonicalId))].filter(id=>!matches.some(m=>String(m.id)===id));
  for(let i=0;i<missing.length;i+=100){
   const batch=missing.slice(i,i+100);
   const extra=await safeQuery('Matchs associés',
-   db.from('matches')
+   db.from('matches_canonical_v1')
     .select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status')
     .in('id',batch));
   for(const m of extra){
@@ -1822,7 +1833,7 @@ function renderAnalysis(){
  if(!dateTo.value){const end=new Date(now);end.setDate(end.getDate()+7);dateTo.value=localDate(end);}
  const from=dateFrom.value,to=dateTo.value,competitionFilter=$('analysisCompetition').value;
  const q=($('analysisSearch').value||'').toLowerCase().trim(),market=$('marketFilter').value,groups={};
- const add=(id,home,away,comp,kickoff,pick)=>{if(!groups[id])groups[id]={home,away,competition:comp,kickoff,picks:[]};groups[id].picks.push(pick);};
+ const add=(id,home,away,comp,kickoff,pick)=>{const identity=[String(comp||'').toLowerCase(),kickoff.toISOString().slice(0,16),normalizeMatchName(home),normalizeMatchName(away)].join('|');if(!groups[identity])groups[identity]={id,home,away,competition:comp,kickoff,picks:[]};groups[identity].picks.push(pick);};
  if(analysisTab==='opportunities'){
   selectedPicks.forEach(p=>{
    const m=matches.find(x=>String(x.id)===String(p.match_id));if(!m)return;
@@ -1978,7 +1989,7 @@ async function refreshMatchScores(){
  for(let i=0;i<ids.length;i+=100){
   const batch=ids.slice(i,i+100);
   const rows=await safeQuery('Actualisation des scores',
-   db.from('matches').select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status').in('id',batch));
+   db.from('matches_canonical_v1').select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status').in('id',batch));
   rows.forEach(row=>{
    const index=matches.findIndex(m=>String(m.id)===String(row.id));
    if(index>=0){matches[index]=row;changed=true;}
