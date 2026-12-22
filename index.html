@@ -19,7 +19,7 @@
  --amber:#f5c66b;
  --blue:#70b7ff;
 }
-*{box-sizing:border-8box}
+*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Arial,sans-serif}
 button,input,select{font:inherit}
 button{cursor:pointer}
@@ -1023,6 +1023,32 @@ tr:last-child td{
   }
  }
  
+
+/* RICHYPRO IA — harmonisation visuelle */
+:root{--bg:#070b16;--panel:#0d1424;--panel2:#111d31;--line:#26334b;--green:#e8c35e;--amber:#f1ca67;--text:#f5f6fb;--muted:#a4aec0}
+body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transparent 48%),var(--bg)}
+.brand{display:flex;align-items:center;gap:7px;font-size:17px;letter-spacing:.06em}
+.brand span:not(.brand-mark){color:#f0ca63}
+.brand-mark{font-size:21px}
+.topbar{background:rgba(10,17,31,.94);border-color:#29334a}
+.nav button.active,.nav button:hover,.mobile-nav button.active{color:#f0ca63;background:rgba(232,195,94,.09);border-color:rgba(232,195,94,.25)}
+.btn{background:#e8c35e;border-color:#e8c35e;color:#17130a}
+.btn.secondary{background:#121e31;color:#e7c568;border-color:#35435a}
+.tag.good{color:#75e5b0;background:#103729}
+.home-brand-hero{text-align:center;padding:30px 20px;background:linear-gradient(145deg,#102747,#0b1425);border-color:#35445e}
+.home-brand-hero .hero-emblem{font-size:42px;margin-bottom:12px}
+.home-brand-hero h2{max-width:540px;margin:14px auto;font-size:25px}
+.sport-switch{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 15px}
+.sport-choice{padding:11px 16px;border:1px solid #3b465d;border-radius:12px;background:#101c30;color:#b7c0d0;font-weight:750}
+.sport-choice.active{border-color:#e8c35e;background:rgba(232,195,94,.12);color:#f0ca63}
+.sport-choice:disabled{opacity:.65;cursor:not-allowed}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick-card{display:grid;gap:9px;text-align:left;padding:18px;background:linear-gradient(145deg,#111f34,#0b1424);border:1px solid #2b3a53;border-radius:16px;color:var(--text)}
+.quick-card>span{font-size:23px}.quick-card small{color:var(--muted);line-height:1.5}.quick-card b{color:#e8c35e;font-size:12px}
+.account-panel{margin-top:15px}
+#page-standings .filters select{min-width:0;flex:1}
+@media(max-width:600px){.quick-grid{grid-template-columns:1fr}.home-brand-hero h2{font-size:21px}.sport-switch{display:grid;grid-template-columns:1fr 1fr}.sport-choice{padding:10px 7px;font-size:12px}.mobile-nav button{font-size:9px}}
+
 </style>
 </head>
 <body>
@@ -1046,13 +1072,14 @@ tr:last-child td{
 
 <div id="appScreen" class="app hidden">
  <aside class="sidebar">
-  <div><div class="brand">RICHYPRO <span>IA</span></div><div class="muted small">FOOTBALL INTELLIGENCE</div></div>
+  <div><div class="brand"><span class="brand-mark">👑 ⚽</span> RICHYPRO <span>IA</span></div><div class="muted small">ANALYSE · PRÉDICTION SPORTIVE</div></div>
   <nav class="nav" id="sideNav">
    <button data-page="home" class="active"><span class="nav-icon">⌂</span>Accueil</button>
    <button data-page="matches"><span class="nav-icon">◷</span>Matchs</button>
    <button data-page="analysis"><span class="nav-icon">◈</span>Analyses</button>
-   <button data-page="coupons"><span class="nav-icon">▤</span>Coupons</button>
+   <button data-page="standings"><span class="nav-icon">🏆</span>Classements</button>
    <button data-page="stats"><span class="nav-icon">▥</span>Statistiques</button>
+   <button data-page="plus"><span class="nav-icon">☰</span>Plus</button>
   </nav>
   <div class="side-bottom"><div class="muted small" id="userLabel"></div><button class="btn secondary" id="logout" style="width:100%;margin-top:10px">Déconnexion</button></div>
  </aside>
@@ -1067,9 +1094,10 @@ tr:last-child td{
   
 <section id="page-home" class="page">
 
-  <div class="analysis-hero">
-    <span class="tag">RICHYPRO IA · FOOTBALL INTELLIGENCE</span>
-    <h2>Centre de décision</h2>
+  <div class="analysis-hero home-brand-hero">
+    <div class="hero-emblem">👑 ⚽</div>
+    <span class="tag">RICHYPRO IA · ANALYSE SPORTIVE</span>
+    <h2>Boostez vos analyses avec l’intelligence artificielle</h2>
     <p class="muted">Analyse des matchs et détection des meilleures opportunités.</p>
     <button class="btn" data-goto="analysis">Accéder aux analyses</button>
   </div>
@@ -1117,6 +1145,7 @@ tr:last-child td{
 </section>
 
   <section id="page-matches" class="page hidden">
+   <div class="sport-switch"><button class="sport-choice active" type="button">⚽ Football</button><button class="sport-choice" type="button" disabled>🏀 Basketball · en préparation</button></div>
    <div class="filters">
     <input id="matchSearch" placeholder="Rechercher une équipe…">
     <input type="date" id="dateFrom" aria-label="Date de début">
@@ -1133,7 +1162,7 @@ tr:last-child td{
   </section>
 
   <section id="page-analysis" class="page hidden">
-
+ <div class="sport-switch"><button class="sport-choice active" type="button">⚽ Football</button><button class="sport-choice" type="button" disabled>🏀 Basketball · en préparation</button></div>
  <div class="panel analysis-hero">
   <div class="section-head">
    <h2>Centre d'analyse</h2>
@@ -1199,6 +1228,28 @@ tr:last-child td{
    <div id="couponHistory" class="match-list"><div class="empty">Chargement de l’historique…</div></div>
   </section>
 
+  <section id="page-standings" class="page hidden">
+   <div class="section-head"><h2>Classements</h2><span class="tag">Performances football</span></div>
+   <div class="filters"><select id="standingCountry"><option value="">Tous les pays</option></select><select id="standingCompetition"><option value="">Choisir une compétition</option></select></div>
+   <button class="btn secondary" id="standingRefresh" type="button">Actualiser</button>
+   <div class="empty" style="margin-top:16px">Aucun classement affiché : la source n’a pas encore confirmé les données.</div>
+  </section>
+
+  <section id="page-plus" class="page hidden">
+   <div class="section-head"><h2>Plus</h2><span class="tag">Outils et compte</span></div>
+   <div class="quick-grid">
+    <button class="quick-card" data-page="coupons"><span>🎟️</span><strong>Coupons du jour</strong><small>Consultez les coupons publiés et leurs résultats.</small><b>Ouvrir les coupons →</b></button>
+    <button class="quick-card" data-page="settings"><span>⚙️</span><strong>Paramètres</strong><small>Préférences et sécurité du compte.</small><b>Gérer les paramètres →</b></button>
+   </div>
+   <div class="panel account-panel"><h3>Connexion à RICHYPRO IA</h3><p class="muted">Connectez-vous ou créez votre compte pour accéder aux fonctions réservées.</p><div id="plusUser" class="muted small"></div><button class="btn secondary" id="plusLogout" type="button">Se déconnecter</button></div>
+  </section>
+
+  <section id="page-settings" class="page hidden">
+   <div class="section-head"><h2>Paramètres</h2><span class="tag">Compte et préférences</span></div>
+   <div class="panel"><h3>Préférences générales</h3><label class="field">Langue de l’interface<select id="interfaceLanguage"><option value="fr">Français</option><option value="en">English</option></select></label><p class="muted small">Le choix de langue sera appliqué lorsque la gestion multilingue sera intégrée.</p></div>
+   <div class="panel"><h3>Sécurité du compte</h3><p class="muted">Votre session est gérée par le service d’authentification du projet.</p><button class="btn secondary" data-page="plus" type="button">Retour à Plus</button></div>
+  </section>
+
   <section id="page-stats" class="page hidden">
    <div class="stats-grid">
     <div class="stat"><span class="muted small">Sélections évaluées</span><strong id="sEvaluated">—</strong></div>
@@ -1220,8 +1271,9 @@ tr:last-child td{
   <button data-page="home" class="active"><span>⌂</span>Accueil</button>
   <button data-page="matches"><span>◷</span>Matchs</button>
   <button data-page="analysis"><span>◈</span>Analyses</button>
-  <button data-page="coupons"><span>▤</span>Coupons</button>
+  <button data-page="standings"><span>🏆</span>Classements</button>
   <button data-page="stats"><span>▥</span>Stats</button>
+  <button data-page="plus"><span>☰</span>Plus</button>
  </nav>
 </div>
 
@@ -1487,6 +1539,7 @@ function setDefaultDates(){
 
 async function loadData(){
  if(!db||!user)return;
+ const plusUser=$('plusUser');if(plusUser)plusUser.textContent=user.email||'Compte connecté';
  const btn=$('refreshBtn');
  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
  hideNotice();
@@ -1744,6 +1797,9 @@ function showPage(page){
   matches:['Matchs','CALENDRIER ET RÉSULTATS'],
   analysis:['Analyses','OPPORTUNITÉS ET PROBABILITÉS'],
   coupons:['Coupons','PUBLICATIONS ET HISTORIQUE'],
+  standings:['Classements','PERFORMANCES FOOTBALL'],
+  plus:['Plus','OUTILS ET COMPTE'],
+  settings:['Paramètres','PRÉFÉRENCES ET SÉCURITÉ'],
   stats:['Statistiques','PERFORMANCE DES SÉLECTIONS'],
   detail:['Détail du match','FICHE MATCH']
  };
@@ -1820,6 +1876,8 @@ $('showSignup').addEventListener('click',()=>setAuthMode('signup'));
 $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+$('plusLogout')?.addEventListener('click',()=> $('logout').click());
+$('standingRefresh')?.addEventListener('click',()=>showNotice('Les classements ne sont pas encore reliés à une source confirmée.'));
 $('logout').addEventListener('click',async()=>{
  if(db)await db.auth.signOut();
  user=null;showAuth();
