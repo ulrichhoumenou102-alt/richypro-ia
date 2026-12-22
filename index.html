@@ -1698,6 +1698,7 @@ function normalizeMatchName(value){
   let name=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
    .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   name=name.replace(/^sport lisboa e /,'').replace(/ balompie$/,'').replace(/^athletic club /,'athletic ');
+  if(name==='sporting clube de portugal'||name==='sporting clube de portugal futebol')return 'sporting cp';
   // Retire les préfixes institutionnels qui varient selon le fournisseur.
   name=name.replace(/^(sporting clube de|clube de|grupo desportivo|grupo deportivo|gd|cd|cs|fc|afc|cf) /,'');
   const ignored=new Set(['fc','afc','cf','sc','sk','sv','fk','us','ac','as','pae','kv','calcio','club','football','1913','1965','65','de','the']);
