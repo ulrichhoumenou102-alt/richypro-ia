@@ -107,6 +107,29 @@ th{color:var(--muted);font-weight:600}
 .coupon-prob{font-weight:850;color:var(--green);white-space:nowrap}
 .coupon-group-title{font-size:16px;margin:0 0 12px}
 .footer-note{font-size:11px;color:var(--muted);text-align:center;margin:25px 0}
+/* CLASSEMENTS */
+.standings-page{padding-top:4px}
+.standings-heading{margin:8px 0 24px}
+.standings-kicker{color:#e8bd61;font-size:12px;font-weight:900;letter-spacing:.16em}
+.standings-heading h2{margin:6px 0 3px;font-size:clamp(27px,4vw,36px);font-weight:900}
+.standings-heading p{margin:0;color:var(--muted);font-size:13px}
+.standings-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.standing-select-wrap{position:relative;min-width:0}
+.standing-select-wrap label{display:block;margin:0 0 7px;color:var(--muted);font-size:12px;font-weight:750}
+.standing-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:52px;padding:12px 14px;background:#081523;color:var(--text);border:1px solid #354c64;border-radius:12px;text-align:left;font-weight:750}
+.standing-select-trigger span{color:#e8bd61}
+.standing-select-menu{position:absolute;z-index:50;top:calc(100% + 6px);left:0;right:0;max-height:280px;overflow:auto;padding:6px;background:#0b192a;border:1px solid #3a526b;border-radius:12px;box-shadow:0 18px 40px #0009}
+.standing-option{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-weight:650}
+.standing-option:hover,.standing-option.active{background:#172b40;color:#f0c66f}
+.standing-option-icon{display:inline-grid;place-items:center;flex:0 0 27px;width:27px;height:27px;font-size:20px}
+.standing-option-icon img{width:25px;height:25px;object-fit:contain}
+.standing-native-select{display:none!important}
+.standing-refresh{width:100%;min-height:52px;margin:2px 0 17px;background:linear-gradient(180deg,#111f30,#0a1624);color:#e8bd61;border:1px solid #c89d48;border-radius:12px;font-weight:850;letter-spacing:.02em}
+.standing-refresh:active{transform:translateY(1px)}
+.standing-empty{margin-top:12px}
+.standings-page .table-wrap{margin-top:12px}
+@media(max-width:650px){.standings-filters{grid-template-columns:1fr;gap:11px}.standings-heading{margin-bottom:18px}}
+
 /* ANALYSES */
 .analysis-hero{
  background:linear-gradient(145deg,#102b3d,#0d1b2b);
@@ -1340,11 +1363,28 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
    <div id="couponHistory" class="match-list"><div class="empty">Chargement de l’historique…</div></div>
   </section>
 
-  <section id="page-standings" class="page hidden">
-   <div class="section-head"><h2>Classements</h2><span class="tag">Calculés sur les résultats terminés</span></div>
-   <div class="filters"><select id="standingCountry"><option value="">Tous les pays</option></select><select id="standingCompetition"><option value="">Choisir une compétition</option></select></div>
-   <button class="btn secondary" id="standingRefresh" type="button">Actualiser</button>
-   <div id="standingNotice" class="notice" style="margin-top:16px">Choisissez une compétition pour afficher son classement calculé à partir des matchs terminés disponibles.</div>
+  <section id="page-standings" class="page hidden standings-page">
+   <div class="standings-heading">
+    <div class="standings-kicker">PERFORMANCES FOOTBALL</div>
+    <h2>Classements</h2>
+    <p>Tableaux officiels des compétitions disponibles</p>
+   </div>
+   <div class="standings-filters">
+    <div class="standing-select-wrap">
+     <label for="standingCountryTrigger">Pays / région</label>
+     <button class="standing-select-trigger" id="standingCountryTrigger" type="button" aria-expanded="false">🌍 Tous les pays <span>⌄</span></button>
+     <div class="standing-select-menu hidden" id="standingCountryMenu"></div>
+     <select id="standingCountry" class="standing-native-select" aria-hidden="true" tabindex="-1"><option value="">Tous les pays</option></select>
+    </div>
+    <div class="standing-select-wrap">
+     <label for="standingCompetitionTrigger">Compétition</label>
+     <button class="standing-select-trigger" id="standingCompetitionTrigger" type="button" aria-expanded="false">🏆 Choisir une compétition <span>⌄</span></button>
+     <div class="standing-select-menu hidden" id="standingCompetitionMenu"></div>
+     <select id="standingCompetition" class="standing-native-select" aria-hidden="true" tabindex="-1"><option value="">Choisir une compétition</option></select>
+    </div>
+   </div>
+   <button class="standing-refresh" id="standingRefresh" type="button">↻ Actualiser</button>
+   <div id="standingNotice" class="empty standing-empty">Choisissez une compétition pour consulter les données disponibles.</div>
    <div id="standingTable" class="table-wrap hidden"></div>
   </section>
 
@@ -1749,12 +1789,13 @@ if(!$('dateTo').value) $('dateTo').value=$('dateFrom').value;
 
 if(!$('analysisDateFrom').value) $('analysisDateFrom').value=today;
 if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDateFrom').value,7);
-  const [c,t,m]=await Promise.all([
-   safeQuery('Compétitions',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').order('name').limit(1000)),
+  const [competitionResult,t,m]=await Promise.all([
+   db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000),
    safeQuery('Équipes',db.from('teams').select('id,name,short_name,logo_url').limit(2000)),
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
-  competitions=c;teams=t;matches=m;
+  if(competitionResult.error)throw competitionResult.error;
+  competitions=competitionResult.data||[];teams=t;matches=m;
   if(activeMatchSport==='basketball'){
    try{await loadBasketballData();basketballDataLoaded=true;}
    catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';}
@@ -2077,21 +2118,67 @@ function renderStats(){
  const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
  $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+(v.total-n)+' en attente</div><div class="muted small">Taux évalué : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection enregistrée.</div>';
 }
+function countryFlag(country){
+ const codes={'Brazil':'BR','Germany':'DE','Netherlands':'NL','Spain':'ES','France':'FR','United States':'US','England':'GB','Portugal':'PT','Saudi Arabia':'SA','Italy':'IT','Turkey':'TR','Europe':'EU'};
+ const code=codes[String(country||'').trim()];
+ if(!code)return '🌍';
+ return [...code].map(ch=>String.fromCodePoint(127397+ch.charCodeAt(0))).join('');
+}
+function standingCompetitionIcon(comp){
+ const flag=countryFlag(comp.country);
+ return comp.logo_url
+  ? '<span class="standing-option-icon">'+flag+'<img src="'+esc(comp.logo_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'"></span>'
+  : '<span class="standing-option-icon">'+flag+'</span>';
+}
+function closeStandingMenus(){
+ ['standingCountryMenu','standingCompetitionMenu'].forEach(id=>$(id)?.classList.add('hidden'));
+ ['standingCountryTrigger','standingCompetitionTrigger'].forEach(id=>$(id)?.setAttribute('aria-expanded','false'));
+}
 function fillStandingFilters(){
  const country=$('standingCountry'),competitionSelect=$('standingCompetition');
- const countries=[...new Set(competitions.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+ if(!country||!competitionSelect)return;
  const previousCountry=country.value,previousComp=competitionSelect.value;
+ const countries=[...new Set(competitions.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
  country.innerHTML='<option value="">Tous les pays</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
  if(countries.includes(previousCountry))country.value=previousCountry;
  const available=competitions.filter(c=>!country.value||c.country===country.value).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
  competitionSelect.innerHTML='<option value="">Choisir une compétition</option>'+available.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
  if(available.some(c=>String(c.id)===previousComp))competitionSelect.value=previousComp;
+ const countryMenu=$('standingCountryMenu'),competitionMenu=$('standingCompetitionMenu');
+ if(countryMenu)countryMenu.innerHTML='<button type="button" class="standing-option '+(!country.value?'active':'')+'" data-standing-country="">🌍 Tous les pays</button>'+countries.map(c=>'<button type="button" class="standing-option '+(country.value===c?'active':'')+'" data-standing-country="'+esc(c)+'">'+countryFlag(c)+' '+esc(c)+'</button>').join('');
+ if(competitionMenu)competitionMenu.innerHTML='<button type="button" class="standing-option '+(!competitionSelect.value?'active':'')+'" data-standing-competition="">🏆 Choisir une compétition</button>'+available.map(c=>'<button type="button" class="standing-option '+(String(c.id)===competitionSelect.value?'active':'')+'" data-standing-competition="'+esc(c.id)+'">'+standingCompetitionIcon(c)+'<span>'+esc(c.name)+'</span></button>').join('');
+ const countryTrigger=$('standingCountryTrigger'),compTrigger=$('standingCompetitionTrigger');
+ if(countryTrigger)countryTrigger.innerHTML=(country.value?countryFlag(country.value)+' '+esc(country.value):'🌍 Tous les pays')+' <span>⌄</span>';
+ const selected=available.find(c=>String(c.id)===competitionSelect.value);
+ if(compTrigger)compTrigger.innerHTML=(selected?standingCompetitionIcon(selected)+'<span>'+esc(selected.name)+'</span>':'🏆 Choisir une compétition')+' <span>⌄</span>';
+}
+async function loadStandingCompetitions(){
+ if(!db||!user)return;
+ const {data,error}=await db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000);
+ if(error)throw error;
+ competitions=data||[];
+ fillStandingFilters();
+}
+async function openStandingsPage(){
+ try{
+  if(!competitions.length)await loadStandingCompetitions();
+  fillStandingFilters();
+  if($('standingCompetition').value)await loadStandings();
+  else{
+   $('standingTable').classList.add('hidden');
+   $('standingNotice').classList.remove('hidden');
+   $('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';
+  }
+ }catch(e){
+  $('standingNotice').classList.remove('hidden');
+  $('standingNotice').textContent='Impossible de charger les compétitions : '+(e.message||'erreur inconnue');
+ }
 }
 async function loadStandings(){
  const competitionId=$('standingCompetition').value;
  const notice=$('standingNotice'),target=$('standingTable');
  if(!competitionId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition pour afficher son classement.';return;}
- notice.classList.remove('hidden');notice.textContent='Calcul du classement à partir de tous les résultats terminés disponibles…';
+ notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés et calcul du classement indicatif…';
  target.classList.add('hidden');
  try{
   const rows=[];let offset=0;const size=1000;
@@ -2104,9 +2191,9 @@ async function loadStandings(){
   const ensure=id=>{const k=String(id);if(!table.has(k))table.set(k,{id:k,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});return table.get(k);};
   rows.forEach(m=>{const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}});
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
-  if(!sorted.length){notice.textContent='Aucun résultat terminé avec score disponible pour cette compétition.';return;}
+  if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+esc(teamName(r.id))+'</strong></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
-  target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés pris en compte. Classement calculé à partir des scores disponibles, pas d’un classement officiel fourni par la compétition.';
+  target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 
@@ -2141,7 +2228,7 @@ function showPage(page){
  $('pageKicker').textContent=titles[page]?.[1]||'ANALYSE';
  if(page==='analysis'&&!analysisLoaded&&!analysisLoading) reloadAnalyses();
  if(page==='stats')loadPerformanceStats();
- if(page==='standings'){fillStandingFilters();if($('standingCompetition').value)loadStandings();}
+ if(page==='standings')openStandingsPage();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -2220,9 +2307,12 @@ $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('plusLogout')?.addEventListener('click',()=> $('logout').click());
-$('standingRefresh')?.addEventListener('click',loadStandings);
-$('standingCountry')?.addEventListener('change',()=>{fillStandingFilters();loadStandings();});
+$('standingRefresh')?.addEventListener('click',()=>{if(!$('standingCompetition').value){openStandingsPage();return;}loadStandings();});
+$('standingCountry')?.addEventListener('change',()=>{fillStandingFilters();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}});
 $('standingCompetition')?.addEventListener('change',loadStandings);
+$('standingCountryTrigger')?.addEventListener('click',()=>{const menu=$('standingCountryMenu'),open=menu.classList.contains('hidden');closeStandingMenus();menu.classList.toggle('hidden',!open);$('standingCountryTrigger').setAttribute('aria-expanded',String(open));});
+$('standingCompetitionTrigger')?.addEventListener('click',()=>{const menu=$('standingCompetitionMenu'),open=menu.classList.contains('hidden');closeStandingMenus();menu.classList.toggle('hidden',!open);$('standingCompetitionTrigger').setAttribute('aria-expanded',String(open));});
+document.addEventListener('click',e=>{const countryOption=e.target.closest('[data-standing-country]');if(countryOption){$('standingCountry').value=countryOption.dataset.standingCountry;fillStandingFilters();closeStandingMenus();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}return;}const compOption=e.target.closest('[data-standing-competition]');if(compOption){$('standingCompetition').value=compOption.dataset.standingCompetition;fillStandingFilters();closeStandingMenus();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}return;}if(!e.target.closest('.standing-select-wrap'))closeStandingMenus();});
 $('logout').addEventListener('click',async()=>{
  if(db)await db.auth.signOut();
  user=null;showAuth();
