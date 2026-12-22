@@ -1296,10 +1296,11 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
   </section>
 
   <section id="page-standings" class="page hidden">
-   <div class="section-head"><h2>Classements</h2><span class="tag">Performances football</span></div>
+   <div class="section-head"><h2>Classements</h2><span class="tag">Calculés sur les résultats terminés</span></div>
    <div class="filters"><select id="standingCountry"><option value="">Tous les pays</option></select><select id="standingCompetition"><option value="">Choisir une compétition</option></select></div>
    <button class="btn secondary" id="standingRefresh" type="button">Actualiser</button>
-   <div class="empty" style="margin-top:16px">Aucun classement affiché : la source n’a pas encore confirmé les données.</div>
+   <div id="standingNotice" class="notice" style="margin-top:16px">Choisissez une compétition pour afficher son classement calculé à partir des matchs terminés disponibles.</div>
+   <div id="standingTable" class="table-wrap hidden"></div>
   </section>
 
   <section id="page-plus" class="page hidden">
@@ -1318,12 +1319,14 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
   </section>
 
   <section id="page-stats" class="page hidden">
+   <div class="section-head"><h2>Statistiques des sélections</h2><span class="tag">Données enregistrées</span></div>
    <div class="stats-grid">
     <div class="stat"><span class="muted small">Sélections évaluées</span><strong id="sEvaluated">—</strong></div>
     <div class="stat"><span class="muted small">Sélections gagnantes</span><strong id="sWon">—</strong></div>
     <div class="stat"><span class="muted small">Taux de réussite</span><strong id="sRate">—</strong></div>
     <div class="stat"><span class="muted small">En attente</span><strong id="sPending">—</strong></div>
    </div>
+   <div id="statsNotice" class="notice">Chargement des statistiques…</div>
    <div class="panel"><h2>Performance par marché</h2><div id="selectionStats" class="detail-grid"></div></div>
   </section>
 
@@ -1650,6 +1653,7 @@ if(!$('analysisDateTo').value) $('analysisDateTo').value=addDays($('analysisDate
    loadAllMatches($('dateFrom').value,$('dateTo').value)
   ]);
   competitions=c;teams=t;matches=m;
+  fillStandingFilters();
   await Promise.all([loadSelectedPicks(),loadCoupons()]);
   analysisRows=[];analysisLoaded=false;analysisLoadError='';
   await loadMissingMatches();
@@ -1924,6 +1928,77 @@ function renderCoupons(){
 }
 
  
+let performanceRows=[],performanceLoaded=false,performanceLoading=false;
+async function loadPerformanceStats(){
+ if(!db||!user||performanceLoading||performanceLoaded)return;
+ performanceLoading=true;
+ $('statsNotice').textContent='Chargement des statistiques…';
+ try{
+  const rows=[];let offset=0;const size=1000;
+  while(true){
+   const part=await safeQuery('Statistiques des sélections',
+    db.from('selection_picks_v14').select('result_status,market_snapshot').order('created_at',{ascending:false}).range(offset,offset+size-1));
+   rows.push(...part);if(part.length<size)break;offset+=size;
+  }
+  performanceRows=rows;performanceLoaded=true;
+ }catch(e){
+  $('statsNotice').textContent='Les statistiques ne sont pas disponibles : '+(e.message||'erreur inconnue');
+ }finally{performanceLoading=false;renderStats();}
+}
+function renderStats(){
+ if(!performanceLoaded){
+  if(!$('statsNotice').textContent||$('statsNotice').textContent==='Chargement des statistiques…')$('statsNotice').textContent='Ouvrez cette section pour charger les résultats enregistrés.';
+  return;
+ }
+ const norm=x=>String(x||'pending').toLowerCase();
+ const won=performanceRows.filter(x=>['won','win','correct'].includes(norm(x.result_status))).length;
+ const lost=performanceRows.filter(x=>['lost','loss','incorrect'].includes(norm(x.result_status))).length;
+ const evaluated=won+lost,pending=performanceRows.length-evaluated;
+ $('sEvaluated').textContent=evaluated.toLocaleString('fr-FR');
+ $('sWon').textContent=won.toLocaleString('fr-FR');
+ $('sRate').textContent=evaluated?((won/evaluated)*100).toFixed(1)+'%':'—';
+ $('sPending').textContent=pending.toLocaleString('fr-FR');
+ $('statsNotice').textContent=evaluated
+  ?'Résultats calculés uniquement sur les sélections évaluées. Les sélections en attente sont exclues du taux de réussite.'
+  :'Aucun résultat gagné/perdu n’est encore enregistré. Le taux de réussite reste donc indisponible : aucune performance n’est inventée.';
+ const markets=new Map();
+ performanceRows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;markets.set(key,v);});
+ const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
+ $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+(v.total-n)+' en attente</div><div class="muted small">Taux évalué : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection enregistrée.</div>';
+}
+function fillStandingFilters(){
+ const country=$('standingCountry'),competitionSelect=$('standingCompetition');
+ const countries=[...new Set(competitions.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+ const previousCountry=country.value,previousComp=competitionSelect.value;
+ country.innerHTML='<option value="">Tous les pays</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+ if(countries.includes(previousCountry))country.value=previousCountry;
+ const available=competitions.filter(c=>!country.value||c.country===country.value).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+ competitionSelect.innerHTML='<option value="">Choisir une compétition</option>'+available.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+ if(available.some(c=>String(c.id)===previousComp))competitionSelect.value=previousComp;
+}
+async function loadStandings(){
+ const competitionId=$('standingCompetition').value;
+ const notice=$('standingNotice'),target=$('standingTable');
+ if(!competitionId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition pour afficher son classement.';return;}
+ notice.classList.remove('hidden');notice.textContent='Calcul du classement à partir de tous les résultats terminés disponibles…';
+ target.classList.add('hidden');
+ try{
+  const rows=[];let offset=0;const size=1000;
+  while(true){
+   const part=await safeQuery('Résultats pour le classement',
+    db.from('matches_canonical_v1').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null).order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   rows.push(...part);if(part.length<size)break;offset+=size;
+  }
+  const table=new Map();
+  const ensure=id=>{const k=String(id);if(!table.has(k))table.set(k,{id:k,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});return table.get(k);};
+  rows.forEach(m=>{const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}});
+  const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+  if(!sorted.length){notice.textContent='Aucun résultat terminé avec score disponible pour cette compétition.';return;}
+  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+esc(teamName(r.id))+'</strong></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
+  target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés pris en compte. Classement calculé à partir des scores disponibles, pas d’un classement officiel fourni par la compétition.';
+ }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
+}
+
 function renderAll(){
  renderHome();
  renderMatchList();
@@ -1954,6 +2029,8 @@ function showPage(page){
  $('pageTitle').textContent=titles[page]?.[0]||'RICHYPRO IA';
  $('pageKicker').textContent=titles[page]?.[1]||'ANALYSE';
  if(page==='analysis'&&!analysisLoaded&&!analysisLoading) reloadAnalyses();
+ if(page==='stats')loadPerformanceStats();
+ if(page==='standings'){fillStandingFilters();if($('standingCompetition').value)loadStandings();}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -2026,7 +2103,9 @@ $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('plusLogout')?.addEventListener('click',()=> $('logout').click());
-$('standingRefresh')?.addEventListener('click',()=>showNotice('Les classements ne sont pas encore reliés à une source confirmée.'));
+$('standingRefresh')?.addEventListener('click',loadStandings);
+$('standingCountry')?.addEventListener('change',()=>{fillStandingFilters();loadStandings();});
+$('standingCompetition')?.addEventListener('change',loadStandings);
 $('logout').addEventListener('click',async()=>{
  if(db)await db.auth.signOut();
  user=null;showAuth();
