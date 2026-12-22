@@ -1520,7 +1520,7 @@ async function loadAllMatches(fromDate,toDate){
 
  while(true){
   const part=await safeQuery('Matchs',
-   db.from('matches')
+   db.from('matches_canonical_v1')
     .select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status')
     .gte('kickoff_at',start)
     .lte('kickoff_at',end)
