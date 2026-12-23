@@ -1586,13 +1586,35 @@ const competition=id=>competitions.find(c=>String(c.id)===String(id));
 function standingTeamIdentity(name,id){
  const raw=String(name||'').trim();
  if(!raw)return 'id:'+String(id);
- let key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- key=key.replace(/^(?:1\.?\s*)?(?:fsv|fc|cf|sc|sv|tsg|vfb|vfl|afc|ac|cd|rc)\s+/,'');
- key=key.replace(/\b[0-9]+\b/g,' ');
- key=key.replace(/\b(?:fc|cf|sc|sv|afc|ac|cd)\b/g,' ');
- key=key.replace(/[^a-z0-9]/g,'');
+ const normalized=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+ const aliases={
+  'athletic club':'athletic club',
+  'atletico madrid':'atletico madrid','club atletico de madrid':'atletico madrid',
+  'barcelona':'barcelona','fc barcelona':'barcelona',
+  'ca osasuna':'osasuna','osasuna':'osasuna',
+  'celta vigo':'celta vigo','rc celta de vigo':'celta vigo',
+  'deportivo a coruna':'deportivo la coruna','rc deportivo la coruna':'deportivo la coruna',
+  'deportivo alaves':'deportivo alaves',
+  'elche':'elche','elche cf':'elche',
+  'espanyol':'espanyol','rcd espanyol de barcelona':'espanyol',
+  'getafe':'getafe','getafe cf':'getafe','girona':'girona',
+  'levante':'levante','levante ud':'levante',
+  'malaga':'malaga','malaga cf':'malaga','mallorca':'mallorca',
+  'racing santander':'racing santander','real racing club de santander':'racing santander',
+  'rayo vallecano':'rayo vallecano','rayo vallecano de madrid':'rayo vallecano',
+  'real betis':'real betis','real betis balompie':'real betis',
+  'real madrid':'real madrid','real madrid cf':'real madrid','real oviedo':'real oviedo',
+  'real sociedad':'real sociedad','real sociedad de futbol':'real sociedad',
+  'sevilla':'sevilla','sevilla fc':'sevilla','valencia':'valencia','valencia cf':'valencia',
+  'villarreal':'villarreal','villarreal cf':'villarreal'
+ };
+ if(aliases[normalized])return aliases[normalized];
+ let key=normalized.replace(/^(?:1 fsv|fsv|fc|cf|sc|sv|tsg|vfb|vfl|afc|ac|cd|rc) /,'')
+  .replace(/\b(?:fc|cf|sc|sv|afc|ac|cd)\b/g,' ').replace(/\b[0-9]+\b/g,' ')
+  .replace(/\s+/g,' ').trim().replace(/[^a-z0-9]/g,'');
  return key||('id:'+String(id));
 }
+
 function standingTeamRepresentative(current,candidate){
  if(!candidate)return current;
  if(!current)return candidate;
@@ -1613,16 +1635,10 @@ function setAuthMessage(msg,type='error'){
  const el=$('authMessage');el.className=type;el.textContent=msg;
 }
 function showNotice(msg){
- const message=String(msg||'');
- // Masquer systématiquement les erreurs de la table expérimentale v1.4.
- if(/selection_picks_v14|Opportunités classiques retenues/i.test(message)){
-  $('globalNotice').classList.add('hidden');
-  $('globalNotice').textContent='';
-  return;
- }
- $('globalNotice').textContent=message;
- $('globalNotice').classList.remove('hidden');
+ $('globalNotice').textContent=String(msg||'');
+ $('globalNotice').classList.toggle('hidden',!msg);
 }
+
 function hideNotice(){ $('globalNotice').classList.add('hidden'); }
 
 function setAuthMode(mode){
@@ -2000,18 +2016,17 @@ async function submitAuth(){
  finally{btn.disabled=false;btn.textContent=authMode==='signup'?'Créer mon compte':'Se connecter';}
 }
 
-async function safeQuery(label,query){
+async function safeQuery(label,query,strict=false){
  try{
   const {data,error}=await query;
   if(error)throw error;
   return data||[];
  }catch(e){
   console.error(label,e);
-  // L'erreur des analyses est gérée dans leur propre section, sans bloquer les autres pages.
-  if(label==='Analyses des 12 marchés') throw e;
-  if(label!=='Opportunités classiques retenues') showNotice(label+' : '+(e.message||'Erreur inconnue'));
+  showNotice(label+' : '+(e.message||'Erreur inconnue'));
+  if(strict)throw e;
   return [];
- }
+ } 
 }
 
 async function loadUnifiedAnalyses(){
@@ -2625,9 +2640,9 @@ async function loadStandingCompetitions(){
  if(!db||!user)return;
  const now=new Date(),seasonStartYear=String(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1),seasonPrefix=seasonStartYear+'-';
  const [footballResult,basketballResult,basketballGamesResult]=await Promise.all([
-  safeQuery('Compétitions Football',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000)),
-  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',seasonPrefix+'%').order('name').limit(500)),
-  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',seasonPrefix+'%').limit(5000))
+  safeQuery('Compétitions Football',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000),true),
+  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',seasonPrefix+'%').order('name').limit(500),true),
+  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',seasonPrefix+'%').limit(5000),true)
  ]);
  standingFootballCompetitions=footballResult||[];
  const activeBasketballSeasons=new Set((basketballGamesResult||[]).map(m=>String(m.provider_league_id)+'|'+String(m.season)));
@@ -2670,7 +2685,7 @@ async function loadFootballStandings(){
   while(true){
    let query=db.from('matches_canonical_v1').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
    if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
-   const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   const table=new Map();
@@ -2703,14 +2718,14 @@ async function loadBasketballStandings(){
   const rows=[];let offset=0;const size=1000;
   while(true){
    const query=db.from('basketball_matches').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('provider_league_id',Number(leagueId)).eq('season',season).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
-   const part=await safeQuery('Résultats Basketball pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   const part=await safeQuery('Résultats Basketball pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   if(!rows.length){notice.textContent='Aucun match terminé avec score confirmé pour '+comp.name+' · '+season+'. Le classement apparaîtra dès que des résultats fiables seront disponibles.';return;}
   const ids=[...new Set(rows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(id=>id!==null&&id!==undefined))];
   const clubMap=new Map();
   for(let i=0;i<ids.length;i+=500){
-   const part=await safeQuery('Équipes Basketball du classement',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').in('provider_team_id',ids.slice(i,i+500)));
+   const part=await safeQuery('Équipes Basketball du classement',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').in('provider_team_id',ids.slice(i,i+500)),true);
    part.forEach(t=>clubMap.set(String(t.provider_team_id),t));
   }
   const table=new Map();
