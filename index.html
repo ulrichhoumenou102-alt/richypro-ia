@@ -1403,6 +1403,7 @@ function showApp(){
  $('authScreen').classList.add('hidden');
  $('appScreen').classList.remove('hidden');
  $('userLabel').textContent=user?.email||'Membre';
+  if(user && $('profileName'))loadProfileSettings();
 }
 function showAuth(){
  $('appScreen').classList.add('hidden');
