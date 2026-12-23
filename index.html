@@ -1564,9 +1564,13 @@ function setAuthMode(mode){
  setAuthMessage('');
 }
 function showApp(){
+ if(!user?.id){
+  showAuth();
+  return;
+ }
  $('authScreen').classList.add('hidden');
  $('appScreen').classList.remove('hidden');
- $('userLabel').textContent=user?.email||'Membre';
+ $('userLabel').textContent=user.email||'Membre';
 }
 function showAuth(){
  $('appScreen').classList.add('hidden');
@@ -2562,8 +2566,26 @@ $('standingCountryTrigger')?.addEventListener('click',()=>{const menu=$('standin
 $('standingCompetitionTrigger')?.addEventListener('click',()=>{const menu=$('standingCompetitionMenu'),open=menu.classList.contains('hidden');closeStandingMenus();menu.classList.toggle('hidden',!open);$('standingCompetitionTrigger').setAttribute('aria-expanded',String(open));});
 document.addEventListener('click',e=>{const countryOption=e.target.closest('[data-standing-country]');if(countryOption){$('standingCountry').value=countryOption.dataset.standingCountry;fillStandingFilters();closeStandingMenus();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}return;}const compOption=e.target.closest('[data-standing-competition]');if(compOption){$('standingCompetition').value=compOption.dataset.standingCompetition;fillStandingFilters();closeStandingMenus();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}return;}if(!e.target.closest('.standing-select-wrap'))closeStandingMenus();});
 $('logout').addEventListener('click',async()=>{
- if(db)await db.auth.signOut();
- user=null;showAuth();
+ const button=$('logout');
+ button.disabled=true;
+ button.textContent='Déconnexion…';
+ try{
+  if(!db)throw new Error('Service de connexion indisponible.');
+  const {error}=await db.auth.signOut({scope:'local'});
+  if(error)throw error;
+  user=null;
+  phoneRecoveryInProgress=false;
+  $('recoveryPanel').classList.add('hidden');
+  $('phoneRecoveryPanel').classList.add('hidden');
+  $('authLoginPanel').classList.remove('hidden');
+  showAuth();
+  setAuthMode('login');
+ }catch(e){
+  showNotice('Déconnexion non confirmée : '+(e.message||'réessayez.'));
+ }finally{
+  button.disabled=false;
+  button.textContent='Déconnexion';
+ }
 });
 $('refreshBtn').addEventListener('click',loadData);
 $('matchSearch').addEventListener('input',()=>{matchPage=0;renderMatchList();});
@@ -2671,21 +2693,16 @@ $('dateFrom').addEventListener('change',()=>{$('dateTo').value=$('dateFrom').val
 $('matchesRefreshBtn').addEventListener('click',async()=>{const b=$('matchesRefreshBtn');b.disabled=true;b.textContent='Actualisation…';try{await loadData();}finally{b.disabled=false;b.textContent='↻ Actualiser';}});
 
 async function init(){
+ showAuth();
  if(!window.supabase){
   setAuthMessage('Le service de connexion n’a pas pu être chargé. Vérifiez Internet puis rechargez la page.');
   return;
  }
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  setDefaultDates();
- const {data,error}=await db.auth.getSession();
- if(error){
-  setAuthMessage('Impossible de vérifier la session : '+error.message);
-  return;
- }
- if(data.session){
-  user=data.session.user;showApp();await loadData();startAutoRefresh();
- }
+ let authBootstrapping=true;
  db.auth.onAuthStateChange(async(event,session)=>{
+  if(authBootstrapping)return;
   if(phoneRecoveryInProgress&&session?.user){user=session.user;showRecovery();return;}
   if(event==='PASSWORD_RECOVERY'&&session?.user){
    user=session.user;showRecovery();return;
@@ -2695,9 +2712,40 @@ async function init(){
    user=session.user;showApp();
    if(changed){await loadData();startAutoRefresh();}
   }else{
-   user=null;$('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');showAuth();
+   user=null;
+   phoneRecoveryInProgress=false;
+   $('recoveryPanel').classList.add('hidden');
+   $('phoneRecoveryPanel').classList.add('hidden');
+   $('authLoginPanel').classList.remove('hidden');
+   showAuth();
+   setAuthMode('login');
   }
  });
+ const {data,error}=await db.auth.getSession();
+ if(error){
+  authBootstrapping=false;
+  user=null;showAuth();
+  setAuthMessage('Impossible de vérifier la session. Reconnectez-vous.');
+  return;
+ }
+ if(data.session){
+  const {data:verifiedData,error:verifiedError}=await db.auth.getUser();
+  if(!verifiedError&&verifiedData?.user?.id===data.session.user?.id){
+   user=verifiedData.user;
+   showApp();
+   await loadData();
+   startAutoRefresh();
+  }else{
+   user=null;
+   showAuth();
+   await db.auth.signOut({scope:'local'});
+   setAuthMessage('Votre session n’est plus valide. Connectez-vous à nouveau.');
+  }
+ }else{
+  user=null;
+  showAuth();
+ }
+ authBootstrapping=false;
 }
 setAuthMode('login');
 init();
