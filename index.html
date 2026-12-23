@@ -1431,7 +1431,6 @@ let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks
 let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
 let standingFootballCompetitions=[],standingBasketballCompetitions=[],activeStandingSport='football';
  let analysisRows=[];
-let analysisMatchRows=[];
 let analysisLoaded=false,analysisLoading=false,analysisLoadError='';
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
 let currentDetailId=null;
@@ -1560,6 +1559,55 @@ async function safeQuery(label,query){
  }
 }
 
+async function loadUnifiedAnalyses(){
+ // Historique visible glissant de 7 jours : les anciennes analyses restent en base.
+ const historyCutoff=addDays(todayLocal(),-7);
+ let from=$('analysisDateFrom').value;
+ const to=$('analysisDateTo').value;
+ if(!from||from<historyCutoff){
+  from=historyCutoff;
+  $('analysisDateFrom').value=historyCutoff;
+ }
+
+ if(!from||!to||from>to){
+  analysisRows=[];
+  return;
+ }
+
+ const start=new Date(from+'T00:00:00+01:00').toISOString();
+ const end=new Date(to+'T23:59:59.999+01:00').toISOString();
+
+ const rows=[];
+ const batchSize=1000;
+ let offset=0;
+
+ while(true){
+  const part=await safeQuery(
+   'Analyses des 12 marchés',
+   db.from('analysis_markets_unified_v1')
+    .select('match_id,competition,kickoff_at,equipe_domicile,equipe_exterieure,market,selection,probability,data_quality,minimum_historique_requis,model_version,source_type')
+    .gte('kickoff_at',start)
+    .lte('kickoff_at',end)
+    .order('kickoff_at',{ascending:true})
+    .range(offset,offset+batchSize-1)
+  );
+
+  rows.push(...part);
+
+  if(part.length<batchSize) break;
+  offset+=batchSize;
+ }
+
+ const analysisIds=[...new Set(rows.map(r=>String(r.match_id)).filter(Boolean))];
+ const analysisMap=new Map();
+ for(let i=0;i<analysisIds.length;i+=100){
+  const batch=analysisIds.slice(i,i+100);
+  const mappings=await safeQuery('Correspondance des analyses',
+   db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch));
+  mappings.forEach(x=>analysisMap.set(String(x.source_match_id),String(x.canonical_match_id)));
+ }
+ analysisRows=rows.map(r=>({...r,match_id:analysisMap.get(String(r.match_id))||r.match_id}));
+}
 
 async function loadAllMatches(fromDate,toDate){
  // Les dates de l'interface sont celles du Bénin (Africa/Porto-Novo, UTC+1).
@@ -1767,9 +1815,6 @@ if(!$('analysisDate').value) $('analysisDate').value=today;
   ]);
   if(competitionResult.error)throw competitionResult.error;
   competitions=competitionResult.data||[];teams=t;matches=m;
-  const selectedAnalysisCompetition=$('analysisCompetition').value;
-  $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
-  if(competitions.some(c=>String(c.id)===selectedAnalysisCompetition))$('analysisCompetition').value=selectedAnalysisCompetition;
   if(activeMatchSport==='basketball'){
    try{await loadBasketballData();basketballDataLoaded=true;}
    catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';}
@@ -1944,9 +1989,19 @@ function isExperimentalAnalysis(row){
  const source=String(row?.source_type||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
  return source.includes('EXPERIMENT');
 }
+function refreshAnalysisMarketOptions(){
+ const select=$('marketFilter');if(!select)return;
+ const source=analysisTab==='experimental'?analysisRows.filter(isExperimentalAnalysis):
+  analysisTab==='opportunities'?selectedPicks.map(p=>({market:p.market_snapshot})):
+  analysisRows.filter(r=>!isExperimentalAnalysis(r));
+ const markets=[...new Set(source.map(r=>r.market).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'fr'));
+ const previous=select.value;
+ select.innerHTML='<option value="">Tous les marchés</option>'+markets.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+ if(markets.includes(previous))select.value=previous;
+}
 function renderAnalysis(){
  const list=$('analysisList');if(!list)return;
- if(!analysisLoaded){list.innerHTML='<div class="empty">Choisissez une date puis appuyez sur Actualiser.</div>';return;}
+ if(!analysisLoaded){list.innerHTML='<div class="empty">Ouvrez cette section puis actualisez pour charger les matchs.</div>';return;}
  if(analysisLoadError){list.innerHTML='<div class="empty">Impossible de charger les matchs : '+esc(analysisLoadError)+'<br><button class="btn secondary" type="button" onclick="window.reloadRichyAnalyses?.()">Réessayer</button></div>';return;}
  const query=($('analysisSearch').value||'').trim().toLocaleLowerCase('fr'),competitionId=$('analysisCompetition').value;
  const visible=analysisMatchRows.filter(m=>{
@@ -1963,13 +2018,376 @@ function renderAnalysis(){
   return '<article class="analysis-match-card"><div class="analysis-match-meta"><span>'+esc(c?.name||'Championnat')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="analysis-match-teams"><div class="analysis-team">'+logo(team(m.home_team_id)?.logo_url,teamName(m.home_team_id),'team-logo')+'<strong>'+esc(teamName(m.home_team_id))+'</strong></div><span class="analysis-vs">'+esc(score)+'</span><div class="analysis-team away"><strong>'+esc(teamName(m.away_team_id))+'</strong>'+logo(team(m.away_team_id)?.logo_url,teamName(m.away_team_id),'team-logo')+'</div></div><div class="analysis-match-picks"><div class="analysis-picks-title">Propositions retenues</div>'+pickHtml+'</div></article>';
  }).join('');
 }
+
+function couponCard(c){
+ const events=couponFor(c.id);
+ const number=c.coupon_number?`Coupon n° ${c.coupon_number}`:'Coupon publié';
+ const date=dayFmt(c.coupon_date);
+ const total=events.length;
+ const avg=total?events.reduce((s,e)=>s+(pctValue(e.probability)??0),0)/total:null;
+ return `<article class="panel">
+  <div class="coupon-head"><div><span class="tag good">${esc(number)}</span><h3 style="margin:9px 0 2px">${esc(date)}</h3><div class="muted small">${total} match(s) · ${c.published_at?'Publié le '+dateFmt(c.published_at):'Publication enregistrée'}</div></div>
+   <div style="text-align:right"><span class="tag good">PUBLIÉ</span>${avg!==null?`<div class="muted small" style="margin-top:7px">Probabilité moyenne affichée</div><strong style="color:var(--green)">${avg.toFixed(1)}%</strong>`:''}</div>
+  </div>
+  <div style="margin-top:14px">
+  ${events.length?events.map(e=>{
+   const m=matches.find(x=>String(x.id)===String(e.match_id));
+   const comp=competition(m?.competition_id);
+   const matchTitle=m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match';
+   const result=String(e.result||'pending').toLowerCase();
+   const resultLabel=['won','win','correct'].includes(result)?'GAGNÉ':['lost','loss','incorrect'].includes(result)?'PERDU':'EN ATTENTE';
+   return `<div class="coupon-event">
+    <div><strong>${esc(matchTitle)}</strong><div class="muted">${esc(comp?.name||'Compétition non identifiée')} · ${m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date)}</div><div class="muted" style="margin-top:5px">${esc(e.market)} : ${esc(e.selection)}</div>${m?`<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="${esc(m.id)}">Voir le match</button>`:''}</div>
+    <div style="text-align:right"><div class="coupon-prob">${pct(e.probability)}</div><div class="muted">${resultLabel}</div></div>
+   </div>`;
+  }).join(''):'<div class="empty">Ce coupon est publié, mais aucun détail de match n’est disponible dans ses événements.</div>'}
+  </div>
+ </article>`;
+}
+
+function renderCoupons(){
+ const today=todayLocal();
+ const todays=coupons.filter(c=>String(c.coupon_date).slice(0,10)===today);
+ const history=coupons.filter(c=>String(c.coupon_date).slice(0,10)!==today);
+
+ $('todayCoupons').innerHTML=todays.length
+  ?todays.map(couponCard).join('')
+  :'<div class="empty">Aucun coupon chargé pour aujourd’hui.</div>';
+
+ $('couponHistory').innerHTML=history.length
+  ?history.map(couponCard).join('')
+  :'<div class="empty">Aucun coupon dans l’historique.</div>';
+}
+
+ 
+let performanceRows=[],performanceLoaded=false,performanceLoading=false;
+async function loadPerformanceStats(){
+ if(!db||!user||performanceLoading||performanceLoaded)return;
+ performanceLoading=true;
+ $('statsNotice').textContent='Chargement des statistiques…';
+ try{
+  const rows=[];let offset=0;const size=1000;
+  while(true){
+   const part=await safeQuery('Statistiques des sélections',
+    db.from('selection_picks_v14').select('result_status,market_snapshot').order('created_at',{ascending:false}).range(offset,offset+size-1));
+   rows.push(...part);if(part.length<size)break;offset+=size;
+  }
+  performanceRows=rows;performanceLoaded=true;
+ }catch(e){
+  $('statsNotice').textContent='Les statistiques ne sont pas disponibles : '+(e.message||'erreur inconnue');
+ }finally{performanceLoading=false;renderStats();}
+}
+function renderStats(){
+ if(!performanceLoaded){
+  if(!$('statsNotice').textContent||$('statsNotice').textContent==='Chargement des statistiques…')$('statsNotice').textContent='Ouvrez cette section pour charger les résultats enregistrés.';
+  return;
+ }
+ const norm=x=>String(x||'pending').toLowerCase();
+ const won=performanceRows.filter(x=>['won','win','correct'].includes(norm(x.result_status))).length;
+ const lost=performanceRows.filter(x=>['lost','loss','incorrect'].includes(norm(x.result_status))).length;
+ const evaluated=won+lost,pending=performanceRows.length-evaluated;
+ $('sEvaluated').textContent=evaluated.toLocaleString('fr-FR');
+ $('sWon').textContent=won.toLocaleString('fr-FR');
+ $('sRate').textContent=evaluated?((won/evaluated)*100).toFixed(1)+'%':'—';
+ $('sPending').textContent=pending.toLocaleString('fr-FR');
+ $('statsNotice').textContent=evaluated
+  ?'Résultats calculés uniquement sur les sélections évaluées. Les sélections en attente sont exclues du taux de réussite.'
+  :'Aucun résultat gagné/perdu n’est encore enregistré. Le taux de réussite reste donc indisponible : aucune performance n’est inventée.';
+ const markets=new Map();
+ performanceRows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;markets.set(key,v);});
+ const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
+ $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+(v.total-n)+' en attente</div><div class="muted small">Taux évalué : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection enregistrée.</div>';
+}
+function countryFlag(country){
+ const codes={'Brazil':'BR','Germany':'DE','Netherlands':'NL','Spain':'ES','France':'FR','United States':'US','England':'GB','Portugal':'PT','Saudi Arabia':'SA','Italy':'IT','Turkey':'TR','Europe':'EU'};
+ const code=codes[String(country||'').trim()];
+ if(!code)return '🌍';
+ return [...code].map(ch=>String.fromCodePoint(127397+ch.charCodeAt(0))).join('');
+}
+function standingCompetitionIcon(comp){
+ const logo=String(comp.logo_url||'').trim();
+ return logo
+  ? '<span class="standing-option-icon"><img src="'+esc(logo)+'" alt="" loading="lazy" onerror="this.onerror=null;this.parentElement.textContent=\''+countryFlag(comp.country)+'\'"></span>'
+  : '<span class="standing-option-icon">'+countryFlag(comp.country)+'</span>';
+}
+function closeStandingMenus(){
+ ['standingCountryMenu','standingCompetitionMenu'].forEach(id=>$(id)?.classList.add('hidden'));
+ ['standingCountryTrigger','standingCompetitionTrigger'].forEach(id=>$(id)?.setAttribute('aria-expanded','false'));
+}
+function fillStandingFilters(){
+ const country=$('standingCountry'),competitionSelect=$('standingCompetition');
+ if(!country||!competitionSelect)return;
+ const source=activeStandingSport==='basketball'?standingBasketballCompetitions:standingFootballCompetitions;
+ const previousCountry=country.value,previousComp=competitionSelect.value;
+ const countries=[...new Set(source.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+ country.innerHTML='<option value="">Tous les pays</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+ if(countries.includes(previousCountry))country.value=previousCountry;
+ const available=source.filter(c=>!country.value||c.country===country.value).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+ const optionId=c=>activeStandingSport==='basketball'?'basketball:'+c.provider_league_id:'football:'+c.id;
+ competitionSelect.innerHTML='<option value="">Choisir une compétition</option>'+available.map(c=>'<option value="'+esc(optionId(c))+'">'+esc(c.name)+'</option>').join('');
+ if(available.some(c=>optionId(c)===previousComp))competitionSelect.value=previousComp;
+ const countryMenu=$('standingCountryMenu'),competitionMenu=$('standingCompetitionMenu');
+ if(countryMenu)countryMenu.innerHTML='<button type="button" class="standing-option '+(!country.value?'active':'')+'" data-standing-country="">🌍 Tous les pays</button>'+countries.map(c=>'<button type="button" class="standing-option '+(country.value===c?'active':'')+'" data-standing-country="'+esc(c)+'">'+countryFlag(c)+' '+esc(c)+'</button>').join('');
+ if(competitionMenu)competitionMenu.innerHTML='<button type="button" class="standing-option '+(!competitionSelect.value?'active':'')+'" data-standing-competition="">🏆 Choisir une compétition</button>'+available.map(c=>'<button type="button" class="standing-option '+(optionId(c)===competitionSelect.value?'active':'')+'" data-standing-competition="'+esc(optionId(c))+'">'+standingCompetitionIcon(c)+'<span>'+esc(c.name)+'</span></button>').join('');
+ const countryTrigger=$('standingCountryTrigger'),compTrigger=$('standingCompetitionTrigger');
+ if(countryTrigger)countryTrigger.innerHTML=(country.value?countryFlag(country.value)+' '+esc(country.value):'🌍 Tous les pays')+' <span>⌄</span>';
+ const selected=available.find(c=>optionId(c)===competitionSelect.value);
+ if(compTrigger)compTrigger.innerHTML=(selected?standingCompetitionIcon(selected)+'<span>'+esc(selected.name)+'</span>':'🏆 Choisir une compétition')+' <span>⌄</span>';
+}
+async function loadStandingCompetitions(){
+ if(!db||!user)return;
+ const now=new Date(),seasonStartYear=String(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1),seasonPrefix=seasonStartYear+'-';
+ const [footballResult,basketballResult,basketballGamesResult]=await Promise.all([
+  safeQuery('Compétitions Football',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000)),
+  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',seasonPrefix+'%').order('name').limit(500)),
+  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',seasonPrefix+'%').limit(5000))
+ ]);
+ standingFootballCompetitions=footballResult||[];
+ const activeBasketballSeasons=new Set((basketballGamesResult||[]).map(m=>String(m.provider_league_id)+'|'+String(m.season)));
+ standingBasketballCompetitions=(basketballResult||[]).filter(c=>activeBasketballSeasons.has(String(c.provider_league_id)+'|'+String(c.season))).map(c=>({...c,pitchapi_season:c.season}));
+ fillStandingFilters();
+}
+async function openStandingsPage(){
+ try{
+  if(!standingFootballCompetitions.length&&!standingBasketballCompetitions.length)await loadStandingCompetitions();
+  fillStandingFilters();
+  if($('standingCompetition').value)await loadStandings();
+  else{
+   $('standingTable').classList.add('hidden');
+   $('standingNotice').classList.remove('hidden');
+   $('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';
+  }
+ }catch(e){
+  $('standingNotice').classList.remove('hidden');
+  $('standingNotice').textContent='Impossible de charger les compétitions : '+(e.message||'erreur inconnue');
+ }
+}
+async function loadStandings(){
+ if(activeStandingSport==='basketball')return loadBasketballStandings();
+ return loadFootballStandings();
+}
+async function loadFootballStandings(){
+ const competitionId=$('standingCompetition').value.replace(/^football:/,'');
+ const notice=$('standingNotice'),target=$('standingTable');
+ if(!competitionId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition pour afficher son classement.';return;}
+ const selectedCompetition=standingFootballCompetitions.find(c=>String(c.id)===String(competitionId));
+ const season=String(selectedCompetition?.pitchapi_season||'').trim();
+ let seasonStart=null,seasonEnd=null,seasonLabel=season;
+ const split=season.match(/^(\d{4})\/(\d{4})$/);
+ const annual=season.match(/^(\d{4})$/);
+ if(split){seasonStart=split[1]+'-07-01';seasonEnd=split[2]+'-07-01';}
+ else if(annual){seasonStart=annual[1]+'-01-01';seasonEnd=(Number(annual[1])+1)+'-01-01';}
+ notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés de la saison '+(seasonLabel||'disponible')+'…';target.classList.add('hidden');
+ try{
+  const rows=[];let offset=0;const size=1000;
+  while(true){
+   let query=db.from('matches_canonical_v1').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
+   const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   rows.push(...part);if(part.length<size)break;offset+=size;
+  }
+  const table=new Map();
+  const ensure=id=>{
+   const idKey=String(id),club=team(id),key=standingTeamIdentity(club?.name,idKey);
+   if(!table.has(key))table.set(key,{key,representative:club||{id:idKey,name:'Équipe'},played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+   else table.get(key).representative=standingTeamRepresentative(table.get(key).representative,club);
+   return table.get(key);
+  };
+  rows.forEach(m=>{
+   const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
+   h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
+   if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}
+  });
+  const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
+  if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
+  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
+  target.classList.remove('hidden');notice.classList.add('hidden');notice.textContent='';
+ }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
+}
+async function loadBasketballStandings(){
+ const leagueId=$('standingCompetition').value.replace(/^basketball:/,'');
+ const notice=$('standingNotice'),target=$('standingTable');
+ if(!leagueId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition de basketball pour afficher son classement.';return;}
+ const comp=standingBasketballCompetitions.find(c=>String(c.provider_league_id)===String(leagueId));
+ const season=String(comp?.season||'').trim();
+ if(!comp||!season){target.classList.add('hidden');notice.textContent='Saison de basketball indisponible pour cette compétition.';return;}
+ notice.classList.remove('hidden');notice.textContent='Calcul du classement Basketball · '+season+'…';target.classList.add('hidden');
+ try{
+  const rows=[];let offset=0;const size=1000;
+  while(true){
+   const query=db.from('basketball_matches').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('provider_league_id',Number(leagueId)).eq('season',season).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   const part=await safeQuery('Résultats Basketball pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   rows.push(...part);if(part.length<size)break;offset+=size;
+  }
+  if(!rows.length){notice.textContent='Aucun match terminé avec score confirmé pour '+comp.name+' · '+season+'. Le classement apparaîtra dès que des résultats fiables seront disponibles.';return;}
+  const ids=[...new Set(rows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(id=>id!==null&&id!==undefined))];
+  const clubMap=new Map();
+  for(let i=0;i<ids.length;i+=500){
+   const part=await safeQuery('Équipes Basketball du classement',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').in('provider_team_id',ids.slice(i,i+500)));
+   part.forEach(t=>clubMap.set(String(t.provider_team_id),t));
+  }
+  const table=new Map();
+  const ensure=id=>{
+   const key=String(id),club=clubMap.get(key)||{provider_team_id:id,name:'Équipe'};
+   if(!table.has(key))table.set(key,{key,representative:club,played:0,w:0,l:0,pf:0,pa:0});
+   return table.get(key);
+  };
+  rows.forEach(m=>{
+   const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
+   h.played++;a.played++;h.pf+=hs;h.pa+=as;a.pf+=as;a.pa+=hs;
+   if(hs>as)h.w++;else if(hs<as)a.w++;
+  });
+  const sorted=[...table.values()].map(r=>({...r,l:r.played-r.w,winPct:r.played?r.w/r.played:0,diff:r.pf-r.pa})).sort((a,b)=>b.winPct-a.winPct||b.w-a.w||b.diff-a.diff||b.pf-a.pf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
+  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>V</th><th>D</th><th>V%</th><th>Pour</th><th>Contre</th><th>Diff.</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+((r.winPct*100).toFixed(1))+'%</td><td>'+r.pf+'</td><td>'+r.pa+'</td><td>'+(r.diff>0?'+':'')+r.diff+'</td></tr>').join('')+'</tbody></table>';
+  target.classList.remove('hidden');
+  notice.classList.add('hidden');notice.textContent='';
+ }catch(e){notice.textContent='Impossible de calculer ce classement Basketball : '+(e.message||'erreur inconnue');}
+}
+function renderAll(){
+ renderHome();
+ renderMatchList();
+ renderAnalysis();
+ renderCoupons();
+
+ if(typeof renderStats==='function'){
+  renderStats();
+ }
+}
+
+function showPage(page){
+ currentPage=page;
+ document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
+ const el=$('page-'+page);if(el)el.classList.remove('hidden');
+ document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ const titles={
+  home:['Accueil','FOOTBALL INTELLIGENCE'],
+  matches:['Matchs','CALENDRIER ET RÉSULTATS'],
+  analysis:['Analyses','MOTEUR DE PRÉDICTION'],
+  coupons:['Coupons','PUBLICATIONS ET HISTORIQUE'],
+  standings:['Classements','PERFORMANCES FOOTBALL & BASKETBALL'],
+  plus:['Plus','OUTILS ET COMPTE'],
+  settings:['Paramètres','PRÉFÉRENCES ET SÉCURITÉ'],
+  stats:['Statistiques','PERFORMANCE DES SÉLECTIONS'],
+  detail:['Détail du match','FICHE MATCH']
+ };
+ $('pageTitle').textContent=titles[page]?.[0]||'RICHYPRO IA';
+ $('pageKicker').textContent=titles[page]?.[1]||'ANALYSE';
+ if(page==='analysis'&&!analysisLoaded&&!analysisLoading) reloadAnalyses();
+ if(page==='stats')loadPerformanceStats();
+ if(page==='standings')openStandingsPage();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showDetail(id){
+ const m=matches.find(x=>String(x.id)===String(id));
+ if(!m)return;
+ currentDetailId=id;
+ const st=statusNorm(m.status),comp=competition(m.competition_id);
+ const hasScore=m.home_score!==null&&m.away_score!==null;
+ const score=(st==='live'||st==='finished')&&hasScore?`${m.home_score} - ${m.away_score}`:'VS';
+ const picks=pickFor(id).slice().sort((a,b)=>a.rank-b.rank);
+ $('detailContent').innerHTML=`
+  <div class="panel">
+   <div class="match-top"><span class="comp-info">${logo(comp?.logo_url,comp?.name,'comp-logo')}${esc(comp?.name||'Compétition')}</span><span class="tag ${statusClass(st)}">${statusLabel(st)}</span></div>
+   <div class="muted small" style="margin-top:8px">${dateFmt(m.kickoff_at)}</div>
+   <div class="teams">
+    <div class="team">${logo(team(m.home_team_id)?.logo_url,teamName(m.home_team_id),'team-logo')}<span class="team-name">${esc(teamName(m.home_team_id))}</span></div>
+    <strong class="score">${score}</strong>
+    <div class="team away"><span class="team-name">${esc(teamName(m.away_team_id))}</span>${logo(team(m.away_team_id)?.logo_url,teamName(m.away_team_id),'team-logo')}</div>
+   </div>
+  </div>
+  <div class="panel"><h2>Opportunités disponibles</h2>
+   ${picks.length?`<div class="preds">${picks.map(pickLine).join('')}</div>`:'<div class="empty">Aucune sélection enregistrée pour ce match. Aucune probabilité ne sera inventée.</div>'}
+  </div>
+  <div class="panel"><h2>Informations du match</h2>
+   <div class="detail-grid">
+    <div class="detail-box">Compétition<br><b>${esc(comp?.name||'Non identifiée')}</b></div>
+    <div class="detail-box">Statut<br><b>${statusLabel(st)}</b></div>
+    <div class="detail-box">Scores<br><b>${hasScore?m.home_score+' - '+m.away_score:'Non disponibles'}</b></div>
+    <div class="detail-box">Sélections<br><b>${picks.length}</b></div>
+   </div>
+  </div>`;
+ showPage('detail');
+}
+
+async function refreshMatchScores(){
+ if(!db||!user)return;
+ if(activeMatchSport==='basketball'){
+  try{await loadBasketballData();basketballDataLoaded=true;renderMatchList();}catch(e){basketballLoadError=e?.message||'Erreur inconnue';renderBasketballMatchList();}
+  return;
+ }
+ if(!matches.length)return;
+ const ids=matches.map(m=>m.id);
+ if(!ids.length)return;
+ let changed=false;
+ for(let i=0;i<ids.length;i+=100){
+  const batch=ids.slice(i,i+100);
+  const rows=await safeQuery('Actualisation des scores',
+   db.from('matches_canonical_v1').select('id,competition_id,home_team_id,away_team_id,kickoff_at,home_score,away_score,status').in('id',batch));
+  rows.forEach(row=>{
+   const index=matches.findIndex(m=>String(m.id)===String(row.id));
+   if(index>=0){matches[index]=row;changed=true;}
+  });
+ }
+ if(changed){
+  renderAll();
+  if(currentPage==='detail'&&currentDetailId)showDetail(currentDetailId);
+ }
+}
+
+function startAutoRefresh(){
+ if(refreshTimer)clearInterval(refreshTimer);
+ refreshTimer=setInterval(()=>{refreshMatchScores();},60000);
+}
+
+document.addEventListener('click',e=>{
+ const sport=e.target.closest('[data-match-sport]');if(sport){switchMatchSport(sport.dataset.matchSport);return;}
+ const nav=e.target.closest('[data-page]');if(nav)showPage(nav.dataset.page);
+ const go=e.target.closest('[data-goto]');if(go)showPage(go.dataset.goto);
+ const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
+});
+
+$('showLogin').addEventListener('click',()=>setAuthMode('login'));
+$('showSignup').addEventListener('click',()=>setAuthMode('signup'));
+$('authSubmit').addEventListener('click',submitAuth);
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+$('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
+$('plusLogout')?.addEventListener('click',()=> $('logout').click());
+document.querySelectorAll('[data-standing-sport]').forEach(button=>button.addEventListener('click',async()=>{
+ const next=button.dataset.standingSport;if(!next||next===activeStandingSport)return;
+ activeStandingSport=next;document.querySelectorAll('[data-standing-sport]').forEach(b=>b.classList.toggle('active',b.dataset.standingSport===next));
+ $('standingCountry').value='';$('standingCompetition').value='';$('standingTable').classList.add('hidden');$('standingNotice').classList.remove('hidden');$('standingNotice').textContent='Chargement des compétitions '+(next==='basketball'?'Basketball':'Football')+'…';
+ try{if(!standingFootballCompetitions.length&&!standingBasketballCompetitions.length)await loadStandingCompetitions();fillStandingFilters();$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}catch(e){$('standingNotice').textContent='Impossible de charger les compétitions : '+(e.message||'erreur inconnue');}
+}));
+$('standingRefresh')?.addEventListener('click',()=>{if(!$('standingCompetition').value){openStandingsPage();return;}loadStandings();});
+$('standingCountry')?.addEventListener('change',()=>{fillStandingFilters();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}});
+$('standingCompetition')?.addEventListener('change',loadStandings);
+$('standingCountryTrigger')?.addEventListener('click',()=>{const menu=$('standingCountryMenu'),open=menu.classList.contains('hidden');closeStandingMenus();menu.classList.toggle('hidden',!open);$('standingCountryTrigger').setAttribute('aria-expanded',String(open));});
+$('standingCompetitionTrigger')?.addEventListener('click',()=>{const menu=$('standingCompetitionMenu'),open=menu.classList.contains('hidden');closeStandingMenus();menu.classList.toggle('hidden',!open);$('standingCompetitionTrigger').setAttribute('aria-expanded',String(open));});
+document.addEventListener('click',e=>{const countryOption=e.target.closest('[data-standing-country]');if(countryOption){$('standingCountry').value=countryOption.dataset.standingCountry;fillStandingFilters();closeStandingMenus();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}return;}const compOption=e.target.closest('[data-standing-competition]');if(compOption){$('standingCompetition').value=compOption.dataset.standingCompetition;fillStandingFilters();closeStandingMenus();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}return;}if(!e.target.closest('.standing-select-wrap'))closeStandingMenus();});
+$('logout').addEventListener('click',async()=>{
+ if(db)await db.auth.signOut();
+ user=null;showAuth();
+});
+$('refreshBtn').addEventListener('click',loadData);
+$('matchSearch').addEventListener('input',()=>{matchPage=0;renderMatchList();});
+$('statusFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
+document.querySelectorAll('[data-match-status]').forEach(button=>button.addEventListener('click',()=>{$('statusFilter').value=button.dataset.matchStatus;matchPage=0;renderMatchList();}));
+$('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
+$('analysisSearch').addEventListener('input',renderAnalysis);
+$('marketFilter').addEventListener('change',renderAnalysis);
+
 async function reloadAnalyses(){
  if(analysisLoading||!db||!user)return;
  const date=$('analysisDate').value||todayLocal();$('analysisDate').value=date;
  analysisLoading=true;analysisLoaded=false;analysisLoadError='';
  $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement des rencontres…</div>';
- try{analysisMatchRows=await loadAllMatches(date,date);analysisLoaded=true;}
- catch(e){console.error('Chargement des matchs de la section Analyse',e);analysisMatchRows=[];analysisLoaded=true;analysisLoadError=e?.message||'Erreur inconnue';}
+ try{
+  analysisMatchRows=await loadAllMatches(date,date);analysisLoaded=true;
+  const selected=$('analysisCompetition').value;
+  $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+  if(competitions.some(c=>String(c.id)===selected))$('analysisCompetition').value=selected;
+ }catch(e){console.error('Chargement des matchs de la section Analyse',e);analysisMatchRows=[];analysisLoaded=true;analysisLoadError=e?.message||'Erreur inconnue';}
  finally{analysisLoading=false;renderAnalysis();}
 }
 window.reloadRichyAnalyses=reloadAnalyses;
