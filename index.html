@@ -1803,7 +1803,13 @@ function translateTextValue(value, language){
          .replace(/^Impossible de charger les compétitions : /,"Unable to load competitions: ")
          .replace(/^Impossible de charger les rencontres : /,"Unable to load matches: ")
          .replace(/^Aucun match terminé avec score confirmé pour (.*)\. (.*)$/,"No completed match with a confirmed score for $1. $2")
-         .replace(/^Aucune donnée disponible(.*)$/,"No data available$1");
+         .replace(/^Aucune donnée disponible(.*)$/,"No data available$1")
+         .replace(/^Publié le (.*)$/,"Published on $1")
+         .replace(/^Taux évalué\s*:/,"Evaluated rate:")
+         .replace(/^(\d[\d,.]*) sélection\(s\) ·$/,"$1 selection(s) ·")
+         .replace(/^(\d[\d,.]*) gagnée\(s\) ·$/,"$1 won ·")
+         .replace(/^(\d[\d,.]*) perdue\(s\) ·$/,"$1 lost ·")
+         .replace(/^(\d[\d,.]*) en attente$/,"$1 pending");
   if(out!==trimmed)return value.replace(trimmed,out);
  }
  return value;
