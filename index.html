@@ -1458,9 +1458,21 @@ body.auth-only #authScreen{display:flex!important;visibility:visible!important}
   </section>
 
   <section id="page-settings" class="page hidden">
-   <div class="section-head"><h2>Paramètres</h2><span class="tag">Compte et préférences</span></div>
+   <div class="section-head"><h2>Profil et paramètres</h2><span class="tag">Compte et préférences</span></div>
+   <div class="panel">
+    <h3>Profil membre</h3>
+    <p class="muted small">Gérez vos coordonnées de connexion. Votre adresse e-mail reste inchangée.</p>
+    <div class="field"><label>Adresse e-mail</label><input id="profileEmail" type="email" readonly></div>
+    <div class="field"><label for="profilePhone">Numéro de téléphone (format international)</label><input id="profilePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+229XXXXXXXX"></div>
+    <button class="btn" id="sendPhoneChangeCode" type="button">Vérifier mon numéro</button>
+    <div id="profilePhoneOtpStep" class="hidden" style="margin-top:14px">
+     <div class="field"><label for="profilePhoneOtp">Code de vérification reçu par SMS</label><input id="profilePhoneOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres"></div>
+     <button class="btn" id="verifyProfilePhoneCode" type="button">Confirmer le numéro</button>
+    </div>
+    <div id="profilePhoneMessage" class="muted small" aria-live="polite" style="margin-top:10px"></div>
+   </div>
    <div class="panel"><h3>Préférences générales</h3><label class="field">Langue de l’interface<select id="interfaceLanguage"><option value="fr">Français</option><option value="en">English</option></select></label><p class="muted small">Le choix de langue sera appliqué lorsque la gestion multilingue sera intégrée.</p></div>
-   <div class="panel"><h3>Sécurité du compte</h3><p class="muted">Votre session est gérée par le service d’authentification du projet.</p><button class="btn secondary" data-page="plus" type="button">Retour à Plus</button></div>
+   <div class="panel"><h3>Sécurité du compte</h3><p class="muted">La récupération par téléphone sera disponible après l’association et la vérification de votre numéro.</p><button class="btn secondary" data-page="plus" type="button">Retour à Plus</button></div>
   </section>
 
   <section id="page-stats" class="page hidden">
@@ -1625,6 +1637,58 @@ function showRecovery(){
  $('authTitle').textContent='Nouveau mot de passe';
  $('authSubtitle').textContent='Terminez la récupération de votre compte.';
  $('recoveryMessage').textContent='';
+}
+let pendingProfilePhone='';
+function renderMemberProfile(){
+ if(!user?.id)return;
+ $('profileEmail').value=user.email||'';
+ $('profilePhone').value=user.phone||'';
+ $('profilePhoneOtpStep').classList.add('hidden');
+ $('profilePhoneOtp').value='';
+ pendingProfilePhone='';
+ const verified=!!user.phone_confirmed_at;
+ $('profilePhoneMessage').className=verified?'success':'muted small';
+ $('profilePhoneMessage').textContent=verified?'Numéro vérifié. La récupération par téléphone pourra utiliser ce numéro.':(user.phone?'Numéro enregistré mais pas encore vérifié.':'Aucun numéro vérifié sur ce compte.');
+}
+async function sendProfilePhoneCode(){
+ if(!user?.id){showAuth();return;}
+ const phone=$('profilePhone').value.trim(),message=$('profilePhoneMessage');
+ if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){message.className='error';message.textContent='Entrez un numéro valide au format international, par exemple +229XXXXXXXX.';return;}
+ if(user.phone===phone&&user.phone_confirmed_at){message.className='success';message.textContent='Ce numéro est déjà vérifié sur votre compte.';return;}
+ const btn=$('sendPhoneChangeCode');btn.disabled=true;btn.textContent='Envoi du code…';
+ try{
+  const {data,error}=await db.auth.updateUser({phone});
+  if(error)throw error;
+  pendingProfilePhone=phone;
+  $('profilePhoneOtpStep').classList.remove('hidden');
+  message.className='success';
+  message.textContent='Demande acceptée. Si la confirmation SMS est activée et le fournisseur configuré, saisissez le code reçu. Votre ancien numéro reste inchangé jusqu’à validation.';
+  if(data?.user?.phone_confirmed_at){
+   user=data.user;renderMemberProfile();
+   message.className='error';message.textContent='Le numéro a été modifié sans étape de vérification. Pour protéger le compte, activez d’abord « Phone confirmations » dans Supabase Auth, puis recommencez.';
+  }
+ }catch(e){
+  message.className='error';
+  message.textContent=e.message||'Impossible de lancer la vérification. Vérifiez la configuration SMS du projet.';
+ }finally{btn.disabled=false;btn.textContent='Vérifier mon numéro';}
+}
+async function verifyProfilePhoneCode(){
+ const token=$('profilePhoneOtp').value.trim(),message=$('profilePhoneMessage');
+ if(!pendingProfilePhone){message.className='error';message.textContent='Demandez d’abord un code de vérification.';return;}
+ if(!/^\\d{6}$/.test(token)){message.className='error';message.textContent='Saisissez le code à 6 chiffres reçu par SMS.';return;}
+ const btn=$('verifyProfilePhoneCode');btn.disabled=true;btn.textContent='Vérification…';
+ try{
+  const {data,error}=await db.auth.verifyOtp({phone:pendingProfilePhone,token,type:'phone_change'});
+  if(error)throw error;
+  const {data:verified,error:refreshError}=await db.auth.getUser();
+  if(refreshError)throw refreshError;
+  user=verified.user;
+  if(user.phone!==pendingProfilePhone||!user.phone_confirmed_at)throw new Error('Le numéro n’est pas encore confirmé par Supabase.');
+  renderMemberProfile();
+  message.className='success';message.textContent='Numéro associé et vérifié. Vous pourrez maintenant utiliser la récupération par téléphone.';
+ }catch(e){
+  message.className='error';message.textContent=e.message||'Code invalide ou expiré. Demandez un nouveau code.';
+ }finally{btn.disabled=false;btn.textContent='Confirmer le numéro';}
 }
 async function requestPasswordReset(){
  const email=$('email').value.trim();
@@ -2479,6 +2543,7 @@ function showPage(page){
  $('pageTitle').textContent=titles[page]?.[0]||'RICHYPRO IA';
  $('pageKicker').textContent=titles[page]?.[1]||'ANALYSE';
  if(page==='analysis'&&!analysisLoaded&&!analysisLoading) reloadAnalyses();
+ if(page==='settings')renderMemberProfile();
  if(page==='stats')loadPerformanceStats();
  if(page==='standings')openStandingsPage();
  window.scrollTo({top:0,behavior:'smooth'});
@@ -2566,6 +2631,9 @@ document.addEventListener('click',e=>{
 $('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('phoneRecoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
 $('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('phoneRecoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
 $('forgotPassword').addEventListener('click',requestPasswordReset);
+$('sendPhoneChangeCode').addEventListener('click',sendProfilePhoneCode);
+$('verifyProfilePhoneCode').addEventListener('click',verifyProfilePhoneCode);
+$('profilePhoneOtp').addEventListener('keydown',e=>{if(e.key==='Enter')verifyProfilePhoneCode();});
 $('forgotPhonePassword').addEventListener('click',()=>{
  $('authMessage').textContent='';
  $('phoneRecoveryPanel').classList.remove('hidden');
