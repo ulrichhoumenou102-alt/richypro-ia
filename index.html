@@ -1662,7 +1662,15 @@ async function loadSelectedPicks(){
    .order('created_at',{ascending:false})
    .limit(1000));
  if(!runs.length){selectedPicks=[];return;}
- const runIds=runs.map(r=>r.id),runMap=new Map(runs.map(r=>[String(r.id),r]));
+ // Une seule exécution (la plus récente) par match : les exécutions shadow
+ // précédentes restent en base pour l'historique, mais ne se cumulent pas à l'écran.
+ const latestRunByMatch=new Map();
+ runs.forEach(run=>{
+  const matchId=String(run.match_id||'');
+  if(matchId&&!latestRunByMatch.has(matchId))latestRunByMatch.set(matchId,run);
+ });
+ const latestRuns=[...latestRunByMatch.values()];
+ const runIds=latestRuns.map(r=>r.id),runMap=new Map(latestRuns.map(r=>[String(r.id),r]));
  const batches=[];
  for(let i=0;i<runIds.length;i+=100)batches.push(runIds.slice(i,i+100));
  const parts=await Promise.all(batches.map(batch=>safeQuery('Opportunités classiques retenues',
