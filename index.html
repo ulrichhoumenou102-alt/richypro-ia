@@ -2382,11 +2382,17 @@ async function reloadAnalyses(){
  analysisLoading=true;analysisLoaded=false;analysisLoadError='';
  $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement des rencontres…</div>';
  try{
-  analysisMatchRows=await loadAllMatches(date,date);analysisLoaded=true;
   const selected=$('analysisCompetition').value;
+  const [competitionResult,matchRows]=await Promise.all([
+   db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000),
+   loadAllMatches(date,date)
+  ]);
+  if(competitionResult.error)throw competitionResult.error;
+  competitions=competitionResult.data||[];
+  analysisMatchRows=matchRows;analysisLoaded=true;
   $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
   if(competitions.some(c=>String(c.id)===selected))$('analysisCompetition').value=selected;
- }catch(e){console.error('Chargement des matchs de la section Analyse',e);analysisMatchRows=[];analysisLoaded=true;analysisLoadError=e?.message||'Erreur inconnue';}
+ }catch(e){console.error('Chargement des championnats et matchs de la section Analyse',e);analysisMatchRows=[];analysisLoaded=true;analysisLoadError=e?.message||'Erreur inconnue';}
  finally{analysisLoading=false;renderAnalysis();}
 }
 window.reloadRichyAnalyses=reloadAnalyses;
