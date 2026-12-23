@@ -1314,9 +1314,9 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
    <input class="matches-search" id="matchSearch" placeholder="Rechercher une équipe…" aria-label="Rechercher une équipe">
    <div class="matches-select-row">
     <div class="standing-select-wrap league-filter-wrap">
-     <button class="standing-select-trigger" id="competitionFilterTrigger" type="button" aria-expanded="false">🏆 Toutes les compétitions <span>⌄</span></button>
+     <button class="standing-select-trigger" id="competitionFilterTrigger" type="button" aria-expanded="false">🏆 Compétitions <span>⌄</span></button>
      <div class="standing-select-menu hidden" id="competitionFilterMenu"></div>
-     <select id="competitionFilter" class="standing-native-select" aria-label="Compétition"><option value="">Toutes les compétitions</option></select>
+     <select id="competitionFilter" class="standing-native-select" aria-label="Compétitions"><option value="">Compétitions</option></select>
     </div>
     <select id="statusFilter" aria-label="Statut du match">
      <option value="all" selected>Tous les statuts</option><option value="upcoming">À venir</option><option value="live">En direct</option>
@@ -1335,9 +1335,9 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
   <button class="btn analysis-refresh" id="analysisRefresh" type="button">↻ Actualiser</button>
   <input id="analysisSearch" class="analysis-search" placeholder="Rechercher une équipe…" aria-label="Rechercher une équipe">
   <div class="analysis-control league-filter-wrap"><span>Championnat</span><div class="standing-select-wrap">
-   <button class="standing-select-trigger" id="analysisCompetitionTrigger" type="button" aria-expanded="false">🏆 Tous les championnats <span>⌄</span></button>
+   <button class="standing-select-trigger" id="analysisCompetitionTrigger" type="button" aria-expanded="false">🏆 Championnats <span>⌄</span></button>
    <div class="standing-select-menu hidden" id="analysisCompetitionMenu"></div>
-   <select id="analysisCompetition" class="standing-native-select" aria-label="Championnat"><option value="">Tous les championnats</option></select>
+   <select id="analysisCompetition" class="standing-native-select" aria-label="Championnats"><option value="">Championnats</option></select>
   </div></div>
  </div>
  <div class="analysis-gold-notice">Seules les sélections classiques retenues par le moteur figurent dans les opportunités. Les marchés statistiques en sont exclus.</div>
@@ -1803,9 +1803,9 @@ async function switchMatchSport(sport){
   catch(e){basketballLoadError=e?.message||'Erreur inconnue';}
  }
  const options=activeMatchSport==='basketball'?basketballCompetitions:competitions,selected=$('competitionFilter').value;
- $('competitionFilter').innerHTML='<option value="">Toutes les compétitions</option>'+options.map(c=>activeMatchSport==='basketball'?'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>':'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+ $('competitionFilter').innerHTML='<option value="">Compétitions</option>'+options.map(c=>activeMatchSport==='basketball'?'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>':'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
  if(options.some(c=>String(activeMatchSport==='basketball'?c.provider_league_id:c.id)===selected))$('competitionFilter').value=selected;
-  renderLeagueFilter('competitionFilter','competitionFilterMenu','competitionFilterTrigger',options,activeMatchSport==='basketball'?'provider_league_id':'id','Toutes les compétitions');
+  renderLeagueFilter('competitionFilter','competitionFilterMenu','competitionFilterTrigger',options,activeMatchSport==='basketball'?'provider_league_id':'id','Compétitions');
   matchPage=0;renderMatchList();
 }
 
@@ -2417,7 +2417,7 @@ document.addEventListener('click',e=>{
   closeLeagueFilterMenus();
   const isMatch=id==='competitionFilter',sport=isMatch?activeMatchSport:analysisSport;
   const items=isMatch?(sport==='basketball'?basketballCompetitions:competitions):(sport==='basketball'?analysisBasketballCompetitions:competitions);
-  renderLeagueFilter(id,isMatch?'competitionFilterMenu':'analysisCompetitionMenu',isMatch?'competitionFilterTrigger':'analysisCompetitionTrigger',items,sport==='basketball'?'provider_league_id':'id',isMatch?'Toutes les compétitions':'Tous les championnats');
+  renderLeagueFilter(id,isMatch?'competitionFilterMenu':'analysisCompetitionMenu',isMatch?'competitionFilterTrigger':'analysisCompetitionTrigger',items,sport==='basketball'?'provider_league_id':'id',isMatch?'Compétitions':'Championnats');
   return;
  }
  if(!e.target.closest('.league-filter-wrap'))closeLeagueFilterMenus();
@@ -2463,9 +2463,9 @@ async function reloadAnalyses(){
     clubs.push(...(data||[]));
    }
    analysisBasketballTeams=clubs;
-   $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+analysisBasketballCompetitions.map(c=>'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>').join('');
+   $('analysisCompetition').innerHTML='<option value="">Championnats</option>'+analysisBasketballCompetitions.map(c=>'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>').join('');
    if(analysisBasketballCompetitions.some(c=>String(c.provider_league_id)===selected))$('analysisCompetition').value=selected;
-   renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',analysisBasketballCompetitions,'provider_league_id','Tous les championnats');
+   renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',analysisBasketballCompetitions,'provider_league_id','Championnats');
   }else{
    // Charger et afficher les compétitions indépendamment des matchs du jour.
    // Ainsi, un jour sans rencontre ou un souci de chargement des matchs
@@ -2478,10 +2478,10 @@ async function reloadAnalyses(){
    if(competitionResult.error)throw competitionResult.error;
    competitions=competitionResult.data||[];
    $('analysisCompetition').innerHTML=
-    '<option value="">Tous les championnats ('+competitions.length+')</option>'+
+    '<option value="">Championnats ('+competitions.length+')</option>'+
     competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
    if(competitions.some(c=>String(c.id)===selected))$('analysisCompetition').value=selected;
-   renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',competitions,'id','Tous les championnats');
+   renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',competitions,'id','Championnats');
    analysisMatchRows=await loadAllMatches(date,date);
   }
   analysisLoaded=true;
