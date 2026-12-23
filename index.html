@@ -108,6 +108,9 @@ th{color:var(--muted);font-weight:600}
 .coupon-group-title{font-size:16px;margin:0 0 12px}
 .footer-note{font-size:11px;color:var(--muted);text-align:center;margin:25px 0}
 /* CLASSEMENTS */
+.standing-sport-switch{display:flex;gap:9px;margin:16px 0 4px;flex-wrap:wrap}
+.standing-sport-switch .sport-choice{flex:1;min-width:130px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#0b192a;color:var(--muted);font-weight:800}
+.standing-sport-switch .sport-choice.active{background:#172b40;color:#e8bd61;border-color:#c89d48}
 .standings-page{padding-top:4px}
 .standings-heading{margin:8px 0 24px}
 .standings-kicker{color:#e8bd61;font-size:12px;font-weight:900;letter-spacing:.16em}
@@ -1366,9 +1369,13 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 
   <section id="page-standings" class="page hidden standings-page">
    <div class="standings-heading">
-    <div class="standings-kicker">PERFORMANCES FOOTBALL</div>
+    <div class="standings-kicker">PERFORMANCES FOOTBALL &amp; BASKETBALL</div>
     <h2>Classements</h2>
     <p>Classements calculés à partir des résultats confirmés de la saison en cours</p>
+   </div>
+   <div class="standing-sport-switch" id="standingSportSwitch">
+    <button type="button" class="sport-choice active" data-standing-sport="football">⚽ Football</button>
+    <button type="button" class="sport-choice" data-standing-sport="basketball">🏀 Basketball</button>
    </div>
    <div class="standings-filters">
     <div class="standing-select-wrap">
@@ -1444,6 +1451,7 @@ const $=id=>document.getElementById(id);
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
 let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
+let standingFootballCompetitions=[],standingBasketballCompetitions=[],activeStandingSport='football';
  let analysisRows=[];
 let analysisLoaded=false,analysisLoading=false,analysisLoadError='';
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
@@ -2155,31 +2163,39 @@ function closeStandingMenus(){
 function fillStandingFilters(){
  const country=$('standingCountry'),competitionSelect=$('standingCompetition');
  if(!country||!competitionSelect)return;
+ const source=activeStandingSport==='basketball'?standingBasketballCompetitions:standingFootballCompetitions;
  const previousCountry=country.value,previousComp=competitionSelect.value;
- const countries=[...new Set(competitions.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+ const countries=[...new Set(source.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
  country.innerHTML='<option value="">Tous les pays</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
  if(countries.includes(previousCountry))country.value=previousCountry;
- const available=competitions.filter(c=>!country.value||c.country===country.value).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
- competitionSelect.innerHTML='<option value="">Choisir une compétition</option>'+available.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
- if(available.some(c=>String(c.id)===previousComp))competitionSelect.value=previousComp;
+ const available=source.filter(c=>!country.value||c.country===country.value).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+ const optionId=c=>activeStandingSport==='basketball'?'basketball:'+c.provider_league_id:'football:'+c.id;
+ competitionSelect.innerHTML='<option value="">Choisir une compétition</option>'+available.map(c=>'<option value="'+esc(optionId(c))+'">'+esc(c.name)+'</option>').join('');
+ if(available.some(c=>optionId(c)===previousComp))competitionSelect.value=previousComp;
  const countryMenu=$('standingCountryMenu'),competitionMenu=$('standingCompetitionMenu');
  if(countryMenu)countryMenu.innerHTML='<button type="button" class="standing-option '+(!country.value?'active':'')+'" data-standing-country="">🌍 Tous les pays</button>'+countries.map(c=>'<button type="button" class="standing-option '+(country.value===c?'active':'')+'" data-standing-country="'+esc(c)+'">'+countryFlag(c)+' '+esc(c)+'</button>').join('');
- if(competitionMenu)competitionMenu.innerHTML='<button type="button" class="standing-option '+(!competitionSelect.value?'active':'')+'" data-standing-competition="">🏆 Choisir une compétition</button>'+available.map(c=>'<button type="button" class="standing-option '+(String(c.id)===competitionSelect.value?'active':'')+'" data-standing-competition="'+esc(c.id)+'">'+standingCompetitionIcon(c)+'<span>'+esc(c.name)+'</span></button>').join('');
+ if(competitionMenu)competitionMenu.innerHTML='<button type="button" class="standing-option '+(!competitionSelect.value?'active':'')+'" data-standing-competition="">🏆 Choisir une compétition</button>'+available.map(c=>'<button type="button" class="standing-option '+(optionId(c)===competitionSelect.value?'active':'')+'" data-standing-competition="'+esc(optionId(c))+'">'+standingCompetitionIcon(c)+'<span>'+esc(c.name)+'</span></button>').join('');
  const countryTrigger=$('standingCountryTrigger'),compTrigger=$('standingCompetitionTrigger');
  if(countryTrigger)countryTrigger.innerHTML=(country.value?countryFlag(country.value)+' '+esc(country.value):'🌍 Tous les pays')+' <span>⌄</span>';
- const selected=available.find(c=>String(c.id)===competitionSelect.value);
+ const selected=available.find(c=>optionId(c)===competitionSelect.value);
  if(compTrigger)compTrigger.innerHTML=(selected?standingCompetitionIcon(selected)+'<span>'+esc(selected.name)+'</span>':'🏆 Choisir une compétition')+' <span>⌄</span>';
 }
 async function loadStandingCompetitions(){
  if(!db||!user)return;
- const {data,error}=await db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000);
- if(error)throw error;
- competitions=data||[];
+ const now=new Date(),seasonStartYear=String(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1),seasonPrefix=seasonStartYear+'-';
+ const [footballResult,basketballResult,basketballGamesResult]=await Promise.all([
+  safeQuery('Compétitions Football',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000)),
+  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',seasonPrefix+'%').order('name').limit(500)),
+  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',seasonPrefix+'%').limit(5000))
+ ]);
+ standingFootballCompetitions=footballResult||[];
+ const activeBasketballSeasons=new Set((basketballGamesResult||[]).map(m=>String(m.provider_league_id)+'|'+String(m.season)));
+ standingBasketballCompetitions=(basketballResult||[]).filter(c=>activeBasketballSeasons.has(String(c.provider_league_id)+'|'+String(c.season))).map(c=>({...c,pitchapi_season:c.season}));
  fillStandingFilters();
 }
 async function openStandingsPage(){
  try{
-  if(!competitions.length)await loadStandingCompetitions();
+  if(!standingFootballCompetitions.length&&!standingBasketballCompetitions.length)await loadStandingCompetitions();
   fillStandingFilters();
   if($('standingCompetition').value)await loadStandings();
   else{
@@ -2193,18 +2209,21 @@ async function openStandingsPage(){
  }
 }
 async function loadStandings(){
- const competitionId=$('standingCompetition').value;
+ if(activeStandingSport==='basketball')return loadBasketballStandings();
+ return loadFootballStandings();
+}
+async function loadFootballStandings(){
+ const competitionId=$('standingCompetition').value.replace(/^football:/,'');
  const notice=$('standingNotice'),target=$('standingTable');
  if(!competitionId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition pour afficher son classement.';return;}
- const selectedCompetition=competitions.find(c=>String(c.id)===String(competitionId));
+ const selectedCompetition=standingFootballCompetitions.find(c=>String(c.id)===String(competitionId));
  const season=String(selectedCompetition?.pitchapi_season||'').trim();
  let seasonStart=null,seasonEnd=null,seasonLabel=season;
  const split=season.match(/^(\d{4})\/(\d{4})$/);
  const annual=season.match(/^(\d{4})$/);
  if(split){seasonStart=split[1]+'-07-01';seasonEnd=split[2]+'-07-01';}
  else if(annual){seasonStart=annual[1]+'-01-01';seasonEnd=(Number(annual[1])+1)+'-01-01';}
- notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés de la saison '+(seasonLabel||'disponible')+'…';
- target.classList.add('hidden');
+ notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés de la saison '+(seasonLabel||'disponible')+'…';target.classList.add('hidden');
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
@@ -2223,9 +2242,7 @@ async function loadStandings(){
   rows.forEach(m=>{
    const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
    h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
-   if(hs>as){h.w++;h.pts+=3;a.l++;}
-   else if(hs<as){a.w++;a.pts+=3;h.l++;}
-   else{h.d++;a.d++;h.pts++;a.pts++;}
+   if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}
   });
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
@@ -2233,7 +2250,45 @@ async function loadStandings(){
   target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+(seasonLabel||'disponible')+' pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
-
+async function loadBasketballStandings(){
+ const leagueId=$('standingCompetition').value.replace(/^basketball:/,'');
+ const notice=$('standingNotice'),target=$('standingTable');
+ if(!leagueId){target.classList.add('hidden');notice.classList.remove('hidden');notice.textContent='Choisissez une compétition de basketball pour afficher son classement.';return;}
+ const comp=standingBasketballCompetitions.find(c=>String(c.provider_league_id)===String(leagueId));
+ const season=String(comp?.season||'').trim();
+ if(!comp||!season){target.classList.add('hidden');notice.textContent='Saison de basketball indisponible pour cette compétition.';return;}
+ notice.classList.remove('hidden');notice.textContent='Calcul du classement Basketball · '+season+'…';target.classList.add('hidden');
+ try{
+  const rows=[];let offset=0;const size=1000;
+  while(true){
+   const query=db.from('basketball_matches').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('provider_league_id',Number(leagueId)).eq('season',season).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   const part=await safeQuery('Résultats Basketball pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1));
+   rows.push(...part);if(part.length<size)break;offset+=size;
+  }
+  if(!rows.length){notice.textContent='Aucun match terminé avec score confirmé pour '+comp.name+' · '+season+'. Le classement apparaîtra dès que des résultats fiables seront disponibles.';return;}
+  const ids=[...new Set(rows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(id=>id!==null&&id!==undefined))];
+  const clubMap=new Map();
+  for(let i=0;i<ids.length;i+=500){
+   const part=await safeQuery('Équipes Basketball du classement',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').in('provider_team_id',ids.slice(i,i+500)));
+   part.forEach(t=>clubMap.set(String(t.provider_team_id),t));
+  }
+  const table=new Map();
+  const ensure=id=>{
+   const key=String(id),club=clubMap.get(key)||{provider_team_id:id,name:'Équipe'};
+   if(!table.has(key))table.set(key,{key,representative:club,played:0,w:0,l:0,pf:0,pa:0});
+   return table.get(key);
+  };
+  rows.forEach(m=>{
+   const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
+   h.played++;a.played++;h.pf+=hs;h.pa+=as;a.pf+=as;a.pa+=hs;
+   if(hs>as)h.w++;else if(hs<as)a.w++;
+  });
+  const sorted=[...table.values()].map(r=>({...r,l:r.played-r.w,winPct:r.played?r.w/r.played:0,diff:r.pf-r.pa})).sort((a,b)=>b.winPct-a.winPct||b.w-a.w||b.diff-a.diff||b.pf-a.pf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
+  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>V</th><th>D</th><th>V%</th><th>Pour</th><th>Contre</th><th>Diff.</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+((r.winPct*100).toFixed(1))+'%</td><td>'+r.pf+'</td><td>'+r.pa+'</td><td>'+(r.diff>0?'+':'')+r.diff+'</td></tr>').join('')+'</tbody></table>';
+  target.classList.remove('hidden');
+  notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+season+' pris en compte. Classement indicatif calculé sur les victoires, défaites et écarts de points ; il ne remplace pas le classement officiel de la ligue.';
+ }catch(e){notice.textContent='Impossible de calculer ce classement Basketball : '+(e.message||'erreur inconnue');}
+}
 function renderAll(){
  renderHome();
  renderMatchList();
@@ -2255,7 +2310,7 @@ function showPage(page){
   matches:['Matchs','CALENDRIER ET RÉSULTATS'],
   analysis:['Analyses','OPPORTUNITÉS ET PROBABILITÉS'],
   coupons:['Coupons','PUBLICATIONS ET HISTORIQUE'],
-  standings:['Classements','PERFORMANCES FOOTBALL'],
+  standings:['Classements','PERFORMANCES FOOTBALL & BASKETBALL'],
   plus:['Plus','OUTILS ET COMPTE'],
   settings:['Paramètres','PRÉFÉRENCES ET SÉCURITÉ'],
   stats:['Statistiques','PERFORMANCE DES SÉLECTIONS'],
@@ -2344,6 +2399,12 @@ $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('plusLogout')?.addEventListener('click',()=> $('logout').click());
+document.querySelectorAll('[data-standing-sport]').forEach(button=>button.addEventListener('click',async()=>{
+ const next=button.dataset.standingSport;if(!next||next===activeStandingSport)return;
+ activeStandingSport=next;document.querySelectorAll('[data-standing-sport]').forEach(b=>b.classList.toggle('active',b.dataset.standingSport===next));
+ $('standingCountry').value='';$('standingCompetition').value='';$('standingTable').classList.add('hidden');$('standingNotice').classList.remove('hidden');$('standingNotice').textContent='Chargement des compétitions '+(next==='basketball'?'Basketball':'Football')+'…';
+ try{if(!standingFootballCompetitions.length&&!standingBasketballCompetitions.length)await loadStandingCompetitions();fillStandingFilters();$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}catch(e){$('standingNotice').textContent='Impossible de charger les compétitions : '+(e.message||'erreur inconnue');}
+}));
 $('standingRefresh')?.addEventListener('click',()=>{if(!$('standingCompetition').value){openStandingsPage();return;}loadStandings();});
 $('standingCountry')?.addEventListener('change',()=>{fillStandingFilters();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}});
 $('standingCompetition')?.addEventListener('change',loadStandings);
