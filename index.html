@@ -2030,7 +2030,7 @@ function renderAnalysis(){
   if(competitionId&&String(m.competition_id)!==String(competitionId))return false;
   return !query||(home+' '+away+' '+(c?.name||'')).toLocaleLowerCase('fr').includes(query);
  });
- if(!visible.length){list.innerHTML='<div class="empty">Aucun match disponible pour cette date et ces filtres.</div>';return;}
+ if(!visible.length){list.innerHTML='<div class="empty">Aucun match de football prévu pour cette date et ces filtres. Les championnats actifs restent disponibles dans le filtre.</div>';return;}
  list.innerHTML=visible.map(m=>{
   const c=competition(m.competition_id),picks=selectedPicks.filter(p=>String(p.match_id)===String(m.id)).slice().sort((a,b)=>Number(a.rank||99)-Number(b.rank||99)).slice(0,3);
   const st=matchStatus(m),hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
@@ -2425,15 +2425,21 @@ async function reloadAnalyses(){
    $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+analysisBasketballCompetitions.map(c=>'<option value="'+esc(c.provider_league_id)+'">'+esc(c.name)+'</option>').join('');
    if(analysisBasketballCompetitions.some(c=>String(c.provider_league_id)===selected))$('analysisCompetition').value=selected;
   }else{
-   const [competitionResult,matchRows]=await Promise.all([
-    db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000),
-    loadAllMatches(date,date)
-   ]);
+   // Charger et afficher les compétitions indépendamment des matchs du jour.
+   // Ainsi, un jour sans rencontre ou un souci de chargement des matchs
+   // ne laisse jamais le filtre des championnats vide.
+   const competitionResult=await db.from('competitions')
+    .select('id,name,country,logo_url,is_active')
+    .eq('is_active',true)
+    .order('name')
+    .limit(1000);
    if(competitionResult.error)throw competitionResult.error;
    competitions=competitionResult.data||[];
-   analysisMatchRows=matchRows;
-   $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+   $('analysisCompetition').innerHTML=
+    '<option value="">Tous les championnats ('+competitions.length+')</option>'+
+    competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
    if(competitions.some(c=>String(c.id)===selected))$('analysisCompetition').value=selected;
+   analysisMatchRows=await loadAllMatches(date,date);
   }
   analysisLoaded=true;
  }catch(e){
