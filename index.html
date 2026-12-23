@@ -1892,9 +1892,9 @@ function startLanguageObserver(){
 function settingsStorageKey(){return 'richypro_settings_'+(user?.id||'guest');}
 function readSettings(){try{return JSON.parse(localStorage.getItem(settingsStorageKey())||'{}');}catch(_){return {};}}
 function ensureFrenchOpeningDefault(){
- // Rétablit une seule fois le français par défaut sur les appareils déjà utilisés.
- // Ensuite, le choix manuel de langue du membre est conservé.
- const marker='richypro_language_default_fr_v2';
+ // Applique le français une seule fois par compte après cette mise à jour.
+ // Le choix manuel du membre est ensuite conservé.
+ const marker='richypro_language_default_fr_v3_'+(user?.id||'guest');
  try{
   if(localStorage.getItem(marker)==='1')return;
   saveSettings({language:'fr'});
