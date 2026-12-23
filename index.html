@@ -1582,8 +1582,14 @@ async function safeQuery(label,query){
 }
 
 async function loadUnifiedAnalyses(){
- const from=$('analysisDateFrom').value;
+ // Historique visible glissant de 7 jours : les anciennes analyses restent en base.
+ const historyCutoff=addDays(todayLocal(),-7);
+ let from=$('analysisDateFrom').value;
  const to=$('analysisDateTo').value;
+ if(!from||from<historyCutoff){
+  from=historyCutoff;
+  $('analysisDateFrom').value=historyCutoff;
+ }
 
  if(!from||!to||from>to){
   analysisRows=[];
@@ -2027,7 +2033,10 @@ function renderAnalysis(){
  refreshAnalysisMarketOptions();
  const dateFrom=$('analysisDateFrom'),dateTo=$('analysisDateTo'),now=new Date();
  const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- if(!dateFrom.value)dateFrom.value=localDate(now);
+ if(!dateFrom.value)dateFrom.value=addDays(todayLocal(),-7);
+ const historyCutoff=addDays(todayLocal(),-7);
+ dateFrom.min=historyCutoff;
+ if(dateFrom.value<historyCutoff)dateFrom.value=historyCutoff;
  if(!dateTo.value){const end=new Date(now);end.setDate(end.getDate()+7);dateTo.value=localDate(end);}
  const from=dateFrom.value,to=dateTo.value,competitionFilter=$('analysisCompetition').value;
  const q=($('analysisSearch').value||'').toLowerCase().trim(),market=$('marketFilter').value,groups={};
