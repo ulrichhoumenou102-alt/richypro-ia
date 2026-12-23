@@ -1465,7 +1465,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
     <p class="muted small">Les notifications ne sont pas encore reliées à un service. Aucun réglage ne sera présenté comme actif avant leur mise en place.</p>
    </div>
    <div class="panel settings-panel"><h3>🌐 Langue</h3>
-    <label class="field">Langue de l’interface<select id="interfaceLanguage"><option value="fr">Français</option><option value="en" disabled>English — bientôt disponible</option></select></label>
+    <label class="field">Langue de l’interface<select id="interfaceLanguage"><option value="fr">Français</option><option value="en">English</option></select></label>
     <p class="muted small">L’interface est actuellement disponible en français.</p>
    </div>
    <div class="panel settings-panel"><h3>🎨 Apparence</h3>
@@ -1633,6 +1633,7 @@ function showApp(){
  $('appScreen').classList.remove('hidden');
  $('appScreen').style.removeProperty('display');
  $('userLabel').textContent=user.email||'Membre';
+ applyLanguage(readSettings().language||'fr');startLanguageObserver();
 }
 function showAuth(){
  document.body.classList.add('auth-only');
@@ -1651,6 +1652,153 @@ function showRecovery(){
  $('authSubtitle').textContent='Terminez la récupération de votre compte.';
  $('recoveryMessage').textContent='';
 }
+const I18N_EN = {
+"RICHYPRO IA — Football Intelligence":"RICHYPRO IA — Football Intelligence",
+"Connexion membre":"Member login","Connectez-vous pour accéder à la plateforme.":"Sign in to access the platform.",
+"Nom affiché":"Display name","Adresse e-mail":"Email address","Mot de passe":"Password","Se connecter":"Sign in","Connexion":"Login","Créer un compte":"Create an account",
+"Réinitialiser par e-mail":"Reset by email","Réinitialiser le mot de passe":"Reset password","Choisissez un nouveau mot de passe pour votre compte.":"Choose a new password for your account.",
+"Nouveau mot de passe":"New password","Confirmer le mot de passe":"Confirm password","Enregistrer le nouveau mot de passe":"Save new password",
+"ANALYSE · PRÉDICTION SPORTIVE":"ANALYSIS · SPORTS PREDICTION","Accueil":"Home","Matchs":"Matches","Analyses":"Analysis","Classements":"Standings","Statistiques":"Statistics","Plus":"More","Déconnexion":"Log out",
+"Analyse • Prédiction sportive":"Analysis • Sports prediction","Système actif":"System active","Actualiser":"Refresh","Boostez vos analyses avec l’intelligence artificielle":"Enhance your analysis with artificial intelligence",
+"Explorez RICHYPRO IA":"Explore RICHYPRO IA","Match":"Match","Consultez les rencontres, les scores et les calendriers.":"View fixtures, scores and schedules.","Voir les matchs":"View matches",
+"Classement":"Standings","Suivez les classements et les performances.":"Track standings and performance.","Voir les classements":"View standings","Coupons du jour":"Daily coupons","Voir tous":"View all",
+"Chargement des coupons du jour…":"Loading today's coupons…","CENTRE DES RENCONTRES":"MATCH CENTER","Calendrier et scores — données des fournisseurs connectés":"Fixtures and scores — data from connected providers",
+"⚽ Football":"⚽ Football","🏀 Basketball":"🏀 Basketball","Date des rencontres":"Match date","↻ Actualiser":"↻ Refresh","🏆 Compétitions":"🏆 Competitions","Compétitions":"Competitions",
+"Tous les statuts":"All statuses","À venir":"Upcoming","En direct":"Live","Terminés":"Finished","Reportés":"Postponed","Annulés":"Cancelled","Chargement des rencontres…":"Loading matches…","Charger plus":"Load more",
+"MOTEUR DE PRÉDICTION":"PREDICTION ENGINE","Analyses IA":"AI analysis","Marchés distincts selon le sport sélectionné":"Markets vary by selected sport","Date des matchs":"Match date","Championnat":"League",
+"🏆 Championnats":"🏆 Leagues","Championnats":"Leagues","Seules les sélections classiques retenues par le moteur figurent dans les opportunités. Les marchés statistiques en sont exclus.":"Only standard selections retained by the engine appear in opportunities. Statistical markets are excluded.",
+"OPPORTUNITÉS CLASSIQUES":"STANDARD OPPORTUNITIES","Choisissez une date puis appuyez sur Actualiser.":"Choose a date, then tap Refresh.",
+"FILTRES STATISTIQUES — INDÉPENDANTS":"INDEPENDENT STATISTICAL FILTERS","Marché statistique":"Statistical market","Tous les marchés statistiques":"All statistical markets",
+"Corners":"Corners","Cartons jaunes":"Yellow cards","Cartons rouges":"Red cards","Tirs":"Shots","Tirs cadrés":"Shots on target","Fautes":"Fouls",
+"Zone":"Scope","Domicile, extérieur ou total":"Home, away or total","Domicile":"Home","Extérieur":"Away",
+"Aucune projection statistique enregistrée pour le moment. Ces marchés ne seront jamais ajoutés aux opportunités classiques.":"No statistical projections have been recorded yet. These markets will never be added to standard opportunities.",
+"Publications":"Published","Chargement des coupons…":"Loading coupons…","Historique des coupons publiés":"Published coupon history","Chargement de l’historique…":"Loading history…",
+"PERFORMANCES FOOTBALL &amp; BASKETBALL":"FOOTBALL &amp; BASKETBALL PERFORMANCE","Classements calculés à partir des résultats confirmés de la saison en cours":"Standings calculated from confirmed results for the current season",
+"Pays / région":"Country / region","🌍 Tous les pays":"🌍 All countries","Tous les pays":"All countries","Compétition":"Competition","🏆 Choisir une compétition":"🏆 Choose a competition",
+"Choisir une compétition":"Choose a competition","Choisissez une compétition pour consulter les données disponibles.":"Choose a competition to view available data.",
+"Outils et compte":"Tools and account","Consultez les coupons publiés et leurs résultats.":"View published coupons and their results.","Ouvrir les coupons →":"Open coupons →",
+"Paramètres":"Settings","Préférences et sécurité du compte.":"Account preferences and security.","Gérer les paramètres →":"Manage settings →",
+"Retrouvez ici vos coupons publiés et gérez votre profil, vos préférences d’affichage et la sécurité de votre compte.":"Find your published coupons here and manage your profile, display preferences and account security.",
+"Profil et paramètres":"Profile and settings","Espace membre":"Member area","👤 Profil membre":"👤 Member profile",
+"L’adresse e-mail sert à la connexion. Sa modification nécessite une confirmation par e-mail.":"Your email address is used to sign in. Changing it requires email confirmation.",
+"Photo de profil":"Profile picture","JPG, PNG ou WebP · 2 Mo maximum":"JPG, PNG or WebP · 2 MB maximum","Enregistrer la photo":"Save picture","Enregistrer le profil":"Save profile",
+"🔔 Notifications":"🔔 Notifications","Nouveaux coupons":"New coupons","Alerte lors de la publication de coupons.":"Alert when new coupons are published.",
+"Résultats des matchs":"Match results","Alerte lorsque les résultats sont confirmés.":"Alert when match results are confirmed.",
+"Bientôt disponible":"Coming soon","Les notifications ne sont pas encore reliées à un service. Aucun réglage ne sera présenté comme actif avant leur mise en place.":"Notifications are not yet connected to a delivery service. No setting will be shown as active until they are implemented.",
+"🌐 Langue":"🌐 Language","Langue de l’interface":"Interface language","Français":"French","English — bientôt disponible":"English",
+"L’interface est actuellement disponible en français.":"The interface is currently available in French.","🎨 Apparence":"🎨 Appearance","Thème":"Theme","Sombre":"Dark","Clair":"Light",
+"Le thème choisi est mémorisé sur cet appareil.":"Your selected theme is saved on this device.","🔐 Sécurité du compte":"🔐 Account security",
+"Mettre à jour le mot de passe":"Update password","La modification est effectuée par le service sécurisé d’authentification.":"This change is handled by the secure authentication service.",
+"ℹ️ À propos de RICHYPRO IA":"ℹ️ About RICHYPRO IA","Plateforme d’analyse sportive consacrée au football et au basketball.":"A sports analysis platform dedicated to football and basketball.",
+"Version : 1.0 · Les analyses et probabilités sont indicatives et ne garantissent aucun résultat.":"Version: 1.0 · Analysis and probabilities are indicative and do not guarantee any outcome.",
+"Conditions d’utilisation":"Terms of use","RICHYPRO IA fournit des informations et analyses sportives à titre indicatif. L’utilisateur reste responsable de ses décisions. Les données peuvent être indisponibles, retardées ou corrigées par les fournisseurs.":"RICHYPRO IA provides sports information and analysis for guidance only. Users remain responsible for their decisions. Data may be unavailable, delayed or corrected by providers.",
+"Se déconnecter":"Log out","Statistiques des sélections":"Selection statistics","Données enregistrées":"Recorded data","Sélections évaluées":"Selections evaluated",
+"Sélections gagnantes":"Winning selections","Taux de réussite":"Success rate","En attente":"Pending","Chargement des statistiques…":"Loading statistics…",
+"Performance par marché":"Performance by market","← Retour aux matchs":"← Back to matches","RICHYPRO IA · Football Intelligence Platform":"RICHYPRO IA · Football Intelligence Platform","Stats":"Stats",
+"Opportunités disponibles":"Available opportunities","Aucune sélection enregistrée pour ce match. Aucune probabilité ne sera inventée.":"No selections are recorded for this match. No probability will be fabricated.",
+"Compétition":"Competition","Sélections":"Selections","Non identifiée":"Unidentified","Équipe":"Team",
+"Chargement des analyses…":"Loading analysis…","Les analyses de la semaine suivante ne sont pas encore ouvertes. Elles seront disponibles après le prochain cycle de mise à jour.":"Analysis for the following week is not open yet. It will be available after the next update cycle.",
+"Les projections de la semaine suivante ne sont pas encore disponibles.":"Projections for the following week are not yet available.",
+"Cycle hebdomadaire :":"Weekly cycle:","Consultation du":"Viewing","Aucune analyse disponible.":"No analysis available.",
+"Impossible de charger les rencontres.":"Unable to load matches.","Erreur inconnue":"Unknown error","Service de connexion indisponible.":"Sign-in service unavailable.",
+"Saisissez votre adresse e-mail avant de demander la réinitialisation.":"Enter your email address before requesting a reset.",
+"Service indisponible. Rechargez la page.":"Service unavailable. Reload the page.",
+"Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé. Vérifiez aussi vos courriers indésirables.":"If this address matches an account, a reset link will be sent. Also check your spam folder.",
+"Impossible d’envoyer le lien de réinitialisation.":"Unable to send the reset link.","Envoi…":"Sending…",
+"Saisissez un nom affiché.":"Enter a display name.","Profil enregistré.":"Profile saved.","Impossible d’enregistrer le profil.":"Unable to save profile.",
+"Choisissez une image.":"Choose an image.","Connectez-vous pour continuer.":"Sign in to continue.",
+"Format non accepté ou image supérieure à 2 Mo.":"Unsupported format or image larger than 2 MB.",
+"Envoi de la photo…":"Uploading picture…","Photo de profil mise à jour.":"Profile picture updated.","Impossible d’enregistrer la photo.":"Unable to save picture.",
+"Le mot de passe doit contenir au moins 6 caractères.":"Password must contain at least 6 characters.",
+"Les deux mots de passe ne correspondent pas.":"The passwords do not match.","Mot de passe mis à jour.":"Password updated.",
+"Échec de la mise à jour du mot de passe.":"Unable to update password.","Déconnexion…":"Logging out…",
+"Déconnexion non confirmée : ":"Logout not confirmed: ","réessayez.":"please try again.",
+"Choisissez une compétition de basketball pour afficher son classement.":"Choose a basketball competition to view its standings.",
+"Saison de basketball indisponible pour cette compétition.":"Basketball season unavailable for this competition.",
+"Aucun match terminé avec score confirmé pour ":"No completed match with a confirmed score for ",
+"Le classement apparaîtra dès que des résultats fiables seront disponibles.":"Standings will appear when reliable results become available.",
+"Impossible de calculer ce classement : ":"Unable to calculate these standings: ",
+"Impossible de calculer ce classement Basketball : ":"Unable to calculate these basketball standings: ",
+"Chargement des compétitions ":"Loading competitions ","Choisissez une compétition pour consulter les données disponibles.":"Choose a competition to view available data.",
+"Résultats confirmés":"Confirmed results","Match terminé":"Match finished","À confirmer":"To be confirmed",
+"Analyse indisponible":"Analysis unavailable","Aucune donnée disponible":"No data available","Aucun match trouvé.":"No matches found.",
+"Chargement…":"Loading…","Actualisation…":"Refreshing…","Enregistré":"Saved","Échec":"Failed","Erreur":"Error",
+"Prudent":"Conservative","Équilibré":"Balanced","Audacieux":"Aggressive","Probabilité":"Probability","Fiabilité":"Reliability",
+"Statut":"Status","Date":"Date","Heure":"Time","Score":"Score","Résultat":"Result","Marché":"Market","Sélection":"Selection",
+"Accueil":"Home","Détail du match":"Match details","FICHE MATCH":"MATCH DETAILS","CALENDRIER ET RÉSULTATS":"FIXTURES & RESULTS",
+"PUBLICATIONS ET HISTORIQUE":"PUBLICATIONS & HISTORY","PERFORMANCES FOOTBALL & BASKETBALL":"FOOTBALL & BASKETBALL PERFORMANCE",
+"OUTILS ET COMPTE":"TOOLS & ACCOUNT","PRÉFÉRENCES ET SÉCURITÉ":"PREFERENCES & SECURITY","PERFORMANCE DES SÉLECTIONS":"SELECTION PERFORMANCE"
+};
+let activeLanguage = "fr";
+function translateTextValue(value, language){
+ const trimmed=value.trim();
+ if(!trimmed)return value;
+ const dict=language==="en"?I18N_EN:null;
+ if(language==="en" && Object.prototype.hasOwnProperty.call(dict,trimmed))return value.replace(trimmed,dict[trimmed]);
+ if(language==="fr"){
+  const back=I18N_EN[trimmed];
+  if(back)return value.replace(trimmed,back);
+  const entry=Object.entries(I18N_EN).find(([,v])=>v===trimmed);
+  if(entry)return value.replace(trimmed,entry[0]);
+ }
+ if(language==="en"){
+  let out=trimmed;
+  out=out.replace(/^Chargement des compétitions (.*)…$/,"Loading $1 competitions…")
+         .replace(/^Chargement des rencontres du (.*)…$/,"Loading matches for $1…")
+         .replace(/^Chargement des analyses du (.*)…$/,"Loading analysis for $1…")
+         .replace(/^Impossible de charger les compétitions : /,"Unable to load competitions: ")
+         .replace(/^Impossible de charger les rencontres : /,"Unable to load matches: ")
+         .replace(/^Aucun match terminé avec score confirmé pour (.*)\. (.*)$/,"No completed match with a confirmed score for $1. $2")
+         .replace(/^Aucune donnée disponible(.*)$/,"No data available$1");
+  if(out!==trimmed)return value.replace(trimmed,out);
+ }
+ return value;
+}
+function applyLanguage(language){
+ activeLanguage=language==="en"?"en":"fr";
+ const root=document.body;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{
+  const tag=node.parentElement?.tagName;
+  if(tag==="SCRIPT"||tag==="STYLE")return;
+  const next=translateTextValue(node.nodeValue,activeLanguage);
+  if(next!==node.nodeValue)node.nodeValue=next;
+ });
+ root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>{
+  ["placeholder","title","aria-label"].forEach(attr=>{
+   const value=el.getAttribute(attr);if(!value)return;
+   const next=translateTextValue(value,activeLanguage);if(next!==value)el.setAttribute(attr,next);
+  });
+ });
+ const selector=document.getElementById("interfaceLanguage");
+ if(selector)selector.value=activeLanguage;
+}
+let languageObserver=null;
+function startLanguageObserver(){
+ if(languageObserver)languageObserver.disconnect();
+ languageObserver=new MutationObserver(records=>{
+  if(activeLanguage!=="en")return;
+  records.forEach(record=>{
+   record.addedNodes?.forEach(node=>{
+    if(node.nodeType===Node.TEXT_NODE){
+     const next=translateTextValue(node.nodeValue,"en");if(next!==node.nodeValue)node.nodeValue=next;
+    }else if(node.nodeType===Node.ELEMENT_NODE){
+     const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),list=[];
+     while(walker.nextNode())list.push(walker.currentNode);
+     list.forEach(n=>{const tag=n.parentElement?.tagName;if(tag==="SCRIPT"||tag==="STYLE")return;const next=translateTextValue(n.nodeValue,"en");if(next!==n.nodeValue)n.nodeValue=next;});
+     if(node.querySelectorAll)node.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v){const n=translateTextValue(v,"en");if(n!==v)el.setAttribute(a,n);}}));
+    }
+   });
+   if(record.type==="attributes"){
+    const el=record.target,attr=record.attributeName,v=el.getAttribute(attr);
+    if(v){const n=translateTextValue(v,"en");if(n!==v)el.setAttribute(attr,n);}
+   }
+  });
+ });
+ languageObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
+}
+
 function settingsStorageKey(){return 'richypro_settings_'+(user?.id||'guest');}
 function readSettings(){try{return JSON.parse(localStorage.getItem(settingsStorageKey())||'{}');}catch(_){return {};}}
 function saveSettings(patch){const next={...readSettings(),...patch};try{localStorage.setItem(settingsStorageKey(),JSON.stringify(next));}catch(e){console.warn('Préférences non sauvegardées',e);}return next;}
@@ -1661,7 +1809,7 @@ function renderMemberProfile(){
  $('profileName').value=metadata.display_name||metadata.full_name||'';
  $('profileEmail').value=user.email||'';
  const avatar=user.user_metadata?.avatar_url||'';const preview=$('profileAvatarPreview');if(preview){preview.hidden=!avatar;preview.src=avatar;}
- const prefs=readSettings();$('interfaceLanguage').value='fr';applyTheme(prefs.theme||'dark');
+ const prefs=readSettings();applyLanguage(prefs.language||'fr');applyTheme(prefs.theme||'dark');
 }
 async function saveMemberProfile(){
  const name=$('profileName').value.trim(),message=$('profileMessage');
@@ -2611,7 +2759,7 @@ $('saveProfile')?.addEventListener('click',saveMemberProfile);
 $('uploadProfileAvatar')?.addEventListener('click',uploadMemberAvatar);
 $('updatePassword')?.addEventListener('click',updateMemberPassword);
 $('interfaceTheme')?.addEventListener('change',e=>{saveSettings({theme:e.target.value});applyTheme(e.target.value);});
-$('interfaceLanguage')?.addEventListener('change',e=>{e.target.value='fr';saveSettings({language:'fr'});});
+$('interfaceLanguage')?.addEventListener('change',e=>{const language=e.target.value==='en'?'en':'fr';saveSettings({language});applyLanguage(language);});
 document.querySelectorAll('[data-standing-sport]').forEach(button=>button.addEventListener('click',async()=>{
  const next=button.dataset.standingSport;if(!next||next===activeStandingSport)return;
  activeStandingSport=next;document.querySelectorAll('[data-standing-sport]').forEach(b=>b.classList.toggle('active',b.dataset.standingSport===next));
