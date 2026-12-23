@@ -2464,24 +2464,24 @@ async function reloadAnalyses(){
  const date=$('analysisDate').value||todayLocal();$('analysisDate').value=date;
  const week=analysisWeekRange(date),currentWeek=analysisWeekRange(todayLocal());
  const weekLabel=$('analysisWeekLabel');
- if(weekLabel)weekLabel.textContent='Semaine du '+dayFmt(week.start)+' au '+dayFmt(week.end);
+ if(weekLabel)weekLabel.textContent='Cycle hebdomadaire : '+dayFmt(week.start)+' au '+dayFmt(week.end)+' · Consultation du '+dayFmt(date);
  if(week.start>currentWeek.start){
   analysisFutureWeekBlocked=true;
   analysisMatchRows=[];analysisBasketballRows=[];analysisLoaded=true;analysisLoadError='';
-  $('analysisList').innerHTML='<div class="empty">Cette semaine n’est pas encore ouverte. Les analyses seront disponibles après la mise à jour de l’historique à l’ouverture de la semaine.</div>';
-  if($('analysisStatsList'))$('analysisStatsList').textContent='Les projections de cette semaine ne sont pas encore disponibles.';
+  $('analysisList').innerHTML='<div class="empty">Les analyses de la semaine suivante ne sont pas encore ouvertes. Elles seront disponibles après le prochain cycle de mise à jour.</div>';
+  if($('analysisStatsList'))$('analysisStatsList').textContent='Les projections de la semaine suivante ne sont pas encore disponibles.';
   renderAnalysis();
   return;
  }
  analysisFutureWeekBlocked=false;
  analysisLoading=true;analysisLoaded=false;analysisLoadError='';
- $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement de la semaine…</div>';
+ $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement des analyses du '+dayFmt(date)+'…</div>';
  try{
   await loadSelectedPicks();
   await loadMissingMatches();
   const selected=$('analysisCompetition').value;
   if(analysisSport==='basketball'){
-   const start=new Date(week.start+'T00:00:00+01:00').toISOString(),end=new Date(week.end+'T23:59:59.999+01:00').toISOString();
+   const start=new Date(date+'T00:00:00+01:00').toISOString(),end=new Date(date+'T23:59:59.999+01:00').toISOString();
    const [competitionResult,matchResult]=await Promise.all([
     db.from('basketball_competitions').select('provider_league_id,name,country,competition_type,logo_url,season').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).order('name').limit(20),
     db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,provider_status,home_team_id,away_team_id,home_score,away_score,venue,periods').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).gte('kickoff_at',start).lte('kickoff_at',end).order('kickoff_at',{ascending:true}).limit(1000)
@@ -2502,9 +2502,8 @@ async function reloadAnalyses(){
    if(analysisBasketballCompetitions.some(c=>String(c.provider_league_id)===selected))$('analysisCompetition').value=selected;
    renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',analysisBasketballCompetitions,'provider_league_id','Championnats');
   }else{
-   // Charger et afficher les compétitions indépendamment des matchs du jour.
-   // Ainsi, un jour sans rencontre ou un souci de chargement des matchs
-   // ne laisse jamais le filtre des championnats vide.
+   // Le filtre reste quotidien ; le cycle hebdomadaire sert uniquement à
+   // déterminer jusqu'à quand les analyses peuvent être consultées.
    const competitionResult=await db.from('competitions')
     .select('id,name,country,logo_url,is_active')
     .eq('is_active',true)
@@ -2517,7 +2516,7 @@ async function reloadAnalyses(){
     competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
    if(competitions.some(c=>String(c.id)===selected))$('analysisCompetition').value=selected;
    renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',competitions,'id','Championnats');
-   analysisMatchRows=await loadAllMatches(week.start,week.end);
+   analysisMatchRows=await loadAllMatches(date,date);
   }
   analysisLoaded=true;
  }catch(e){
