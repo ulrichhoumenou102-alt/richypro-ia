@@ -1847,14 +1847,14 @@ function loadProfileSettings(){
  const metadata=user.user_metadata||{};
  $('profileName').value=metadata.display_name||metadata.full_name||'';
  $('profileEmail').value=user.email||'';
- $('plusUser').textContent=user.email||'Compte connecté';
+ 
  const prefs=readSettings();$('interfaceLanguage').value='fr';applyTheme(prefs.theme||'dark');
 }
 async function saveMemberProfile(){
  const name=$('profileName').value.trim(),message=$('profileMessage');
  if(!name){message.className='small error';message.textContent='Saisissez un nom affiché.';return;}
  const button=$('saveProfile');button.disabled=true;
- try{const {data,error}=await db.auth.updateUser({data:{display_name:name}});if(error)throw error;user=data.user||user;message.className='small success';message.textContent='Profil enregistré.';$('userLabel').textContent=name;$('plusUser').textContent=user.email||'Compte connecté';}
+ try{const {data,error}=await db.auth.updateUser({data:{display_name:name}});if(error)throw error;user=data.user||user;message.className='small success';message.textContent='Profil enregistré.';$('userLabel').textContent=name;}
  catch(e){message.className='small error';message.textContent=e.message||'Impossible d’enregistrer le profil.';}
  finally{button.disabled=false;}
 }
