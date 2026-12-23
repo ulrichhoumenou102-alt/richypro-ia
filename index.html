@@ -1336,7 +1336,7 @@ const SUPABASE_URL='https://qdtpqokehfdqtkttsztr.supabase.co';
 const SUPABASE_KEY='sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f';
 const $=id=>document.getElementById(id);
 
-let db=null,user=null,authMode='login';
+let db=null,user=null,authMode='login',passwordRecoveryMode=false;
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
  let analysisRows=[];
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
@@ -2055,17 +2055,19 @@ async function init(){
   return;
  }
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){user=session?.user||null;showPasswordRecovery();}});
+ db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){passwordRecoveryMode=true;user=session?.user||null;showPasswordRecovery();}});
  setDefaultDates();
  const {data,error}=await db.auth.getSession();
  if(error){
   setAuthMessage('Impossible de vérifier la session : '+error.message);
   return;
  }
+ if(passwordRecoveryMode){showPasswordRecovery();return;}
  if(data.session){
   user=data.session.user;showApp();loadProfileSettings();await loadData();startAutoRefresh();
  }
- db.auth.onAuthStateChange(async(_event,session)=>{
+ db.auth.onAuthStateChange(async(event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){passwordRecoveryMode=true;user=session?.user||null;showPasswordRecovery();return;}
   if(session?.user){
    const changed=user?.id!==session.user.id;
    user=session.user;showApp();loadProfileSettings();
