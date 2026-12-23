@@ -1593,7 +1593,7 @@ async function requestPasswordReset(){
   if(error)throw error;
   setAuthMessage('Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé. Vérifiez aussi vos courriers indésirables.','success');
  }catch(e){setAuthMessage(e.message||'Impossible d’envoyer le lien de réinitialisation.');}
- finally{btn.disabled=false;btn.textContent='Mot de passe oublié ?';}
+ finally{btn.disabled=false;btn.textContent='Réinitialiser par e-mail';}
 }
 let phoneRecoveryNumber='';
 let phoneRecoveryInProgress=false;
@@ -2518,8 +2518,8 @@ document.addEventListener('click',e=>{
  const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
 });
 
-$('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
-$('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
+$('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('phoneRecoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
+$('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('phoneRecoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
 $('forgotPassword').addEventListener('click',requestPasswordReset);
 $('forgotPhonePassword').addEventListener('click',()=>{
  $('authMessage').textContent='';
