@@ -1829,6 +1829,8 @@ function translateTextValue(value, language){
 }
 function applyLanguage(language){
  activeLanguage=language==="en"?"en":"fr";
+ document.documentElement.lang=activeLanguage;
+ document.title=activeLanguage==="en"?"RICHYPRO IA — Sports Intelligence":"RICHYPRO IA — Intelligence sportive";
  const root=document.body;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
