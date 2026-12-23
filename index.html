@@ -1446,7 +1446,7 @@ let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks
 let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
 let standingFootballCompetitions=[],standingBasketballCompetitions=[],activeStandingSport='football';
  let analysisRows=[];
-let analysisLoaded=false,analysisLoading=false,analysisLoadError='',analysisSport='football';
+let analysisLoaded=false,analysisLoading=false,analysisLoadError='',analysisSport='football',analysisFutureWeekBlocked=false;
 let analysisBasketballRows=[],analysisBasketballCompetitions=[],analysisBasketballTeams=[];
 const ANALYSIS_BASKETBALL_LEAGUES=[1,3,4,5,6,13,14];
 let matchPage=0,pageSize=60,currentPage='home',refreshTimer=null;
@@ -2028,6 +2028,7 @@ function refreshAnalysisMarketOptions(){
 }
 function renderAnalysis(){
  const list=$('analysisList');if(!list)return;
+ if(analysisFutureWeekBlocked){list.innerHTML='<div class="empty">Cette semaine n’est pas encore ouverte. Les analyses seront disponibles après la mise à jour de l’historique à l’ouverture de la semaine.</div>';return;}
  if(!analysisLoaded){list.innerHTML='<div class="empty">Ouvrez cette section puis actualisez pour charger les matchs.</div>';return;}
  if(analysisLoadError){list.innerHTML='<div class="empty">Impossible de charger les matchs : '+esc(analysisLoadError)+'<br><button class="btn secondary" type="button" onclick="window.reloadRichyAnalyses?.()">Réessayer</button></div>';return;}
  const query=($('analysisSearch').value||'').trim().toLocaleLowerCase('fr'),competitionId=$('analysisCompetition').value;
@@ -2456,12 +2457,14 @@ async function reloadAnalyses(){
  const weekLabel=$('analysisWeekLabel');
  if(weekLabel)weekLabel.textContent='Semaine du '+dayFmt(week.start)+' au '+dayFmt(week.end);
  if(week.start>currentWeek.start){
+  analysisFutureWeekBlocked=true;
   analysisMatchRows=[];analysisBasketballRows=[];analysisLoaded=true;analysisLoadError='';
   $('analysisList').innerHTML='<div class="empty">Cette semaine n’est pas encore ouverte. Les analyses seront disponibles après la mise à jour de l’historique à l’ouverture de la semaine.</div>';
   if($('analysisStatsList'))$('analysisStatsList').textContent='Les projections de cette semaine ne sont pas encore disponibles.';
   renderAnalysis();
   return;
  }
+ analysisFutureWeekBlocked=false;
  analysisLoading=true;analysisLoaded=false;analysisLoadError='';
  $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement de la semaine…</div>';
  try{
