@@ -1596,6 +1596,7 @@ async function requestPasswordReset(){
  finally{btn.disabled=false;btn.textContent='Mot de passe oublié ?';}
 }
 let phoneRecoveryNumber='';
+let phoneRecoveryInProgress=false;
 async function sendPhoneRecoveryCode(){
  const phone=$('recoveryPhone').value.trim();
  const message=$('phoneRecoveryMessage');
@@ -1622,6 +1623,7 @@ async function verifyPhoneRecoveryCode(){
  if(!/^\\d{6,10}$/.test(token)){message.className='error';message.textContent='Saisissez le code numérique reçu par SMS.';return;}
  const btn=$('verifyPhoneRecoveryCode');btn.disabled=true;btn.textContent='Vérification…';
  try{
+  phoneRecoveryInProgress=true;
   const {data,error}=await db.auth.verifyOtp({phone:phoneRecoveryNumber,token,type:'sms'});
   if(error)throw error;
   if(!data?.session||!data?.user)throw new Error('La vérification n’a pas ouvert de session sécurisée.');
@@ -1630,6 +1632,7 @@ async function verifyPhoneRecoveryCode(){
   $('recoveryMessage').className='success';
   $('recoveryMessage').textContent='Numéro vérifié. Vous pouvez maintenant définir un nouveau mot de passe.';
  }catch(e){
+  phoneRecoveryInProgress=false;
   message.className='error';message.textContent=e.message||'Code invalide ou expiré. Demandez un nouveau code.';
  }finally{btn.disabled=false;btn.textContent='Vérifier le code';}
 }
@@ -1642,6 +1645,7 @@ async function saveRecoveredPassword(){
  try{
   const {error}=await db.auth.updateUser({password});
   if(error)throw error;
+  phoneRecoveryInProgress=false;
   await db.auth.signOut();
   user=null;
   $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');
@@ -2682,6 +2686,7 @@ async function init(){
   user=data.session.user;showApp();await loadData();startAutoRefresh();
  }
  db.auth.onAuthStateChange(async(event,session)=>{
+  if(phoneRecoveryInProgress&&session?.user){user=session.user;showRecovery();return;}
   if(event==='PASSWORD_RECOVERY'&&session?.user){
    user=session.user;showRecovery();return;
   }
