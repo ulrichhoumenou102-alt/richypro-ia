@@ -1600,7 +1600,7 @@ let phoneRecoveryInProgress=false;
 async function sendPhoneRecoveryCode(){
  const phone=$('recoveryPhone').value.trim();
  const message=$('phoneRecoveryMessage');
- if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)){
   message.className='error';message.textContent='Entrez un numéro valide au format international, par exemple +229XXXXXXXX.';return;
  }
  if(!db){message.className='error';message.textContent='Service indisponible. Rechargez la page.';return;}
@@ -1620,7 +1620,7 @@ async function verifyPhoneRecoveryCode(){
  const token=$('phoneRecoveryOtp').value.trim();
  const message=$('phoneRecoveryMessage');
  if(!phoneRecoveryNumber){message.className='error';message.textContent='Demandez d’abord un code de vérification.';return;}
- if(!/^\\d{6,10}$/.test(token)){message.className='error';message.textContent='Saisissez le code numérique reçu par SMS.';return;}
+ if(!/^\d{6,10}$/.test(token)){message.className='error';message.textContent='Saisissez le code numérique reçu par SMS.';return;}
  const btn=$('verifyPhoneRecoveryCode');btn.disabled=true;btn.textContent='Vérification…';
  try{
   phoneRecoveryInProgress=true;
