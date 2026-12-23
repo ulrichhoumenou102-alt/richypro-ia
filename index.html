@@ -2141,16 +2141,16 @@ async function loadSelectedPicks(){
 
 
 async function loadCoupons(){
- // Historique visible glissant de 7 jours : les anciens coupons restent en base.
+ // Les membres voient uniquement les coupons publiés et réglés ; les brouillons restent en base.
  const historyCutoff=addDays(todayLocal(),-7);
  coupons=await safeQuery('Coupons',
   db.from('daily_coupons')
    .select('id,coupon_date,coupon_number,status,published_at,created_at')
+   .in('status',['published','settled'])
    .gte('coupon_date',historyCutoff)
    .order('coupon_date',{ascending:false})
    .order('coupon_number',{ascending:true})
    .limit(200));
-
  const ids=coupons.map(c=>c.id),batches=[];
  for(let i=0;i<ids.length;i+=100)batches.push(ids.slice(i,i+100));
  const parts=await Promise.all(batches.map(batch=>safeQuery('Détails des coupons',
@@ -2160,8 +2160,6 @@ async function loadCoupons(){
    .order('created_at',{ascending:true}))));
  couponEvents=parts.flat();
 }
-
-
 
 async function loadMissingMatches(){
  const sourceIds=[...new Set([
@@ -2372,7 +2370,7 @@ function renderHome(){
  const live=matches.filter(m=>matchStatus(m)==='live');
  const upcoming=matches.filter(m=>matchStatus(m)==='upcoming').sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
  const today=todayLocal();
- const todays=coupons.filter(c=>String(c.coupon_date).slice(0,10)===today)
+ const todays=coupons.filter(c=>String(c.status||'').toLowerCase()==='published'&&String(c.coupon_date).slice(0,10)===today)
   .sort((a,b)=>(Number(a.coupon_number)||999)-(Number(b.coupon_number)||999)).slice(0,3);
  $('homeCoupons').innerHTML=todays.length?todays.map((c,i)=>homeCouponCard(c,i)).join(''):'<div class="home-coupons-empty"><strong>Aucun coupon publié aujourd’hui.</strong><span>Seuls les coupons réellement publiés et enregistrés apparaîtront ici.</span></div>';
 }
@@ -2512,45 +2510,38 @@ function renderAnalysis(){
 
 function couponCard(c){
  const events=couponFor(c.id);
- const number=c.coupon_number?`Coupon n° ${c.coupon_number}`:'Coupon publié';
+ const number=c.coupon_number?'Coupon n° '+c.coupon_number:'Coupon';
  const date=dayFmt(c.coupon_date);
  const total=events.length;
- const avg=total?events.reduce((s,e)=>s+(pctValue(e.probability)??0),0)/total:null;
- return `<article class="panel">
-  <div class="coupon-head"><div><span class="tag good">${esc(number)}</span><h3 style="margin:9px 0 2px">${esc(date)}</h3><div class="muted small">${total} match(s) · ${c.published_at?'Publié le '+dateFmt(c.published_at):'Publication enregistrée'}</div></div>
-   <div style="text-align:right"><span class="tag good">PUBLIÉ</span>${avg!==null?`<div class="muted small" style="margin-top:7px">Probabilité moyenne affichée</div><strong style="color:var(--green)">${avg.toFixed(1)}%</strong>`:''}</div>
-  </div>
-  <div style="margin-top:14px">
-  ${events.length?events.map(e=>{
-   const m=matches.find(x=>String(x.id)===String(e.match_id));
-   const comp=competition(m?.competition_id);
-   const matchTitle=m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match';
-   const result=String(e.result||'pending').toLowerCase();
-   const resultLabel=['won','win','correct'].includes(result)?'GAGNÉ':['lost','loss','incorrect'].includes(result)?'PERDU':'EN ATTENTE';
-   return `<div class="coupon-event">
-    <div><strong>${esc(matchTitle)}</strong><div class="muted">${esc(comp?.name||'Compétition non identifiée')} · ${m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date)}</div><div class="muted" style="margin-top:5px">${esc(e.market)} : ${esc(e.selection)}</div>${m?`<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="${esc(m.id)}">Voir le match</button>`:''}</div>
-    <div style="text-align:right"><div class="coupon-prob">${pct(e.probability)}</div><div class="muted">${resultLabel}</div></div>
-   </div>`;
-  }).join(''):'<div class="empty">Ce coupon est publié, mais aucun détail de match n’est disponible dans ses événements.</div>'}
-  </div>
- </article>`;
+ const avg=total?events.reduce((sum,e)=>sum+(pctValue(e.probability)??0),0)/total:null;
+ const settled=String(c.status||'').toLowerCase()==='settled';
+ const statusLabel=settled?'RÉGLÉ':'PUBLIÉ';
+ const statusNote=c.published_at?'Publié le '+dateFmt(c.published_at):(settled?'Coupon réglé':'Publication enregistrée');
+ let html='<article class="panel"><div class="coupon-head"><div><span class="tag good">'+esc(number)+'</span><h3 style="margin:9px 0 2px">'+esc(date)+'</h3><div class="muted small">'+total+' match(s) · '+statusNote+'</div></div>';
+ html+='<div style="text-align:right"><span class="tag '+(settled?'':'good')+'">'+statusLabel+'</span>';
+ if(avg!==null)html+='<div class="muted small" style="margin-top:7px">Probabilité moyenne affichée</div><strong style="color:var(--green)">'+avg.toFixed(1)+'%</strong>';
+ html+='</div></div><div style="margin-top:14px">';
+ html+=events.length?events.map(e=>{
+  const m=matches.find(x=>String(x.id)===String(e.match_id));
+  const comp=competition(m?.competition_id);
+  const matchTitle=m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match';
+  const result=String(e.result||'pending').toLowerCase();
+  const resultLabel=['won','win','correct'].includes(result)?'GAGNÉ':['lost','loss','incorrect'].includes(result)?'PERDU':'EN ATTENTE';
+  return '<div class="coupon-event"><div><strong>'+esc(matchTitle)+'</strong><div class="muted">'+esc(comp?.name||'Compétition non identifiée')+' · '+(m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date))+'</div><div class="muted" style="margin-top:5px">'+esc(e.market)+' : '+esc(e.selection)+'</div>'+(m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'')+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><div class="muted">'+resultLabel+'</div></div></div>';
+ }).join(''):'<div class="empty">Ce coupon ne contient aucun détail de match.</div>';
+ html+='</div></article>';
+ return html;
 }
 
 function renderCoupons(){
  const today=todayLocal();
- const todays=coupons.filter(c=>String(c.coupon_date).slice(0,10)===today);
- const history=coupons.filter(c=>String(c.coupon_date).slice(0,10)!==today);
-
- $('todayCoupons').innerHTML=todays.length
-  ?todays.map(couponCard).join('')
-  :'<div class="empty">Aucun coupon chargé pour aujourd’hui.</div>';
-
- $('couponHistory').innerHTML=history.length
-  ?history.map(couponCard).join('')
-  :'<div class="empty">Aucun coupon dans l’historique.</div>';
+ const visible=coupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
+ const todays=visible.filter(c=>String(c.coupon_date).slice(0,10)===today&&c.status==='published');
+ const history=visible.filter(c=>String(c.coupon_date).slice(0,10)!==today||c.status==='settled');
+ $('todayCoupons').innerHTML=todays.length?todays.map(couponCard).join(''):'<div class="empty">Aucun coupon publié pour aujourd’hui.</div>';
+ $('couponHistory').innerHTML=history.length?history.map(couponCard).join(''):'<div class="empty">Aucun coupon publié antérieur ou réglé dans l’historique.</div>';
 }
 
- 
 let performanceRows=[],performanceLoaded=false,performanceLoading=false;
 async function loadPerformanceStats(){
  if(!db||!user||performanceLoading||performanceLoaded)return;
@@ -2560,17 +2551,24 @@ async function loadPerformanceStats(){
   const rows=[];let offset=0;const size=1000;
   while(true){
    const part=await safeQuery('Statistiques des sélections',
-    db.from('selection_picks_v14').select('result_status,market_snapshot').order('created_at',{ascending:false}).range(offset,offset+size-1));
+    db.from('selection_picks_v14')
+     .select('result_status,market_snapshot')
+     .not('prediction_id','is',null)
+     .is('experiment_prediction_id',null)
+     .order('created_at',{ascending:false})
+     .range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   performanceRows=rows;performanceLoaded=true;
  }catch(e){
+  performanceLoaded=false;
   $('statsNotice').textContent='Les statistiques ne sont pas disponibles : '+(e.message||'erreur inconnue');
  }finally{performanceLoading=false;renderStats();}
 }
+
 function renderStats(){
  if(!performanceLoaded){
-  if(!$('statsNotice').textContent||$('statsNotice').textContent==='Chargement des statistiques…')$('statsNotice').textContent='Ouvrez cette section pour charger les résultats enregistrés.';
+  if(!$('statsNotice').textContent||$('statsNotice').textContent==='Chargement des statistiques…')$('statsNotice').textContent='Ouvrez cette section pour charger les résultats classiques évalués.';
   return;
  }
  const norm=x=>String(x||'pending').toLowerCase();
@@ -2582,13 +2580,14 @@ function renderStats(){
  $('sRate').textContent=evaluated?((won/evaluated)*100).toFixed(1)+'%':'—';
  $('sPending').textContent=pending.toLocaleString('fr-FR');
  $('statsNotice').textContent=evaluated
-  ?'Résultats calculés uniquement sur les sélections évaluées. Les sélections en attente sont exclues du taux de réussite.'
-  :'Aucun résultat gagné/perdu n’est encore enregistré. Le taux de réussite reste donc indisponible : aucune performance n’est inventée.';
+  ?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections classiques évaluées. Les sélections expérimentales et en attente sont exclues du taux.'
+  :'Aucun résultat classique gagné/perdu n’est enregistré. Le taux de réussite reste indisponible.';
  const markets=new Map();
  performanceRows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;markets.set(key,v);});
  const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
- $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+(v.total-n)+' en attente</div><div class="muted small">Taux évalué : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection enregistrée.</div>';
+ $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+(v.total-n)+' en attente</div><div class="muted small">Taux évalué sur '+n+' résultat(s) : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection classique enregistrée.</div>';
 }
+
 function countryFlag(country){
  const codes={'Brazil':'BR','Germany':'DE','Netherlands':'NL','Spain':'ES','France':'FR','United States':'US','England':'GB','Portugal':'PT','Saudi Arabia':'SA','Italy':'IT','Turkey':'TR','Europe':'EU'};
  const code=codes[String(country||'').trim()];
