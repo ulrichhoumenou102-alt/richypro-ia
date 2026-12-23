@@ -2247,7 +2247,7 @@ async function loadFootballStandings(){
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
-  target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+(seasonLabel||'disponible')+' pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
+  target.classList.remove('hidden');notice.classList.add('hidden');notice.textContent='';
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 async function loadBasketballStandings(){
@@ -2286,7 +2286,7 @@ async function loadBasketballStandings(){
   const sorted=[...table.values()].map(r=>({...r,l:r.played-r.w,winPct:r.played?r.w/r.played:0,diff:r.pf-r.pa})).sort((a,b)=>b.winPct-a.winPct||b.w-a.w||b.diff-a.diff||b.pf-a.pf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>V</th><th>D</th><th>V%</th><th>Pour</th><th>Contre</th><th>Diff.</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.l+'</td><td>'+((r.winPct*100).toFixed(1))+'%</td><td>'+r.pf+'</td><td>'+r.pa+'</td><td>'+(r.diff>0?'+':'')+r.diff+'</td></tr>').join('')+'</tbody></table>';
   target.classList.remove('hidden');
-  notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+season+' pris en compte. Classement indicatif calculé sur les victoires, défaites et écarts de points ; il ne remplace pas le classement officiel de la ligue.';
+  notice.classList.add('hidden');notice.textContent='';
  }catch(e){notice.textContent='Impossible de calculer ce classement Basketball : '+(e.message||'erreur inconnue');}
 }
 function renderAll(){
