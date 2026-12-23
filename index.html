@@ -1256,6 +1256,18 @@ body.auth-only #authScreen{display:flex!important;visibility:visible!important}
 
 /* Profil et préférences membre */
 .settings-panel h3{margin:0 0 14px;font-size:16px}.settings-panel .field{max-width:560px}.settings-panel input,.settings-panel select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#081523;color:var(--text)}.settings-panel input[readonly]{opacity:.75;cursor:not-allowed}.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.setting-row p{margin:4px 0 0}.settings-panel details{margin-top:12px}.settings-panel summary{cursor:pointer;color:var(--amber);font-weight:700}#profileMessage,#passwordMessage{margin-top:10px}
+.profile-avatar-row{display:flex;align-items:center;gap:18px;padding:18px;margin:16px 0 20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(212,170,75,.10),rgba(8,21,35,.55));}
+.avatar-preview-wrap{width:104px;height:104px;flex:0 0 104px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#f4d27a,#9c7427);box-shadow:0 5px 22px rgba(0,0,0,.22);}
+.profile-avatar{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;border:3px solid var(--panel);background:#0a1928;}
+.avatar-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#102238;color:#e6c16b;font-size:34px;font-weight:800;}
+.avatar-controls{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
+.avatar-controls strong{font-size:15px}.avatar-controls .muted{font-size:12px;line-height:1.45}
+.avatar-file-label{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid rgba(218,179,91,.65);border-radius:10px;color:var(--amber);font-size:13px;font-weight:700;cursor:pointer;background:rgba(218,179,91,.08);}
+.avatar-file-label input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;}
+#uploadProfileAvatar{min-height:40px;padding:9px 14px;font-size:13px;}
+#avatarMessage{min-height:16px;margin-top:2px;}
+@media(max-width:480px){.profile-avatar-row{gap:13px;padding:13px}.avatar-preview-wrap{width:82px;height:82px;flex-basis:82px}.avatar-placeholder{font-size:28px}.avatar-controls strong{font-size:14px}.avatar-file-label{padding:8px 10px;font-size:12px}}
+body.theme-light .profile-avatar-row{background:linear-gradient(135deg,#fff8e7,#f3f6fb)}body.theme-light .avatar-placeholder{background:#e9eef6;color:#8a681e}
 body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--text:#182235;--muted:#5e6b7d;background:#f2f5fa;color:#182235}body.theme-light .sidebar,body.theme-light .topbar{background:#fff}body.theme-light .panel,body.theme-light .quick-card,body.theme-light .match,body.theme-light .stat{background:#fff;color:#182235;border-color:#d5deea}body.theme-light .settings-panel input,body.theme-light .settings-panel select{background:#f7f9fc;color:#182235;border-color:#d5deea}body.theme-light .nav button{color:#5e6b7d}body.theme-light .btn.secondary{background:#edf2f8;color:#6d5412;border-color:#d5deea}body.theme-light .mobile-nav{background:#fff;border-color:#d5deea}body.theme-light .quick-card small,body.theme-light .muted{color:#5e6b7d}
 </style>
 </head>
@@ -1456,7 +1468,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
     <label class="field">Nom affiché<input id="profileName" maxlength="80" autocomplete="name" placeholder="Votre nom"></label>
     <label class="field">Adresse e-mail<input id="profileEmail" type="email" readonly></label>
     <p class="muted small">L’adresse e-mail sert à la connexion. Sa modification nécessite une confirmation par e-mail.</p>
-    <div class="profile-avatar-row"><img id="profileAvatarPreview" alt="Photo de profil" class="profile-avatar" hidden><label class="field">Photo de profil<input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="muted">JPG, PNG ou WebP · 2 Mo maximum</small></label><button class="btn secondary" id="uploadProfileAvatar" type="button">Enregistrer la photo</button><div id="avatarMessage" class="small" aria-live="polite"></div></div>
+    <div class="profile-avatar-row"><div class="avatar-preview-wrap"><img id="profileAvatarPreview" alt="Photo de profil" class="profile-avatar" hidden><div id="profileAvatarPlaceholder" class="avatar-placeholder" aria-hidden="true">RP</div></div><div class="avatar-controls"><strong>Photo de profil</strong><label class="avatar-file-label">Choisir une photo<input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp"></label><small class="muted">JPG, PNG ou WebP · 2 Mo maximum</small><button class="btn secondary" id="uploadProfileAvatar" type="button">Enregistrer la photo</button><div id="avatarMessage" class="small" aria-live="polite"></div></div></div>
     <button class="btn" id="saveProfile" type="button">Enregistrer le profil</button><div id="profileMessage" class="small" aria-live="polite"></div>
    </div>
    <div class="panel settings-panel"><h3>🔔 Notifications</h3>
@@ -1868,7 +1880,7 @@ function renderMemberProfile(){
  const metadata=user.user_metadata||{};
  $('profileName').value=metadata.display_name||metadata.full_name||'';
  $('profileEmail').value=user.email||'';
- const avatar=user.user_metadata?.avatar_url||'';const preview=$('profileAvatarPreview');if(preview){preview.hidden=!avatar;preview.src=avatar;}
+ const avatar=user.user_metadata?.avatar_url||'';const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');if(preview){preview.hidden=!avatar;if(avatar)preview.src=avatar;}if(placeholder)placeholder.hidden=!!avatar;
  const prefs=readSettings();applyLanguage(prefs.language||'fr');applyTheme(prefs.theme||'dark');
 }
 async function saveMemberProfile(){
@@ -1894,7 +1906,7 @@ async function uploadMemberAvatar(){
   const {data:updated,error}=await db.auth.updateUser({data:{avatar_url:data.publicUrl}});
   if(error)throw error;
   user=updated.user||user;
-  const preview=$('profileAvatarPreview');preview.src=data.publicUrl+'?v='+Date.now();preview.hidden=false;
+  const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');preview.src=data.publicUrl+'?v='+Date.now();preview.hidden=false;if(placeholder)placeholder.hidden=true;
   msg.className='small success';msg.textContent='Photo de profil mise à jour.';
  }catch(e){msg.className='small error';msg.textContent=e.message||'Impossible d’enregistrer la photo.';}
  finally{button.disabled=false;}
@@ -2817,6 +2829,7 @@ $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('settingsLogout')?.addEventListener('click',()=> $('logout').click());
 $('saveProfile')?.addEventListener('click',saveMemberProfile);
 $('uploadProfileAvatar')?.addEventListener('click',uploadMemberAvatar);
+$('profileAvatarFile')?.addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');if(preview){preview.src=URL.createObjectURL(file);preview.hidden=false;}if(placeholder)placeholder.hidden=true;const msg=$('avatarMessage');if(msg){msg.className='small muted';msg.textContent='Aperçu — enregistrez pour confirmer.';}});
 $('updatePassword')?.addEventListener('click',updateMemberPassword);
 $('interfaceTheme')?.addEventListener('change',e=>{saveSettings({theme:e.target.value});applyTheme(e.target.value);});
 $('interfaceLanguage')?.addEventListener('change',e=>{const language=e.target.value==='en'?'en':'fr';saveSettings({language});applyLanguage(language);});
