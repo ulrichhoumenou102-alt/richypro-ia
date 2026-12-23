@@ -1276,7 +1276,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
 <div id="authScreen" class="auth-wrap">
  <div class="auth-card">
   <div class="brand">RICHYPRO <span>IA</span></div>
-  <div class="muted small">FOOTBALL INTELLIGENCE PLATFORM</div>
+  <div class="muted small">PLATEFORME D’INTELLIGENCE SPORTIVE</div>
   <h1 id="authTitle">Connexion membre</h1>
   <p class="muted" id="authSubtitle">Connectez-vous pour accéder à la plateforme.</p>
   <div id="nameField" class="field hidden"><label for="displayName">Nom affiché</label><input id="displayName" autocomplete="name" placeholder="Votre nom"></div>
@@ -1514,7 +1514,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
    <button class="btn secondary" id="backMatches">← Retour aux matchs</button>
    <div id="detailContent" style="margin-top:14px"></div>
   </section>
-  <div class="footer-note">RICHYPRO IA · Football Intelligence Platform</div>
+  <div class="footer-note">RICHYPRO IA · Plateforme d’intelligence sportive</div>
  </main>
 
  <nav class="mobile-nav" id="mobileNav">
@@ -1699,7 +1699,7 @@ const I18N_EN = {
 "Résultats des matchs":"Match results","Alerte lorsque les résultats sont confirmés.":"Alert when match results are confirmed.",
 "Bientôt disponible":"Coming soon","Les notifications ne sont pas encore reliées à un service. Aucun réglage ne sera présenté comme actif avant leur mise en place.":"Notifications are not yet connected to a delivery service. No setting will be shown as active until they are implemented.",
 "🌐 Langue":"🌐 Language","Langue de l’interface":"Interface language","Français":"French","English — bientôt disponible":"English",
-"L’interface est actuellement disponible en français.":"The interface is currently available in French.","🎨 Apparence":"🎨 Appearance","Thème":"Theme","Sombre":"Dark","Clair":"Light",
+"L’interface est actuellement disponible en français.":"The interface is currently available in French.","PLATEFORME D’INTELLIGENCE SPORTIVE":"SPORTS INTELLIGENCE PLATFORM","Plateforme d’intelligence sportive":"Sports Intelligence Platform","🎨 Apparence":"🎨 Appearance","Thème":"Theme","Sombre":"Dark","Clair":"Light",
 "Le thème choisi est mémorisé sur cet appareil.":"Your selected theme is saved on this device.","🔐 Sécurité du compte":"🔐 Account security",
 "Mettre à jour le mot de passe":"Update password","La modification est effectuée par le service sécurisé d’authentification.":"This change is handled by the secure authentication service.",
 "ℹ️ À propos de RICHYPRO IA":"ℹ️ About RICHYPRO IA","Plateforme d’analyse sportive consacrée au football et au basketball.":"A sports analysis platform dedicated to football and basketball.",
@@ -1707,7 +1707,7 @@ const I18N_EN = {
 "Conditions d’utilisation":"Terms of use","RICHYPRO IA fournit des informations et analyses sportives à titre indicatif. L’utilisateur reste responsable de ses décisions. Les données peuvent être indisponibles, retardées ou corrigées par les fournisseurs.":"RICHYPRO IA provides sports information and analysis for guidance only. Users remain responsible for their decisions. Data may be unavailable, delayed or corrected by providers.",
 "Se déconnecter":"Log out","Statistiques des sélections":"Selection statistics","Données enregistrées":"Recorded data","Sélections évaluées":"Selections evaluated",
 "Sélections gagnantes":"Winning selections","Taux de réussite":"Success rate","En attente":"Pending","Chargement des statistiques…":"Loading statistics…",
-"Performance par marché":"Performance by market","← Retour aux matchs":"← Back to matches","RICHYPRO IA · Football Intelligence Platform":"RICHYPRO IA · Football Intelligence Platform","Stats":"Stats",
+"Performance par marché":"Performance by market","← Retour aux matchs":"← Back to matches","RICHYPRO IA · Plateforme d’intelligence sportive":"RICHYPRO IA · Sports Intelligence Platform","Stats":"Stats",
 "Opportunités disponibles":"Available opportunities","Aucune sélection enregistrée pour ce match. Aucune probabilité ne sera inventée.":"No selections are recorded for this match. No probability will be fabricated.",
 "Compétition":"Competition","Sélections":"Selections","Non identifiée":"Unidentified","Équipe":"Team",
 "Chargement des analyses…":"Loading analysis…","Les analyses de la semaine suivante ne sont pas encore ouvertes. Elles seront disponibles après le prochain cycle de mise à jour.":"Analysis for the following week is not open yet. It will be available after the next update cycle.",
@@ -1851,21 +1851,20 @@ let languageObserver=null;
 function startLanguageObserver(){
  if(languageObserver)languageObserver.disconnect();
  languageObserver=new MutationObserver(records=>{
-  if(activeLanguage!=="en")return;
   records.forEach(record=>{
    record.addedNodes?.forEach(node=>{
     if(node.nodeType===Node.TEXT_NODE){
-     const next=translateTextValue(node.nodeValue,"en");if(next!==node.nodeValue)node.nodeValue=next;
+     const next=translateTextValue(node.nodeValue,activeLanguage);if(next!==node.nodeValue)node.nodeValue=next;
     }else if(node.nodeType===Node.ELEMENT_NODE){
      const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),list=[];
      while(walker.nextNode())list.push(walker.currentNode);
-     list.forEach(n=>{const tag=n.parentElement?.tagName;if(tag==="SCRIPT"||tag==="STYLE")return;const next=translateTextValue(n.nodeValue,"en");if(next!==n.nodeValue)n.nodeValue=next;});
-     if(node.querySelectorAll)node.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v){const n=translateTextValue(v,"en");if(n!==v)el.setAttribute(a,n);}}));
+     list.forEach(n=>{const tag=n.parentElement?.tagName;if(tag==="SCRIPT"||tag==="STYLE")return;const next=translateTextValue(n.nodeValue,activeLanguage);if(next!==n.nodeValue)n.nodeValue=next;});
+     if(node.querySelectorAll)node.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v){const n=translateTextValue(v,activeLanguage);if(n!==v)el.setAttribute(a,n);}}));
     }
    });
    if(record.type==="attributes"){
     const el=record.target,attr=record.attributeName,v=el.getAttribute(attr);
-    if(v){const n=translateTextValue(v,"en");if(n!==v)el.setAttribute(attr,n);}
+    if(v){const n=translateTextValue(v,activeLanguage);if(n!==v)el.setAttribute(attr,n);}
    }
   });
  });
