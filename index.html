@@ -2219,8 +2219,8 @@ async function loadFootballStandings(){
  const selectedCompetition=standingFootballCompetitions.find(c=>String(c.id)===String(competitionId));
  const season=String(selectedCompetition?.pitchapi_season||'').trim();
  let seasonStart=null,seasonEnd=null,seasonLabel=season;
- const split=season.match(/^(\\d{4})\\/(\\d{4})$/);
- const annual=season.match(/^(\\d{4})$/);
+ const split=season.match(/^(\d{4})\/(\d{4})$/);
+ const annual=season.match(/^(\d{4})$/);
  if(split){seasonStart=split[1]+'-07-01';seasonEnd=split[2]+'-07-01';}
  else if(annual){seasonStart=annual[1]+'-01-01';seasonEnd=(Number(annual[1])+1)+'-01-01';}
  notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés de la saison '+(seasonLabel||'disponible')+'…';target.classList.add('hidden');
