@@ -2374,8 +2374,7 @@ $('matchSearch').addEventListener('input',()=>{matchPage=0;renderMatchList();});
 $('statusFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
 document.querySelectorAll('[data-match-status]').forEach(button=>button.addEventListener('click',()=>{$('statusFilter').value=button.dataset.matchStatus;matchPage=0;renderMatchList();}));
 $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
-$('analysisSearch').addEventListener('input',renderAnalysis);
-$('marketFilter').addEventListener('change',renderAnalysis);
+
 
 async function reloadAnalyses(){
  if(analysisLoading||!db||!user)return;
