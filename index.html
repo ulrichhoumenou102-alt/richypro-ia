@@ -1693,9 +1693,12 @@ async function loadSelectedPicks(){
 
 
 async function loadCoupons(){
+ // Historique visible glissant de 7 jours : les anciens coupons restent en base.
+ const historyCutoff=addDays(todayLocal(),-7);
  coupons=await safeQuery('Coupons',
   db.from('daily_coupons')
    .select('id,coupon_date,coupon_number,status,published_at,created_at')
+   .gte('coupon_date',historyCutoff)
    .order('coupon_date',{ascending:false})
    .order('coupon_number',{ascending:true})
    .limit(200));
