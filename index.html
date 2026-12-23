@@ -2470,7 +2470,7 @@ async function loadFootballStandings(){
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   const uniqueRows=new Map();
-  rows.forEach(m=>{const key=String(m.pitchapi_match_id||m.external_id||m.id||'');if(key&&!uniqueRows.has(key))uniqueRows.set(key,m);});
+  verifiedRows.forEach(m=>{const key=String(m.pitchapi_match_id||m.external_id||m.id||'');if(key&&!uniqueRows.has(key))uniqueRows.set(key,m);});
   const verifiedRows=[...uniqueRows.values()];
   if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé pour cette saison.';return;}
   const table=new Map();
