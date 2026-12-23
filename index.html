@@ -2183,12 +2183,14 @@ function fillStandingFilters(){
 async function loadStandingCompetitions(){
  if(!db||!user)return;
  const year=String(new Date().getFullYear());
- const [footballResult,basketballResult]=await Promise.all([
+ const [footballResult,basketballResult,basketballGamesResult]=await Promise.all([
   safeQuery('Compétitions Football',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000)),
-  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',year+'%').order('name').limit(500))
+  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',year+'%').order('name').limit(500)),
+  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',year+'%').limit(5000))
  ]);
  standingFootballCompetitions=footballResult||[];
- standingBasketballCompetitions=(basketballResult||[]).map(c=>({...c,pitchapi_season:c.season}));
+ const activeBasketballSeasons=new Set((basketballGamesResult||[]).map(m=>String(m.provider_league_id)+'|'+String(m.season)));
+ standingBasketballCompetitions=(basketballResult||[]).filter(c=>activeBasketballSeasons.has(String(c.provider_league_id)+'|'+String(c.season))).map(c=>({...c,pitchapi_season:c.season}));
  fillStandingFilters();
 }
 async function openStandingsPage(){
