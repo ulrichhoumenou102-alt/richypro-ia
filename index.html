@@ -2464,13 +2464,13 @@ async function loadFootballStandings(){
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   let query=db.from('matches_canonical_v1').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
    if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
    const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   const uniqueRows=new Map();
-  verifiedRows.forEach(m=>{const key=String(m.pitchapi_match_id||m.external_id||m.id||'');if(key&&!uniqueRows.has(key))uniqueRows.set(key,m);});
+  rows.forEach(m=>{const key=String(m.pitchapi_match_id||m.external_id||m.id||'');if(key&&!uniqueRows.has(key))uniqueRows.set(key,m);});
   const verifiedRows=[...uniqueRows.values()];
   if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé pour cette saison.';return;}
   const table=new Map();
@@ -2480,7 +2480,7 @@ async function loadFootballStandings(){
    else table.get(key).representative=standingTeamRepresentative(table.get(key).representative,club);
    return table.get(key);
   };
-  rows.forEach(m=>{
+  verifiedRows.forEach(m=>{
    const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
    h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
    if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}
