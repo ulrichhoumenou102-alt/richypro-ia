@@ -1876,10 +1876,11 @@ function startLanguageObserver(){
 function settingsStorageKey(){return 'richypro_settings_'+(user?.id||'guest');}
 function readSettings(){try{return JSON.parse(localStorage.getItem(settingsStorageKey())||'{}');}catch(_){return {};}}
 function ensureFrenchOpeningDefault(){
- const marker='richypro_language_default_fr_v1';
+ // Rétablit une seule fois le français par défaut sur les appareils déjà utilisés.
+ // Ensuite, le choix manuel de langue du membre est conservé.
+ const marker='richypro_language_default_fr_v2';
  try{
   if(localStorage.getItem(marker)==='1')return;
-  const prefs=readSettings();
   saveSettings({language:'fr'});
   localStorage.setItem(marker,'1');
  }catch(e){console.warn('Langue par défaut non mémorisée',e);}
