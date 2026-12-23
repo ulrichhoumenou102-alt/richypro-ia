@@ -1562,6 +1562,7 @@ function showAuth(){
  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
 }
 function showRecovery(){
+ if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
  $('appScreen').classList.add('hidden');
  $('authScreen').classList.remove('hidden');
  $('authLoginPanel').classList.add('hidden');
@@ -1591,9 +1592,11 @@ async function saveRecoveredPassword(){
  try{
   const {error}=await db.auth.updateUser({password});
   if(error)throw error;
-  message.className='success';message.textContent='Mot de passe mis à jour. Vous pouvez accéder à votre compte.';
+  await db.auth.signOut();
+  user=null;
   $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');
-  $('newPassword').value='';$('confirmPassword').value='';setAuthMode('login');
+  $('newPassword').value='';$('confirmPassword').value='';showAuth();setAuthMode('login');
+  setAuthMessage('Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.','success');
  }catch(e){message.className='error';message.textContent=e.message||'La mise à jour a échoué.';}
  finally{btn.disabled=false;btn.textContent='Enregistrer le nouveau mot de passe';}
 }
