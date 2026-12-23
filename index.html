@@ -1243,10 +1243,10 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 #authScreen .btn.secondary{background:rgba(18,38,60,.78);border:1px solid #30465f;color:#e6d19a}
 #authScreen .btn.secondary:hover{border-color:#a98a4b;background:#1b2c40}
 #authScreen .auth-switch{gap:10px;margin-top:2px}
-#authScreen #forgotPassword,#authScreen #forgotPhonePassword{min-height:44px;font-size:12px}
-#authScreen #authMessage,#authScreen #phoneRecoveryMessage,#authScreen #recoveryMessage{font-size:12px;line-height:1.5}
-#authScreen #phoneRecoveryPanel,#authScreen #recoveryPanel{margin-top:20px;padding-top:17px;border-top:1px solid rgba(148,169,194,.18)}
-#authScreen #phoneRecoveryPanel h2,#authScreen #recoveryPanel h2{font-size:17px;color:#f1d68e}
+#authScreen #forgotPassword{min-height:44px;font-size:12px}
+#authScreen #authMessage,#authScreen #recoveryMessage{font-size:12px;line-height:1.5}
+#authScreen #recoveryPanel{margin-top:20px;padding-top:17px;border-top:1px solid rgba(148,169,194,.18)}
+#authScreen #recoveryPanel h2{font-size:17px;color:#f1d68e}
 @media(min-width:760px){#authScreen.auth-wrap{padding:50px 24px}#authScreen .auth-card{padding:40px 42px}}
 @media(max-width:480px){#authScreen.auth-wrap{padding:18px 14px;align-items:center}#authScreen .auth-card{padding:25px 21px;border-radius:21px}#authScreen .auth-card:before{width:58px;height:58px;border-radius:17px;font-size:27px;margin-bottom:16px}#authScreen h1{margin-top:21px}#authScreen .auth-switch{gap:8px}#authScreen .auth-switch .btn{padding:10px 8px;font-size:12px}}
 
@@ -1271,19 +1271,8 @@ body.auth-only #authScreen{display:flex!important;visibility:visible!important}
     <button class="btn" id="authSubmit">Se connecter</button>
     <div class="auth-switch"><button class="btn secondary" id="showLogin">Connexion</button><button class="btn secondary" id="showSignup">Créer un compte</button></div>
     <button class="btn secondary" id="forgotPassword" type="button">Réinitialiser par e-mail</button>
-    <button class="btn secondary" id="forgotPhonePassword" type="button">Réinitialiser par téléphone</button>
    </div>
    <div id="authMessage" aria-live="polite"></div>
-   <div id="phoneRecoveryPanel" class="hidden">
-    <h2>Récupération par téléphone</h2>
-    <p class="muted small">Utilisez le numéro déjà vérifié sur votre compte, au format international (ex. +229…).</p>
-    <div class="field"><label for="recoveryPhone">Numéro de téléphone</label><input id="recoveryPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+229XXXXXXXX"></div>
-    <button class="btn secondary" id="sendPhoneRecoveryCode" type="button">Envoyer le code SMS</button>
-    <div id="phoneOtpStep" class="hidden">
-     <div class="field"><label for="phoneRecoveryOtp">Code reçu par SMS</label><input id="phoneRecoveryOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code de vérification"></div>
-     <button class="btn" id="verifyPhoneRecoveryCode" type="button">Vérifier le code</button>
-    </div>
-    <div id="phoneRecoveryMessage" aria-live="polite"></div>
    </div>
   </div>
   <div id="recoveryPanel" class="hidden">
@@ -1702,48 +1691,6 @@ async function requestPasswordReset(){
  }catch(e){setAuthMessage(e.message||'Impossible d’envoyer le lien de réinitialisation.');}
  finally{btn.disabled=false;btn.textContent='Réinitialiser par e-mail';}
 }
-let phoneRecoveryNumber='';
-let phoneRecoveryInProgress=false;
-async function sendPhoneRecoveryCode(){
- const phone=$('recoveryPhone').value.trim();
- const message=$('phoneRecoveryMessage');
- if(!/^\+[1-9]\d{7,14}$/.test(phone)){
-  message.className='error';message.textContent='Entrez un numéro valide au format international, par exemple +229XXXXXXXX.';return;
- }
- if(!db){message.className='error';message.textContent='Service indisponible. Rechargez la page.';return;}
- const btn=$('sendPhoneRecoveryCode');btn.disabled=true;btn.textContent='Envoi du code…';
- try{
-  const {error}=await db.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
-  if(error)throw error;
-  phoneRecoveryNumber=phone;
-  $('phoneOtpStep').classList.remove('hidden');
-  message.className='success';message.textContent='Si ce numéro est associé à un compte et si le service SMS est configuré, un code sera envoyé.';
- }catch(e){
-  message.className='error';
-  message.textContent=e.message||'Impossible d’envoyer le code. Vérifiez la configuration SMS ou le numéro.';
- }finally{btn.disabled=false;btn.textContent='Renvoyer le code SMS';}
-}
-async function verifyPhoneRecoveryCode(){
- const token=$('phoneRecoveryOtp').value.trim();
- const message=$('phoneRecoveryMessage');
- if(!phoneRecoveryNumber){message.className='error';message.textContent='Demandez d’abord un code de vérification.';return;}
- if(!/^\d{6,10}$/.test(token)){message.className='error';message.textContent='Saisissez le code numérique reçu par SMS.';return;}
- const btn=$('verifyPhoneRecoveryCode');btn.disabled=true;btn.textContent='Vérification…';
- try{
-  phoneRecoveryInProgress=true;
-  const {data,error}=await db.auth.verifyOtp({phone:phoneRecoveryNumber,token,type:'sms'});
-  if(error)throw error;
-  if(!data?.session||!data?.user)throw new Error('La vérification n’a pas ouvert de session sécurisée.');
-  user=data.user;
-  showRecovery();
-  $('recoveryMessage').className='success';
-  $('recoveryMessage').textContent='Numéro vérifié. Vous pouvez maintenant définir un nouveau mot de passe.';
- }catch(e){
-  phoneRecoveryInProgress=false;
-  message.className='error';message.textContent=e.message||'Code invalide ou expiré. Demandez un nouveau code.';
- }finally{btn.disabled=false;btn.textContent='Vérifier le code';}
-}
-async function saveRecoveredPassword(){
  const password=$('newPassword').value,confirmation=$('confirmPassword').value;
  const message=$('recoveryMessage');
  if(password.length<6){message.className='error';message.textContent='Le mot de passe doit contenir au moins 6 caractères.';return;}
@@ -1752,7 +1699,7 @@ async function saveRecoveredPassword(){
  try{
   const {error}=await db.auth.updateUser({password});
   if(error)throw error;
-  phoneRecoveryInProgress=false;
+  
   await db.auth.signOut();
   user=null;
   $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');
@@ -2628,19 +2575,12 @@ document.addEventListener('click',e=>{
  const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
 });
 
-$('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('phoneRecoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
-$('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('phoneRecoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
+$('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
+$('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
 $('forgotPassword').addEventListener('click',requestPasswordReset);
 $('sendPhoneChangeCode').addEventListener('click',sendProfilePhoneCode);
 $('verifyProfilePhoneCode').addEventListener('click',verifyProfilePhoneCode);
 $('profilePhoneOtp').addEventListener('keydown',e=>{if(e.key==='Enter')verifyProfilePhoneCode();});
-$('forgotPhonePassword').addEventListener('click',()=>{
- $('authMessage').textContent='';
- $('phoneRecoveryPanel').classList.remove('hidden');
- $('recoveryPhone').focus();
-});
-$('sendPhoneRecoveryCode').addEventListener('click',sendPhoneRecoveryCode);
-$('verifyPhoneRecoveryCode').addEventListener('click',verifyPhoneRecoveryCode);
 $('saveNewPassword').addEventListener('click',saveRecoveredPassword);
 $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
@@ -2683,9 +2623,9 @@ $('logout').addEventListener('click',async()=>{
   const {error}=await db.auth.signOut({scope:'local'});
   if(error)throw error;
   user=null;
-  phoneRecoveryInProgress=false;
+  
   $('recoveryPanel').classList.add('hidden');
-  $('phoneRecoveryPanel').classList.add('hidden');
+  
   $('authLoginPanel').classList.remove('hidden');
   showAuth();
   setAuthMode('login');
@@ -2812,7 +2752,7 @@ async function init(){
  let authBootstrapping=true;
  db.auth.onAuthStateChange(async(event,session)=>{
   if(authBootstrapping)return;
-  if(phoneRecoveryInProgress&&session?.user){user=session.user;showRecovery();return;}
+  
   if(event==='PASSWORD_RECOVERY'&&session?.user){
    user=session.user;showRecovery();return;
   }
@@ -2822,9 +2762,9 @@ async function init(){
    if(changed){await loadData();startAutoRefresh();}
   }else{
    user=null;
-   phoneRecoveryInProgress=false;
+   
    $('recoveryPanel').classList.add('hidden');
-   $('phoneRecoveryPanel').classList.add('hidden');
+   
    $('authLoginPanel').classList.remove('hidden');
    showAuth();
    setAuthMode('login');
