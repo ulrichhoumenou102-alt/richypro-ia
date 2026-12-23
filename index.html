@@ -1843,50 +1843,56 @@ function translateTextValue(value, language){
  }
  return value;
 }
-function applyLanguage(language){
- activeLanguage=language==="en"?"en":"fr";
- document.documentElement.lang=activeLanguage;
- document.title=activeLanguage==="en"?"RICHYPRO IA — Sports Intelligence":"RICHYPRO IA — Intelligence sportive";
- const root=document.body;
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
- const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
- nodes.forEach(node=>{
+const languageTextSources=new WeakMap();
+const languageAttributeSources=new WeakMap();
+function translateLanguageSubtree(root){
+ if(!root)return;
+ const processText=node=>{
   const tag=node.parentElement?.tagName;
   if(tag==="SCRIPT"||tag==="STYLE")return;
-  const next=translateTextValue(node.nodeValue,activeLanguage);
-  if(next!==node.nodeValue)node.nodeValue=next;
- });
- root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>{
-  ["placeholder","title","aria-label"].forEach(attr=>{
-   const value=el.getAttribute(attr);if(!value)return;
-   const next=translateTextValue(value,activeLanguage);if(next!==value)el.setAttribute(attr,next);
+  if(!languageTextSources.has(node))languageTextSources.set(node,node.nodeValue||"");
+  const source=languageTextSources.get(node);
+  const translated=translateTextValue(source,activeLanguage);
+  if(node.nodeValue!==translated)node.nodeValue=translated;
+ };
+ if(root.nodeType===Node.TEXT_NODE){processText(root);return;}
+ if(root.nodeType!==Node.ELEMENT_NODE&&root!==document.body)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(processText);
+ if(root.querySelectorAll){
+  const elements=[];
+  if(root.nodeType===Node.ELEMENT_NODE&&root.matches?.("[placeholder],[title],[aria-label]"))elements.push(root);
+  elements.push(...root.querySelectorAll("[placeholder],[title],[aria-label]"));
+  elements.forEach(el=>{
+   ["placeholder","title","aria-label"].forEach(attr=>{
+    const value=el.getAttribute(attr);if(value===null)return;
+    let sources=languageAttributeSources.get(el);
+    if(!sources){sources={};languageAttributeSources.set(el,sources);}
+    if(!(attr in sources))sources[attr]=value;
+    const translated=translateTextValue(sources[attr],activeLanguage);
+    if(value!==translated)el.setAttribute(attr,translated);
+   });
   });
- });
+ }
+}
+function applyLanguage(language){
+ activeLanguage=language==="en"?"en":"fr";
+ if(languageObserver)languageObserver.disconnect();
+ document.documentElement.lang=activeLanguage;
+ document.title=activeLanguage==="en"?"RICHYPRO IA — Sports Intelligence":"RICHYPRO IA — Intelligence sportive";
+ translateLanguageSubtree(document.body);
  const selector=document.getElementById("interfaceLanguage");
  if(selector)selector.value=activeLanguage;
+ if(languageObserver)languageObserver.observe(document.body,{childList:true,subtree:true});
 }
 let languageObserver=null;
 function startLanguageObserver(){
  if(languageObserver)languageObserver.disconnect();
  languageObserver=new MutationObserver(records=>{
-  records.forEach(record=>{
-   record.addedNodes?.forEach(node=>{
-    if(node.nodeType===Node.TEXT_NODE){
-     const next=translateTextValue(node.nodeValue,activeLanguage);if(next!==node.nodeValue)node.nodeValue=next;
-    }else if(node.nodeType===Node.ELEMENT_NODE){
-     const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),list=[];
-     while(walker.nextNode())list.push(walker.currentNode);
-     list.forEach(n=>{const tag=n.parentElement?.tagName;if(tag==="SCRIPT"||tag==="STYLE")return;const next=translateTextValue(n.nodeValue,activeLanguage);if(next!==n.nodeValue)n.nodeValue=next;});
-     if(node.querySelectorAll)node.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v){const n=translateTextValue(v,activeLanguage);if(n!==v)el.setAttribute(a,n);}}));
-    }
-   });
-   if(record.type==="attributes"){
-    const el=record.target,attr=record.attributeName,v=el.getAttribute(attr);
-    if(v){const n=translateTextValue(v,activeLanguage);if(n!==v)el.setAttribute(attr,n);}
-   }
-  });
+  records.forEach(record=>record.addedNodes?.forEach(node=>translateLanguageSubtree(node)));
  });
- languageObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
+ languageObserver.observe(document.body,{childList:true,subtree:true});
 }
 
 function settingsStorageKey(){return 'richypro_settings_'+(user?.id||'guest');}
