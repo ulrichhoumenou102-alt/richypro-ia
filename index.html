@@ -1679,16 +1679,6 @@ function showRecovery(){
 }
 function settingsStorageKey(){return 'richypro_settings_'+(user?.id||'guest');}
 function readSettings(){try{return JSON.parse(localStorage.getItem(settingsStorageKey())||'{}');}catch(_){return {};}}
-function ensureFrenchOpeningDefault(){
- // Applique le français une seule fois par compte après cette mise à jour.
- // Le choix manuel du membre est ensuite conservé.
- const marker='richypro_language_default_fr_v3_'+(user?.id||'guest');
- try{
-  if(localStorage.getItem(marker)==='1')return;
-  saveSettings({language:'fr'});
-  localStorage.setItem(marker,'1');
- }catch(e){console.warn('Langue par défaut non mémorisée',e);}
-}
 function saveSettings(patch){const next={...readSettings(),...patch};try{localStorage.setItem(settingsStorageKey(),JSON.stringify(next));}catch(e){console.warn('Préférences non sauvegardées',e);}return next;}
 function applyTheme(theme){const selected=theme==='light'?'light':'dark';document.body.classList.toggle('theme-light',selected==='light');const control=$('interfaceTheme');if(control)control.value=selected;}
 async function renderMemberProfile(){
