@@ -1217,6 +1217,9 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
  #page-analysis .analysis-filter-block .filters{display:grid;grid-template-columns:1fr}
 }
 
+/* Verrouillage visuel absolu tant qu'aucune session membre n'est validée */
+body.auth-only #appScreen{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.auth-only #authScreen{display:flex!important;visibility:visible!important}
 </style>
 </head>
 <body>
@@ -1459,6 +1462,7 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 <script>
 (() => {
 'use strict';
+document.body.classList.add('auth-only');
 
 const SUPABASE_URL='https://qdtpqokehfdqtkttsztr.supabase.co';
 const SUPABASE_KEY='sb_publishable_zSvzsvWyPdeNVjOwlMI0Yg_-EzLee3f';
@@ -1568,11 +1572,13 @@ function showApp(){
   showAuth();
   return;
  }
+ document.body.classList.remove('auth-only');
  $('authScreen').classList.add('hidden');
  $('appScreen').classList.remove('hidden');
  $('userLabel').textContent=user.email||'Membre';
 }
 function showAuth(){
+ document.body.classList.add('auth-only');
  $('appScreen').classList.add('hidden');
  $('authScreen').classList.remove('hidden');
  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
@@ -2421,6 +2427,7 @@ function renderAll(){
 }
 
 function showPage(page){
+ if(!user?.id){showAuth();return;}
  currentPage=page;
  document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
  const el=$('page-'+page);if(el)el.classList.remove('hidden');
@@ -2445,6 +2452,7 @@ function showPage(page){
 }
 
 function showDetail(id){
+ if(!user?.id){showAuth();return;}
  const m=matches.find(x=>String(x.id)===String(id));
  if(!m)return;
  currentDetailId=id;
