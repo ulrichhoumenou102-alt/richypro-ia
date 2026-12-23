@@ -1230,11 +1230,22 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
   <div id="nameField" class="field hidden"><label for="displayName">Nom affiché</label><input id="displayName" autocomplete="name" placeholder="Votre nom"></div>
   <div class="field"><label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="email" placeholder="nom@exemple.com"></div>
   <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="6 caractères minimum"></div>
-  <div class="auth-actions">
-   <button class="btn" id="authSubmit">Se connecter</button>
-   <div class="auth-switch"><button class="btn secondary" id="showLogin">Connexion</button><button class="btn secondary" id="showSignup">Créer un compte</button></div>
+  <div id="authLoginPanel">
+   <div class="auth-actions">
+    <button class="btn" id="authSubmit">Se connecter</button>
+    <div class="auth-switch"><button class="btn secondary" id="showLogin">Connexion</button><button class="btn secondary" id="showSignup">Créer un compte</button></div>
+    <button class="btn secondary" id="forgotPassword" type="button">Mot de passe oublié ?</button>
+   </div>
+   <div id="authMessage" aria-live="polite"></div>
   </div>
-  <div id="authMessage" aria-live="polite"></div>
+  <div id="recoveryPanel" class="hidden">
+   <h2>Réinitialiser le mot de passe</h2>
+   <p class="muted small">Choisissez un nouveau mot de passe pour votre compte.</p>
+   <div class="field"><label for="newPassword">Nouveau mot de passe</label><input id="newPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6 caractères minimum"></div>
+   <div class="field"><label for="confirmPassword">Confirmer le mot de passe</label><input id="confirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Répétez le mot de passe"></div>
+   <button class="btn" id="saveNewPassword" type="button">Enregistrer le nouveau mot de passe</button>
+   <div id="recoveryMessage" aria-live="polite"></div>
+  </div>
  </div>
 </div>
 
@@ -1549,6 +1560,42 @@ function showAuth(){
  $('appScreen').classList.add('hidden');
  $('authScreen').classList.remove('hidden');
  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
+}
+function showRecovery(){
+ $('appScreen').classList.add('hidden');
+ $('authScreen').classList.remove('hidden');
+ $('authLoginPanel').classList.add('hidden');
+ $('recoveryPanel').classList.remove('hidden');
+ $('authTitle').textContent='Nouveau mot de passe';
+ $('authSubtitle').textContent='Terminez la récupération de votre compte.';
+ $('recoveryMessage').textContent='';
+}
+async function requestPasswordReset(){
+ const email=$('email').value.trim();
+ if(!email){setAuthMessage('Saisissez votre adresse e-mail avant de demander la réinitialisation.');$('email').focus();return;}
+ if(!db){setAuthMessage('Service indisponible. Rechargez la page.');return;}
+ const btn=$('forgotPassword');btn.disabled=true;btn.textContent='Envoi…';
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email);
+  if(error)throw error;
+  setAuthMessage('Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé. Vérifiez aussi vos courriers indésirables.','success');
+ }catch(e){setAuthMessage(e.message||'Impossible d’envoyer le lien de réinitialisation.');}
+ finally{btn.disabled=false;btn.textContent='Mot de passe oublié ?';}
+}
+async function saveRecoveredPassword(){
+ const password=$('newPassword').value,confirmation=$('confirmPassword').value;
+ const message=$('recoveryMessage');
+ if(password.length<6){message.className='error';message.textContent='Le mot de passe doit contenir au moins 6 caractères.';return;}
+ if(password!==confirmation){message.className='error';message.textContent='Les deux mots de passe ne correspondent pas.';return;}
+ const btn=$('saveNewPassword');btn.disabled=true;btn.textContent='Enregistrement…';
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  message.className='success';message.textContent='Mot de passe mis à jour. Vous pouvez accéder à votre compte.';
+  $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');
+  $('newPassword').value='';$('confirmPassword').value='';setAuthMode('login');
+ }catch(e){message.className='error';message.textContent=e.message||'La mise à jour a échoué.';}
+ finally{btn.disabled=false;btn.textContent='Enregistrer le nouveau mot de passe';}
 }
 async function submitAuth(){
  const email=$('email').value.trim(),password=$('password').value,name=$('displayName').value.trim();
@@ -2414,8 +2461,10 @@ document.addEventListener('click',e=>{
  const det=e.target.closest('[data-detail]');if(det)showDetail(det.dataset.detail);
 });
 
-$('showLogin').addEventListener('click',()=>setAuthMode('login'));
-$('showSignup').addEventListener('click',()=>setAuthMode('signup'));
+$('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
+$('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
+$('forgotPassword').addEventListener('click',requestPasswordReset);
+$('saveNewPassword').addEventListener('click',saveRecoveredPassword);
 $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
@@ -2572,13 +2621,16 @@ async function init(){
  if(data.session){
   user=data.session.user;showApp();await loadData();startAutoRefresh();
  }
- db.auth.onAuthStateChange(async(_event,session)=>{
+ db.auth.onAuthStateChange(async(event,session)=>{
+  if(event==='PASSWORD_RECOVERY'&&session?.user){
+   user=session.user;showRecovery();return;
+  }
   if(session?.user){
    const changed=user?.id!==session.user.id;
    user=session.user;showApp();
    if(changed){await loadData();startAutoRefresh();}
   }else{
-   user=null;showAuth();
+   user=null;$('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');showAuth();
   }
  });
 }
