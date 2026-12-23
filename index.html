@@ -1476,6 +1476,23 @@ const statusLabel=s=>({live:'EN COURS',finished:'TERMINÉ',postponed:'REPORTÉ',
 const pickStatusLabel=s=>s==='won'?'GAGNÉ':s==='lost'?'PERDU':'EN ATTENTE';
 const team=id=>teams.find(t=>String(t.id)===String(id));
 const competition=id=>competitions.find(c=>String(c.id)===String(id));
+function standingTeamIdentity(name,id){
+ const raw=String(name||'').trim();
+ if(!raw)return 'id:'+String(id);
+ let key=raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+ key=key.replace(/^(?:1\\.?\\s*)?(?:fsv|fc|cf|sc|sv|tsg|vfb|vfl|afc|ac|cd|rc)\\s+/,'');
+ key=key.replace(/\\b[0-9]+\\b/g,' ');
+ key=key.replace(/\\b(?:fc|cf|sc|sv|afc|ac|cd)\\b/g,' ');
+ key=key.replace(/[^a-z0-9]/g,'');
+ return key||('id:'+String(id));
+}
+function standingTeamRepresentative(current,candidate){
+ if(!candidate)return current;
+ if(!current)return candidate;
+ const currentScore=(current.logo_url?1000:0)+String(current.name||'').length;
+ const candidateScore=(candidate.logo_url?1000:0)+String(candidate.name||'').length;
+ return candidateScore>currentScore?candidate:current;
+}
 const teamName=id=>team(id)?.name||'Équipe';
 const compName=id=>competition(id)?.name||'Compétition';
 const pickFor=id=>selectedPicks.filter(p=>String(p.match_id)===String(id)).sort((a,b)=>a.rank-b.rank).slice(0,3);
@@ -2197,11 +2214,22 @@ async function loadStandings(){
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   const table=new Map();
-  const ensure=id=>{const k=String(id);if(!table.has(k))table.set(k,{id:k,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});return table.get(k);};
-  rows.forEach(m=>{const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}});
-  const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+  const ensure=id=>{
+   const idKey=String(id),club=team(id),key=standingTeamIdentity(club?.name,idKey);
+   if(!table.has(key))table.set(key,{key,representative:club||{id:idKey,name:'Équipe'},played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+   else table.get(key).representative=standingTeamRepresentative(table.get(key).representative,club);
+   return table.get(key);
+  };
+  rows.forEach(m=>{
+   const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
+   h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
+   if(hs>as){h.w++;h.pts+=3;a.l++;}
+   else if(hs<as){a.w++;a.pts+=3;h.l++;}
+   else{h.d++;a.d++;h.pts++;a.pts++;}
+  });
+  const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
-  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(team(r.id)?.logo_url,teamName(r.id),'standing-team-logo')+'<strong>'+esc(teamName(r.id))+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
+  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
   target.classList.remove('hidden');notice.textContent=sorted.length+' équipes · '+rows.length+' matchs terminés de la saison '+(seasonLabel||'disponible')+' pris en compte. Classement indicatif calculé à partir des scores enregistrés ; ce tableau n’est pas un classement officiel confirmé par la compétition.';
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
