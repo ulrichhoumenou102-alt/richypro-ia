@@ -1049,6 +1049,25 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
 #page-standings .filters select{min-width:0;flex:1}
 @media(max-width:600px){.quick-grid{grid-template-columns:1fr}.home-brand-hero h2{font-size:21px}.sport-switch{display:grid;grid-template-columns:1fr 1fr}.sport-choice{padding:10px 7px;font-size:12px}.mobile-nav button{font-size:9px}}
 
+
+ .settings-panel h3{margin:0 0 14px;font-size:16px}
+ .settings-panel .field{max-width:560px}
+ .settings-panel input,.settings-panel select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#081523;color:var(--text)}
+ .settings-panel input[readonly]{opacity:.75;cursor:not-allowed}
+ .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+ .setting-row p{margin:4px 0 0}
+ .settings-panel details{margin-top:12px}
+ .settings-panel summary{cursor:pointer;color:var(--amber);font-weight:700}
+ #profileMessage,#passwordMessage{margin-top:10px}
+ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--text:#182235;--muted:#5e6b7d;background:#f2f5fa;color:#182235}
+ body.theme-light .sidebar,body.theme-light .topbar{background:#fff}
+ body.theme-light .panel,body.theme-light .quick-card,body.theme-light .match,body.theme-light .stat{background:#fff;color:#182235;border-color:#d5deea}
+ body.theme-light .settings-panel input,body.theme-light .settings-panel select,body.theme-light .filters input,body.theme-light .filters select{background:#f7f9fc;color:#182235;border-color:#d5deea}
+ body.theme-light .nav button{color:#5e6b7d}
+ body.theme-light .btn.secondary{background:#edf2f8;color:#6d5412;border-color:#d5deea}
+ body.theme-light .mobile-nav{background:#fff;border-color:#d5deea}
+ body.theme-light .quick-card small,body.theme-light .muted{color:#5e6b7d}
+
 </style>
 </head>
 <body>
@@ -1239,15 +1258,44 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
    <div class="section-head"><h2>Plus</h2><span class="tag">Outils et compte</span></div>
    <div class="quick-grid">
     <button class="quick-card" data-page="coupons"><span>🎟️</span><strong>Coupons du jour</strong><small>Consultez les coupons publiés et leurs résultats.</small><b>Ouvrir les coupons →</b></button>
-    <button class="quick-card" data-page="settings"><span>⚙️</span><strong>Paramètres</strong><small>Préférences et sécurité du compte.</small><b>Gérer les paramètres →</b></button>
+    <button class="quick-card" data-page="settings"><span>👤</span><strong>Profil et paramètres</strong><small>Compte, préférences, notifications et sécurité.</small><b>Gérer mon compte →</b></button>
    </div>
-   <div class="panel account-panel"><h3>Connexion à RICHYPRO IA</h3><p class="muted">Connectez-vous ou créez votre compte pour accéder aux fonctions réservées.</p><div id="plusUser" class="muted small"></div><button class="btn secondary" id="plusLogout" type="button">Se déconnecter</button></div>
+   <div class="panel account-panel"><h3>Session membre</h3><div id="plusUser" class="muted small"></div><button class="btn secondary" id="plusLogout" type="button">Se déconnecter</button></div>
   </section>
 
   <section id="page-settings" class="page hidden">
-   <div class="section-head"><h2>Paramètres</h2><span class="tag">Compte et préférences</span></div>
-   <div class="panel"><h3>Préférences générales</h3><label class="field">Langue de l’interface<select id="interfaceLanguage"><option value="fr">Français</option><option value="en">English</option></select></label><p class="muted small">Le choix de langue sera appliqué lorsque la gestion multilingue sera intégrée.</p></div>
-   <div class="panel"><h3>Sécurité du compte</h3><p class="muted">Votre session est gérée par le service d’authentification du projet.</p><button class="btn secondary" data-page="plus" type="button">Retour à Plus</button></div>
+   <div class="section-head"><h2>Profil et paramètres</h2><span class="tag">Espace membre</span></div>
+   <div class="panel settings-panel"><h3>👤 Profil membre</h3>
+    <label class="field">Nom affiché<input id="profileName" maxlength="80" autocomplete="name" placeholder="Votre nom"></label>
+    <label class="field">Adresse e-mail<input id="profileEmail" type="email" readonly></label>
+    <p class="muted small">L’adresse e-mail sert à la connexion. Sa modification nécessite une confirmation par e-mail.</p>
+    <button class="btn" id="saveProfile" type="button">Enregistrer le profil</button><div id="profileMessage" class="small" aria-live="polite"></div>
+   </div>
+   <div class="panel settings-panel"><h3>🔔 Notifications</h3>
+    <div class="setting-row"><div><strong>Nouveaux coupons</strong><p class="muted small">Alerte lors de la publication de coupons.</p></div><span class="tag warn">Bientôt disponible</span></div>
+    <div class="setting-row"><div><strong>Résultats des matchs</strong><p class="muted small">Alerte lorsque les résultats sont confirmés.</p></div><span class="tag warn">Bientôt disponible</span></div>
+    <p class="muted small">Les notifications ne sont pas encore reliées à un service. Aucun réglage ne sera présenté comme actif avant leur mise en place.</p>
+   </div>
+   <div class="panel settings-panel"><h3>🌐 Langue</h3>
+    <label class="field">Langue de l’interface<select id="interfaceLanguage"><option value="fr">Français</option><option value="en" disabled>English — bientôt disponible</option></select></label>
+    <p class="muted small">L’interface est actuellement disponible en français.</p>
+   </div>
+   <div class="panel settings-panel"><h3>🎨 Apparence</h3>
+    <label class="field">Thème<select id="interfaceTheme"><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
+    <p class="muted small">Le thème choisi est mémorisé sur cet appareil.</p>
+   </div>
+   <div class="panel settings-panel"><h3>🔐 Sécurité du compte</h3>
+    <label class="field">Nouveau mot de passe<input id="profileNewPassword" type="password" minlength="6" autocomplete="new-password" placeholder="6 caractères minimum"></label>
+    <label class="field">Confirmer le mot de passe<input id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Répétez le nouveau mot de passe"></label>
+    <button class="btn" id="updatePassword" type="button">Mettre à jour le mot de passe</button><div id="passwordMessage" class="small" aria-live="polite"></div>
+    <p class="muted small">La modification est effectuée par le service sécurisé d’authentification.</p>
+   </div>
+   <div class="panel settings-panel"><h3>ℹ️ À propos de RICHYPRO IA</h3>
+    <p>Plateforme d’analyse sportive consacrée au football et au basketball.</p>
+    <p class="muted small">Version : 1.0 · Les analyses et probabilités sont indicatives et ne garantissent aucun résultat.</p>
+    <details><summary>Conditions d’utilisation</summary><p class="muted small">RICHYPRO IA fournit des informations et analyses sportives à titre indicatif. L’utilisateur reste responsable de ses décisions. Les données peuvent être indisponibles, retardées ou corrigées par les fournisseurs.</p></details>
+   </div>
+   <button class="btn secondary" id="settingsLogout" type="button">Se déconnecter</button>
   </section>
 
   <section id="page-stats" class="page hidden">
@@ -1540,6 +1588,7 @@ function setDefaultDates(){
 async function loadData(){
  if(!db||!user)return;
  const plusUser=$('plusUser');if(plusUser)plusUser.textContent=user.email||'Compte connecté';
+ if($('profileName'))loadProfileSettings();
  const btn=$('refreshBtn');
  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
  hideNotice();
@@ -1787,6 +1836,37 @@ function renderAll(){
  }
 }
 
+
+function settingsStorageKey(){return 'richypro_settings_'+(user?.id||'guest');}
+function readSettings(){try{return JSON.parse(localStorage.getItem(settingsStorageKey())||'{}');}catch(_){return {};}}
+function saveSettings(patch){const next={...readSettings(),...patch};try{localStorage.setItem(settingsStorageKey(),JSON.stringify(next));}catch(e){console.warn('Préférences non sauvegardées',e);}return next;}
+function applyTheme(theme){const selected=theme==='light'?'light':'dark';document.body.classList.toggle('theme-light',selected==='light');const control=$('interfaceTheme');if(control)control.value=selected;}
+function loadProfileSettings(){
+ if(!user)return;
+ const metadata=user.user_metadata||{};
+ $('profileName').value=metadata.display_name||metadata.full_name||'';
+ $('profileEmail').value=user.email||'';
+ $('plusUser').textContent=user.email||'Compte connecté';
+ const prefs=readSettings();$('interfaceLanguage').value='fr';applyTheme(prefs.theme||'dark');
+}
+async function saveMemberProfile(){
+ const name=$('profileName').value.trim(),message=$('profileMessage');
+ if(!name){message.className='small error';message.textContent='Saisissez un nom affiché.';return;}
+ const button=$('saveProfile');button.disabled=true;
+ try{const {data,error}=await db.auth.updateUser({data:{display_name:name}});if(error)throw error;user=data.user||user;message.className='small success';message.textContent='Profil enregistré.';$('userLabel').textContent=name;$('plusUser').textContent=user.email||'Compte connecté';}
+ catch(e){message.className='small error';message.textContent=e.message||'Impossible d’enregistrer le profil.';}
+ finally{button.disabled=false;}
+}
+async function updateMemberPassword(){
+ const p=$('profileNewPassword').value,confirm=$('profileConfirmPassword').value,msg=$('passwordMessage');
+ if(p.length<6){msg.className='small error';msg.textContent='Le mot de passe doit contenir au moins 6 caractères.';return;}
+ if(p!==confirm){msg.className='small error';msg.textContent='Les deux mots de passe ne correspondent pas.';return;}
+ const button=$('updatePassword');button.disabled=true;
+ try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;$('profileNewPassword').value='';$('profileConfirmPassword').value='';msg.className='small success';msg.textContent='Mot de passe mis à jour.';}
+ catch(e){msg.className='small error';msg.textContent=e.message||'Échec de la mise à jour du mot de passe.';}
+ finally{button.disabled=false;}
+}
+
 function showPage(page){
  currentPage=page;
  document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
@@ -1799,7 +1879,7 @@ function showPage(page){
   coupons:['Coupons','PUBLICATIONS ET HISTORIQUE'],
   standings:['Classements','PERFORMANCES FOOTBALL'],
   plus:['Plus','OUTILS ET COMPTE'],
-  settings:['Paramètres','PRÉFÉRENCES ET SÉCURITÉ'],
+  settings:['Profil et paramètres','COMPTE · PRÉFÉRENCES · SÉCURITÉ'],
   stats:['Statistiques','PERFORMANCE DES SÉLECTIONS'],
   detail:['Détail du match','FICHE MATCH']
  };
@@ -1877,6 +1957,11 @@ $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('plusLogout')?.addEventListener('click',()=> $('logout').click());
+$('settingsLogout')?.addEventListener('click',()=> $('logout').click());
+$('saveProfile')?.addEventListener('click',saveMemberProfile);
+$('updatePassword')?.addEventListener('click',updateMemberPassword);
+$('interfaceTheme')?.addEventListener('change',e=>{saveSettings({theme:e.target.value});applyTheme(e.target.value);});
+$('interfaceLanguage')?.addEventListener('change',e=>{if(e.target.value!=='fr'){e.target.value='fr';showNotice('La version anglaise n’est pas encore disponible.');}else saveSettings({language:'fr'});});
 $('standingRefresh')?.addEventListener('click',()=>showNotice('Les classements ne sont pas encore reliés à une source confirmée.'));
 $('logout').addEventListener('click',async()=>{
  if(db)await db.auth.signOut();
@@ -1950,12 +2035,12 @@ async function init(){
   return;
  }
  if(data.session){
-  user=data.session.user;showApp();await loadData();startAutoRefresh();
+  user=data.session.user;showApp();loadProfileSettings();await loadData();startAutoRefresh();
  }
  db.auth.onAuthStateChange(async(_event,session)=>{
   if(session?.user){
    const changed=user?.id!==session.user.id;
-   user=session.user;showApp();
+   user=session.user;showApp();loadProfileSettings();
    if(changed){await loadData();startAutoRefresh();}
   }else{
    user=null;showAuth();
