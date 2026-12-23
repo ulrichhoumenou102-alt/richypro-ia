@@ -1479,10 +1479,10 @@ const competition=id=>competitions.find(c=>String(c.id)===String(id));
 function standingTeamIdentity(name,id){
  const raw=String(name||'').trim();
  if(!raw)return 'id:'+String(id);
- let key=raw.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
- key=key.replace(/^(?:1\\.?\\s*)?(?:fsv|fc|cf|sc|sv|tsg|vfb|vfl|afc|ac|cd|rc)\\s+/,'');
- key=key.replace(/\\b[0-9]+\\b/g,' ');
- key=key.replace(/\\b(?:fc|cf|sc|sv|afc|ac|cd)\\b/g,' ');
+ let key=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ key=key.replace(/^(?:1\.?\s*)?(?:fsv|fc|cf|sc|sv|tsg|vfb|vfl|afc|ac|cd|rc)\s+/,'');
+ key=key.replace(/\b[0-9]+\b/g,' ');
+ key=key.replace(/\b(?:fc|cf|sc|sv|afc|ac|cd)\b/g,' ');
  key=key.replace(/[^a-z0-9]/g,'');
  return key||('id:'+String(id));
 }
