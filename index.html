@@ -1693,6 +1693,7 @@ async function requestPasswordReset(){
  }catch(e){setAuthMessage(e.message||'Impossible d’envoyer le lien de réinitialisation.');}
  finally{btn.disabled=false;btn.textContent='Réinitialiser par e-mail';}
 }
+async function saveRecoveredPassword(){
  const password=$('newPassword').value,confirmation=$('confirmPassword').value;
  const message=$('recoveryMessage');
  if(password.length<6){message.className='error';message.textContent='Le mot de passe doit contenir au moins 6 caractères.';return;}
