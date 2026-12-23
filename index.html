@@ -2464,15 +2464,40 @@ async function loadFootballStandings(){
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
    if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
    const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
-  const uniqueRows=new Map();
-  rows.forEach(m=>{const key=String(m.pitchapi_match_id||m.external_id||m.id||'');if(key&&!uniqueRows.has(key))uniqueRows.set(key,m);});
-  const verifiedRows=[...uniqueRows.values()];
-  if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé pour cette saison.';return;}
+  // Dédoublonnage inter-fournisseurs : les identifiants externes peuvent
+  // différer pour une même rencontre. On utilise compétition + minute + clubs normalisés.
+  const fixtureGroups=new Map();
+  rows.forEach(m=>{
+   const home=team(m.home_team_id),away=team(m.away_team_id);
+   const homeKey=standingTeamIdentity(home?.name,m.home_team_id);
+   const awayKey=standingTeamIdentity(away?.name,m.away_team_id);
+   const kickoff=new Date(m.kickoff_at);
+   if(!Number.isFinite(kickoff.getTime())||!homeKey||!awayKey)return;
+   const minute=Math.floor(kickoff.getTime()/60000);
+   const fixtureKey=[minute,homeKey,awayKey].join('|');
+   if(!fixtureGroups.has(fixtureKey))fixtureGroups.set(fixtureKey,[]);
+   fixtureGroups.get(fixtureKey).push(m);
+  });
+  const verifiedRows=[];
+  let conflictingFixtures=0;
+  fixtureGroups.forEach(group=>{
+   const scoreKeys=new Set(group.map(m=>String(m.home_score)+'-'+String(m.away_score)));
+   // En cas de scores contradictoires, ne pas fabriquer un classement.
+   if(scoreKeys.size!==1){conflictingFixtures++;return;}
+   group.sort((a,b)=>{
+    const aQuality=(a.pitchapi_match_id?2:0)+(a.external_id?1:0);
+    const bQuality=(b.pitchapi_match_id?2:0)+(b.external_id?1:0);
+    if(aQuality!==bQuality)return bQuality-aQuality;
+    return new Date(b.created_at||0)-new Date(a.created_at||0);
+   });
+   verifiedRows.push(group[0]);
+  });
+  if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé et cohérent pour cette saison.';return;}
   const table=new Map();
   const ensure=id=>{
    const idKey=String(id),club=team(id),key=standingTeamIdentity(club?.name,idKey);
@@ -2488,7 +2513,9 @@ async function loadFootballStandings(){
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
-  target.classList.remove('hidden');notice.classList.add('hidden');notice.textContent='';
+  target.classList.remove('hidden');
+  if(conflictingFixtures){notice.classList.remove('hidden');notice.textContent='Attention : '+conflictingFixtures+' rencontre(s) écartée(s), car les fournisseurs donnent des scores contradictoires.';}
+  else{notice.classList.add('hidden');notice.textContent='';}
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 async function loadBasketballStandings(){
