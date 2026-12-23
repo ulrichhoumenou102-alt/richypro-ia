@@ -2393,7 +2393,7 @@ window.reloadRichyAnalyses=reloadAnalyses;
 $('analysisSearch').addEventListener('input',renderAnalysis);
 $('analysisCompetition').addEventListener('change',renderAnalysis);
 $('analysisRefresh').addEventListener('click',reloadAnalyses);
-$('analysisDate').addEventListener('change',()=>{analysisLoaded=false;renderAnalysis();});
+$('analysisDate').addEventListener('change',()=>{analysisLoaded=false;reloadAnalyses();});
 $('analysisStatsMarket').addEventListener('change',()=>{});
 $('analysisStatsScope').addEventListener('change',()=>{});
 
