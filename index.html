@@ -1217,6 +1217,39 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
  #page-analysis .analysis-filter-block .filters{display:grid;grid-template-columns:1fr}
 }
 
+
+/* IDENTITE VISUELLE — écran d'authentification premium */
+:root{--auth-gold:#e8c66f;--auth-gold-soft:#f5dfa0}
+#authScreen.auth-wrap{position:relative;isolation:isolate;overflow:hidden;min-height:100svh;padding:34px 18px;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 12%,rgba(35,75,112,.38),transparent 42%),radial-gradient(ellipse at 88% 82%,rgba(169,128,47,.13),transparent 35%),linear-gradient(145deg,#050b15 0%,#091729 52%,#050b14 100%)}
+#authScreen.auth-wrap:before,#authScreen.auth-wrap:after{content:"";position:absolute;z-index:-1;border:1px solid rgba(232,198,111,.12);border-radius:50%;pointer-events:none}
+#authScreen.auth-wrap:before{width:440px;height:440px;top:-250px;right:-140px;box-shadow:0 0 0 34px rgba(232,198,111,.018),0 0 0 78px rgba(232,198,111,.014)}
+#authScreen.auth-wrap:after{width:330px;height:330px;bottom:-220px;left:-125px;box-shadow:0 0 0 35px rgba(75,131,181,.035)}
+#authScreen .auth-card{position:relative;width:min(100%,456px);padding:clamp(24px,5vw,38px);overflow:hidden;border:1px solid rgba(232,198,111,.32);border-radius:25px;background:linear-gradient(155deg,rgba(20,39,62,.98),rgba(8,19,33,.99) 68%);box-shadow:0 28px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.055)}
+#authScreen .auth-card:before{content:"👑";display:grid;place-items:center;width:66px;height:66px;margin:0 0 19px;border:1px solid rgba(232,198,111,.55);border-radius:20px;background:linear-gradient(145deg,#28344a,#101d30);box-shadow:0 9px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.08);font-size:31px}
+#authScreen .brand{font-size:clamp(23px,5vw,28px);letter-spacing:.105em;font-weight:950;color:#f5f7fb}
+#authScreen .brand span{color:var(--auth-gold)}
+#authScreen .muted.small{margin-top:5px;color:#9eafc4;letter-spacing:.15em;font-size:9px;font-weight:750}
+#authScreen h1{margin:25px 0 7px;font-size:clamp(24px,5vw,29px);line-height:1.15;letter-spacing:-.035em;color:#fff}
+#authScreen #authSubtitle{max-width:360px;margin:0 0 22px;color:#aebdd0;font-size:13px;line-height:1.65}
+#authScreen .field{gap:8px;margin:16px 0}
+#authScreen .field label{color:#c4cfdd;font-size:11px;font-weight:750;letter-spacing:.025em}
+#authScreen .field input{min-height:49px;padding:13px 15px;border:1px solid #2a405a;border-radius:12px;background:rgba(4,13,24,.72);color:#f5f7fb;font-size:14px;transition:border-color .18s,box-shadow .18s,background .18s}
+#authScreen .field input::placeholder{color:#70839a}
+#authScreen .field input:focus{border-color:var(--auth-gold);background:#091729;box-shadow:0 0 0 3px rgba(232,198,111,.13)}
+#authScreen .auth-actions{gap:10px;margin-top:21px}
+#authScreen .btn{min-height:47px;border-radius:12px;font-size:13px;font-weight:850;transition:transform .16s,filter .16s,background .16s,border-color .16s}
+#authScreen .btn:not(:disabled):active{transform:translateY(1px)}
+#authScreen .btn:not(.secondary){background:linear-gradient(110deg,#f4d77e,#d9ad4f);color:#1b1a15;box-shadow:0 7px 20px rgba(204,160,65,.2)}
+#authScreen .btn.secondary{background:rgba(18,38,60,.78);border:1px solid #30465f;color:#e6d19a}
+#authScreen .btn.secondary:hover{border-color:#a98a4b;background:#1b2c40}
+#authScreen .auth-switch{gap:10px;margin-top:2px}
+#authScreen #forgotPassword,#authScreen #forgotPhonePassword{min-height:44px;font-size:12px}
+#authScreen #authMessage,#authScreen #phoneRecoveryMessage,#authScreen #recoveryMessage{font-size:12px;line-height:1.5}
+#authScreen #phoneRecoveryPanel,#authScreen #recoveryPanel{margin-top:20px;padding-top:17px;border-top:1px solid rgba(148,169,194,.18)}
+#authScreen #phoneRecoveryPanel h2,#authScreen #recoveryPanel h2{font-size:17px;color:#f1d68e}
+@media(min-width:760px){#authScreen.auth-wrap{padding:50px 24px}#authScreen .auth-card{padding:40px 42px}}
+@media(max-width:480px){#authScreen.auth-wrap{padding:18px 14px;align-items:center}#authScreen .auth-card{padding:25px 21px;border-radius:21px}#authScreen .auth-card:before{width:58px;height:58px;border-radius:17px;font-size:27px;margin-bottom:16px}#authScreen h1{margin-top:21px}#authScreen .auth-switch{gap:8px}#authScreen .auth-switch .btn{padding:10px 8px;font-size:12px}}
+
 /* Verrouillage visuel absolu tant qu'aucune session membre n'est validée */
 body.auth-only #appScreen{display:none!important;visibility:hidden!important;pointer-events:none!important}
 body.auth-only #authScreen{display:flex!important;visibility:visible!important}
