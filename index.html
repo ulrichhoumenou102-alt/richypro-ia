@@ -1885,12 +1885,27 @@ function ensureFrenchOpeningDefault(){
 }
 function saveSettings(patch){const next={...readSettings(),...patch};try{localStorage.setItem(settingsStorageKey(),JSON.stringify(next));}catch(e){console.warn('Préférences non sauvegardées',e);}return next;}
 function applyTheme(theme){const selected=theme==='light'?'light':'dark';document.body.classList.toggle('theme-light',selected==='light');const control=$('interfaceTheme');if(control)control.value=selected;}
-function renderMemberProfile(){
- if(!user?.id)return;
+async function renderMemberProfile(){
+ if(!user?.id||!db)return;
+ const profileUserId=user.id;
+ try{
+  const {data,error}=await db.auth.getUser();
+  if(error)throw error;
+  if(!data?.user||data.user.id!==profileUserId||user?.id!==profileUserId)return;
+  user=data.user;
+ }catch(e){
+  console.warn('Actualisation du profil impossible',e);
+ }
  const metadata=user.user_metadata||{};
  $('profileName').value=metadata.display_name||metadata.full_name||'';
  $('profileEmail').value=user.email||'';
- const avatar=user.user_metadata?.avatar_url||'';const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');if(preview){preview.hidden=!avatar;if(avatar)preview.src=avatar;}if(placeholder)placeholder.hidden=!!avatar;
+ const avatar=metadata.avatar_url||'';
+ const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');
+ if(preview){
+  preview.hidden=!avatar;
+  if(avatar)preview.src=avatar+(avatar.includes('?')?'&':'?')+'v='+Date.now();
+ }
+ if(placeholder)placeholder.hidden=!!avatar;
  const prefs=readSettings();applyLanguage(prefs.language||'fr');applyTheme(prefs.theme||'dark');
 }
 async function saveMemberProfile(){
