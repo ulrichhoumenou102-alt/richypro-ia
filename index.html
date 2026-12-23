@@ -1234,9 +1234,21 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
    <div class="auth-actions">
     <button class="btn" id="authSubmit">Se connecter</button>
     <div class="auth-switch"><button class="btn secondary" id="showLogin">Connexion</button><button class="btn secondary" id="showSignup">Créer un compte</button></div>
-    <button class="btn secondary" id="forgotPassword" type="button">Mot de passe oublié ?</button>
+    <button class="btn secondary" id="forgotPassword" type="button">Réinitialiser par e-mail</button>
+    <button class="btn secondary" id="forgotPhonePassword" type="button">Réinitialiser par téléphone</button>
    </div>
    <div id="authMessage" aria-live="polite"></div>
+   <div id="phoneRecoveryPanel" class="hidden">
+    <h2>Récupération par téléphone</h2>
+    <p class="muted small">Utilisez le numéro déjà vérifié sur votre compte, au format international (ex. +229…).</p>
+    <div class="field"><label for="recoveryPhone">Numéro de téléphone</label><input id="recoveryPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+229XXXXXXXX"></div>
+    <button class="btn secondary" id="sendPhoneRecoveryCode" type="button">Envoyer le code SMS</button>
+    <div id="phoneOtpStep" class="hidden">
+     <div class="field"><label for="phoneRecoveryOtp">Code reçu par SMS</label><input id="phoneRecoveryOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code de vérification"></div>
+     <button class="btn" id="verifyPhoneRecoveryCode" type="button">Vérifier le code</button>
+    </div>
+    <div id="phoneRecoveryMessage" aria-live="polite"></div>
+   </div>
   </div>
   <div id="recoveryPanel" class="hidden">
    <h2>Réinitialiser le mot de passe</h2>
@@ -1582,6 +1594,44 @@ async function requestPasswordReset(){
   setAuthMessage('Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé. Vérifiez aussi vos courriers indésirables.','success');
  }catch(e){setAuthMessage(e.message||'Impossible d’envoyer le lien de réinitialisation.');}
  finally{btn.disabled=false;btn.textContent='Mot de passe oublié ?';}
+}
+let phoneRecoveryNumber='';
+async function sendPhoneRecoveryCode(){
+ const phone=$('recoveryPhone').value.trim();
+ const message=$('phoneRecoveryMessage');
+ if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){
+  message.className='error';message.textContent='Entrez un numéro valide au format international, par exemple +229XXXXXXXX.';return;
+ }
+ if(!db){message.className='error';message.textContent='Service indisponible. Rechargez la page.';return;}
+ const btn=$('sendPhoneRecoveryCode');btn.disabled=true;btn.textContent='Envoi du code…';
+ try{
+  const {error}=await db.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});
+  if(error)throw error;
+  phoneRecoveryNumber=phone;
+  $('phoneOtpStep').classList.remove('hidden');
+  message.className='success';message.textContent='Si ce numéro est associé à un compte et si le service SMS est configuré, un code sera envoyé.';
+ }catch(e){
+  message.className='error';
+  message.textContent=e.message||'Impossible d’envoyer le code. Vérifiez la configuration SMS ou le numéro.';
+ }finally{btn.disabled=false;btn.textContent='Renvoyer le code SMS';}
+}
+async function verifyPhoneRecoveryCode(){
+ const token=$('phoneRecoveryOtp').value.trim();
+ const message=$('phoneRecoveryMessage');
+ if(!phoneRecoveryNumber){message.className='error';message.textContent='Demandez d’abord un code de vérification.';return;}
+ if(!/^\\d{6,10}$/.test(token)){message.className='error';message.textContent='Saisissez le code numérique reçu par SMS.';return;}
+ const btn=$('verifyPhoneRecoveryCode');btn.disabled=true;btn.textContent='Vérification…';
+ try{
+  const {data,error}=await db.auth.verifyOtp({phone:phoneRecoveryNumber,token,type:'sms'});
+  if(error)throw error;
+  if(!data?.session||!data?.user)throw new Error('La vérification n’a pas ouvert de session sécurisée.');
+  user=data.user;
+  showRecovery();
+  $('recoveryMessage').className='success';
+  $('recoveryMessage').textContent='Numéro vérifié. Vous pouvez maintenant définir un nouveau mot de passe.';
+ }catch(e){
+  message.className='error';message.textContent=e.message||'Code invalide ou expiré. Demandez un nouveau code.';
+ }finally{btn.disabled=false;btn.textContent='Vérifier le code';}
 }
 async function saveRecoveredPassword(){
  const password=$('newPassword').value,confirmation=$('confirmPassword').value;
@@ -2467,6 +2517,13 @@ document.addEventListener('click',e=>{
 $('showLogin').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('login');});
 $('showSignup').addEventListener('click',()=>{ $('recoveryPanel').classList.add('hidden');$('authLoginPanel').classList.remove('hidden');setAuthMode('signup');});
 $('forgotPassword').addEventListener('click',requestPasswordReset);
+$('forgotPhonePassword').addEventListener('click',()=>{
+ $('authMessage').textContent='';
+ $('phoneRecoveryPanel').classList.remove('hidden');
+ $('recoveryPhone').focus();
+});
+$('sendPhoneRecoveryCode').addEventListener('click',sendPhoneRecoveryCode);
+$('verifyPhoneRecoveryCode').addEventListener('click',verifyPhoneRecoveryCode);
 $('saveNewPassword').addEventListener('click',saveRecoveredPassword);
 $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
