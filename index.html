@@ -2452,19 +2452,27 @@ async function loadFootballStandings(){
  const selectedCompetition=standingFootballCompetitions.find(c=>String(c.id)===String(competitionId));
  const season=String(selectedCompetition?.pitchapi_season||'').trim();
  let seasonStart=null,seasonEnd=null,seasonLabel=season;
- const split=season.match(/^(\d{4})\/(\d{4})$/);
+ const split=season.match(/^(\d{4})\s*[\/-]\s*(\d{2}|\d{4})$/);
  const annual=season.match(/^(\d{4})$/);
- if(split){seasonStart=split[1]+'-07-01';seasonEnd=split[2]+'-07-01';}
- else if(annual){seasonStart=annual[1]+'-01-01';seasonEnd=(Number(annual[1])+1)+'-01-01';}
+ if(split){
+  const startYear=Number(split[1]);
+  const endYear=String(split[2]).length===2?Math.floor(startYear/100)*100+Number(split[2]):Number(split[2]);
+  if(endYear>startYear&&endYear-startYear<=2){seasonStart=startYear+'-07-01';seasonEnd=endYear+'-07-01';}
+ }else if(annual){seasonStart=annual[1]+'-01-01';seasonEnd=(Number(annual[1])+1)+'-01-01';}
+ if(!seasonStart||!seasonEnd){notice.classList.remove('hidden');notice.textContent='Période de saison inconnue : classement suspendu pour éviter de mélanger plusieurs saisons.';target.classList.add('hidden');return;}
  notice.classList.remove('hidden');notice.textContent='Vérification des résultats confirmés de la saison '+(seasonLabel||'disponible')+'…';target.classList.add('hidden');
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   let query=db.from('matches_canonical_v1').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   let query=db.from('matches_canonical_v1').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
    if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
    const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
+  const uniqueRows=new Map();
+  rows.forEach(m=>{const key=String(m.pitchapi_match_id||m.external_id||m.id||'');if(key&&!uniqueRows.has(key))uniqueRows.set(key,m);});
+  const verifiedRows=[...uniqueRows.values()];
+  if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé pour cette saison.';return;}
   const table=new Map();
   const ensure=id=>{
    const idKey=String(id),club=team(id),key=standingTeamIdentity(club?.name,idKey);
@@ -2494,12 +2502,16 @@ async function loadBasketballStandings(){
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   const query=db.from('basketball_matches').select('home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('provider_league_id',Number(leagueId)).eq('season',season).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   const query=db.from('basketball_matches').select('provider_game_id,home_team_id,away_team_id,home_score,away_score,kickoff_at').eq('provider_league_id',Number(leagueId)).eq('season',season).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
    const part=await safeQuery('Résultats Basketball pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
   if(!rows.length){notice.textContent='Aucun match terminé avec score confirmé pour '+comp.name+' · '+season+'. Le classement apparaîtra dès que des résultats fiables seront disponibles.';return;}
-  const ids=[...new Set(rows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(id=>id!==null&&id!==undefined))];
+  const uniqueGames=new Map();
+   rows.forEach(m=>{const key=String(m.provider_game_id||'');if(key&&!uniqueGames.has(key))uniqueGames.set(key,m);});
+   const verifiedRows=[...uniqueGames.values()];
+   if(!verifiedRows.length){notice.textContent='Aucun match terminé avec score confirmé pour '+comp.name+' · '+season+'.';return;}
+   const ids=[...new Set(verifiedRows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(id=>id!==null&&id!==undefined))];
   const clubMap=new Map();
   for(let i=0;i<ids.length;i+=500){
    const part=await safeQuery('Équipes Basketball du classement',db.from('basketball_teams').select('provider_team_id,name,country,logo_url').in('provider_team_id',ids.slice(i,i+500)),true);
