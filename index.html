@@ -1329,7 +1329,7 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
  </div>
  <div class="analysis-gold-notice">Seules les sélections classiques retenues par le moteur figurent dans les opportunités. Les marchés statistiques en sont exclus.</div>
  <section class="analysis-section"><div class="analysis-section-heading">OPPORTUNITÉS CLASSIQUES</div><div id="analysisList" class="analysis-match-list"><div class="empty">Choisissez une date puis appuyez sur Actualiser.</div></div></section>
- <section class="analysis-section analysis-statistics-section">
+ <section id="analysisStatisticsSection" class="analysis-section analysis-statistics-section">
   <div class="analysis-section-heading">FILTRES STATISTIQUES — INDÉPENDANTS</div>
   <div class="analysis-stat-filters">
    <label class="analysis-control"><span>Marché statistique</span><select id="analysisStatsMarket"><option value="">Tous les marchés statistiques</option><option value="corners">Corners</option><option value="yellow_cards">Cartons jaunes</option><option value="red_cards">Cartons rouges</option><option value="shots">Tirs</option><option value="shots_on_target">Tirs cadrés</option><option value="fouls">Fautes</option></select></label>
@@ -2446,6 +2446,7 @@ $('analysisSearch').addEventListener('input',renderAnalysis);
 $('analysisCompetition').addEventListener('change',renderAnalysis);
 document.querySelectorAll('[data-analysis-sport]').forEach(button=>button.addEventListener('click',()=>{
  analysisSport=button.dataset.analysisSport==='basketball'?'basketball':'football';
+ $('analysisStatisticsSection').classList.toggle('hidden',analysisSport==='basketball');
  document.querySelectorAll('[data-analysis-sport]').forEach(b=>b.classList.toggle('active',b.dataset.analysisSport===analysisSport));
  $('analysisCompetition').value='';analysisLoaded=false;reloadAnalyses();
 }));
