@@ -2182,11 +2182,11 @@ function fillStandingFilters(){
 }
 async function loadStandingCompetitions(){
  if(!db||!user)return;
- const year=String(new Date().getFullYear());
+ const now=new Date(),seasonStartYear=String(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1),seasonPrefix=seasonStartYear+'-';
  const [footballResult,basketballResult,basketballGamesResult]=await Promise.all([
   safeQuery('Compétitions Football',db.from('competitions').select('id,name,country,logo_url,is_active,pitchapi_season').eq('is_active',true).order('name').limit(1000)),
-  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',year+'%').order('name').limit(500)),
-  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',year+'%').limit(5000))
+  safeQuery('Compétitions Basketball',db.from('basketball_competitions').select('provider_league_id,name,country,logo_url,season').like('season',seasonPrefix+'%').order('name').limit(500)),
+  safeQuery('Rencontres Basketball de la saison',db.from('basketball_matches').select('provider_league_id,season').like('season',seasonPrefix+'%').limit(5000))
  ]);
  standingFootballCompetitions=footballResult||[];
  const activeBasketballSeasons=new Set((basketballGamesResult||[]).map(m=>String(m.provider_league_id)+'|'+String(m.season)));
