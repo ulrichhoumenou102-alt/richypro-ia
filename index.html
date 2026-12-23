@@ -1255,7 +1255,7 @@ body.auth-only #appScreen{display:none!important;visibility:hidden!important;poi
 body.auth-only #authScreen{display:flex!important;visibility:visible!important}
 </style>
 </head>
-<body>
+<body class="auth-only">
 
 <div id="authScreen" class="auth-wrap">
  <div class="auth-card">
@@ -1286,7 +1286,7 @@ body.auth-only #authScreen{display:flex!important;visibility:visible!important}
  </div>
 </div>
 
-<div id="appScreen" class="app hidden">
+<div id="appScreen" class="app hidden" style="display:none!important">
  <aside class="sidebar">
   <div><div class="brand"><span class="brand-mark">👑 ⚽</span> RICHYPRO <span>IA</span></div><div class="muted small">ANALYSE · PRÉDICTION SPORTIVE</div></div>
   <nav class="nav" id="sideNav">
@@ -1609,10 +1609,12 @@ function showApp(){
  document.body.classList.remove('auth-only');
  $('authScreen').classList.add('hidden');
  $('appScreen').classList.remove('hidden');
+ $('appScreen').style.removeProperty('display');
  $('userLabel').textContent=user.email||'Membre';
 }
 function showAuth(){
  document.body.classList.add('auth-only');
+ $('appScreen').style.setProperty('display','none','important');
  $('appScreen').classList.add('hidden');
  $('authScreen').classList.remove('hidden');
  if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}
