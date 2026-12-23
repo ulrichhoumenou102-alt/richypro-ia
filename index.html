@@ -2523,8 +2523,9 @@ async function loadBasketballStandings(){
    if(!table.has(key))table.set(key,{key,representative:club,played:0,w:0,l:0,pf:0,pa:0});
    return table.get(key);
   };
-  rows.forEach(m=>{
-   const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
+  verifiedRows.forEach(m=>{
+   const hs=Number(m.home_score),as=Number(m.away_score);if(!Number.isFinite(hs)||!Number.isFinite(as))return;
+   const h=ensure(m.home_team_id),a=ensure(m.away_team_id);
    h.played++;a.played++;h.pf+=hs;h.pa+=as;a.pf+=as;a.pa+=hs;
    if(hs>as)h.w++;else if(hs<as)a.w++;
   });
