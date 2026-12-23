@@ -1588,7 +1588,7 @@ function setDefaultDates(){
 
 async function loadData(){
  if(!db||!user)return;
- const plusUser=$('plusUser');if(plusUser)plusUser.textContent=user.email||'Compte connecté';
+
  if($('profileName'))loadProfileSettings();
  const btn=$('refreshBtn');
  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
@@ -1957,7 +1957,7 @@ $('showSignup').addEventListener('click',()=>setAuthMode('signup'));
 $('authSubmit').addEventListener('click',submitAuth);
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 $('email').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
-$('plusLogout')?.addEventListener('click',()=> $('logout').click());
+
 $('settingsLogout')?.addEventListener('click',()=> $('logout').click());
 $('saveProfile')?.addEventListener('click',saveMemberProfile);
 $('updatePassword')?.addEventListener('click',updateMemberPassword);
