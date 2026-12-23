@@ -1767,6 +1767,9 @@ if(!$('analysisDate').value) $('analysisDate').value=today;
   ]);
   if(competitionResult.error)throw competitionResult.error;
   competitions=competitionResult.data||[];teams=t;matches=m;
+  const selectedAnalysisCompetition=$('analysisCompetition').value;
+  $('analysisCompetition').innerHTML='<option value="">Tous les championnats</option>'+competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+  if(competitions.some(c=>String(c.id)===selectedAnalysisCompetition))$('analysisCompetition').value=selectedAnalysisCompetition;
   if(activeMatchSport==='basketball'){
    try{await loadBasketballData();basketballDataLoaded=true;}
    catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';}
