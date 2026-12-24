@@ -1,0 +1,54 @@
+name: Basketball app integration tests
+
+on:
+  push:
+    branches: [basketball-app-port]
+    paths:
+      - 'basketball-engine.js'
+      - 'basketball-selector.js'
+      - 'basketball-experimental-predictor.js'
+      - 'tests/**'
+      - 'index.html'
+      - '.github/workflows/basketball-app-test.yml'
+  pull_request:
+    branches: [construction-richypro-ia]
+    paths:
+      - 'basketball-engine.js'
+      - 'basketball-selector.js'
+      - 'basketball-experimental-predictor.js'
+      - 'tests/**'
+      - 'index.html'
+      - '.github/workflows/basketball-app-test.yml'
+
+jobs:
+  basketball:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check basketball-engine.js
+          node --check basketball-selector.js
+          node --check basketball-experimental-predictor.js
+      - name: Inline application syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html, flags=re.I)
+          inline = [s for s in scripts if s.strip()]
+          if not inline:
+              raise SystemExit('No inline script found')
+          for i, source in enumerate(inline):
+              Path(f'/tmp/richy-inline-{i}.js').write_text(source, encoding='utf-8')
+          PY
+          for file in /tmp/richy-inline-*.js; do node --check "$file"; done
+      - name: Regression tests
+        run: |
+          node tests/basketball-engine.test.js
+          node tests/basketball-selector.test.js
+          node tests/basketball-experimental-predictor.test.js
