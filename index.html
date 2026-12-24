@@ -1527,6 +1527,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
 
 <script src="./basketball-engine.js"></script>
 <script src="./basketball-selector.js"></script>
+<script src="./basketball-experimental-predictor.js"></script>
 <script>
 (() => {
 'use strict';
@@ -2276,12 +2277,23 @@ function basketballWalkForwardBacktest(rows){
  return {tested:result.tested,accuracy:result.winnerAccuracy,maeMargin:result.maeMargin,maeTotal:result.maeTotal,perLeague:result.perLeague};
 }
 function basketballProjectionHtml(match){
- const p=basketballProjectMatch(match,analysisBasketballHistory);
- if(!p.ready)return '<div class="analysis-no-pick">Projection suspendue : '+esc(p.reason||'historique insuffisant')+' Historique disponible : domicile '+p.homeGames+' matchs · extérieur '+p.awayGames+' matchs. Aucun score n’est inventé.</div>';
+ if(!window.RichyBasketballExperimentalPredictor)return '<div class="analysis-no-pick">Module de pronostic expérimental indisponible.</div>';
+ const forecast=window.RichyBasketballExperimentalPredictor.predict(match,analysisBasketballHistory);
+ if(!forecast.ready){
+  const reason=forecast.reasonCode==='insufficient_history'
+   ? 'Historique insuffisant : '+(forecast.homeGames??0)+' match(s) pour le domicile et '+(forecast.awayGames??0)+' pour l’extérieur. Match non évaluable.'
+   : forecast.reasonCode==='match_not_future'
+    ? 'Pronostic non disponible : le match a commencé ou n’est plus à venir.'
+    : forecast.reasonCode==='competition_not_allowed'
+     ? 'Compétition hors périmètre Basketball autorisé.'
+     : forecast.detail||'Pronostic non disponible pour ce match.';
+  return '<div class="analysis-no-pick">'+esc(reason)+'</div>';
+ }
  const homeName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.home_team_id))?.name||'Domicile';
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
- const leader=p.margin>0?homeName:p.margin<0?awayName:'Équilibre';
- return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection de score : '+esc(leader)+' favori</strong><small>Score estimé '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+' · Total '+p.total.toFixed(1)+' points</small><small>Historique : '+p.homeGames+' matchs domicile équipe · '+p.awayGames+' matchs extérieur équipe · '+p.historyCount+' matchs de compétition antérieurs</small><small>Fiabilité des données : '+esc(p.reliability)+' · Modèle '+esc(p.model)+'</small></div></div><div class="analysis-no-pick">Projection statistique, pas une probabilité de victoire. Les probabilités restent désactivées tant qu’une calibration suffisante n’est pas validée.</div>';
+ const choice=forecast.outcome==='home_win'?homeName:forecast.outcome==='away_win'?awayName:'Aucun vainqueur désigné';
+ const outcome=forecast.outcome==='uncertain'?'Match trop incertain':'Pronostic expérimental : '+choice;
+ return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>'+esc(outcome)+'</strong><small>Score estimé : '+forecast.expectedHome.toFixed(1)+' – '+forecast.expectedAway.toFixed(1)+' · Total '+forecast.total.toFixed(1)+'</small><small>Écart projeté : '+(forecast.margin>0?'+':'')+forecast.margin.toFixed(1)+' points</small><small>Historique utilisé : '+forecast.homeGames+' matchs domicile équipe · '+forecast.awayGames+' matchs extérieur équipe · '+forecast.historyCount+' matchs de compétition</small><small>Profondeur des données : '+esc(forecast.dataReliability)+' · seuil neutre provisoire : '+forecast.neutralMarginPoints+' points</small></div></div><div class="analysis-no-pick">Mode expérimental distinct des opportunités classiques et des coupons. Aucun pourcentage de réussite : le modèle n’est pas calibré.</div>';
 }
 function basketballClassicOpportunityHtml(match){
   if(!window.RichyBasketballSelector)return '<div class="analysis-no-pick">Sélecteur classique Basketball indisponible. Aucune proposition n’est publiée.</div>';
@@ -2333,7 +2345,7 @@ function renderAnalysis(){
    const away=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(m.away_team_id));
    const st=matchStatus(m),hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
    const score=(st==='live'||st==='finished')&&hasScore?m.home_score+' - '+m.away_score:'VS';
-   return '<article class="analysis-match-card"><div class="analysis-match-meta"><span>'+esc(c?.name||'Championnat')+' · '+esc(m.season||'Saison inconnue')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="analysis-match-teams"><div class="analysis-team">'+logo(home?.logo_url,home?.name,'team-logo')+'<strong>'+esc(home?.name||'Équipe')+'</strong></div><span class="analysis-vs">'+esc(score)+'</span><div class="analysis-team away"><strong>'+esc(away?.name||'Équipe')+'</strong>'+logo(away?.logo_url,away?.name,'team-logo')+'</div></div><div class="analysis-match-picks"><div class="analysis-picks-title">Propositions classiques retenues</div>'+basketballClassicOpportunityHtml(m)+'<div class="analysis-picks-title" style="margin-top:12px">Projection de scores · diagnostic</div>'+basketballProjectionHtml(m)+'</div></article>';
+   return '<article class="analysis-match-card"><div class="analysis-match-meta"><span>'+esc(c?.name||'Championnat')+' · '+esc(m.season||'Saison inconnue')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="analysis-match-teams"><div class="analysis-team">'+logo(home?.logo_url,home?.name,'team-logo')+'<strong>'+esc(home?.name||'Équipe')+'</strong></div><span class="analysis-vs">'+esc(score)+'</span><div class="analysis-team away"><strong>'+esc(away?.name||'Équipe')+'</strong>'+logo(away?.logo_url,away?.name,'team-logo')+'</div></div><div class="analysis-match-picks"><div class="analysis-picks-title">Propositions classiques retenues</div>'+basketballClassicOpportunityHtml(m)+'<div class="analysis-picks-title" style="margin-top:12px">Pronostic expérimental · vainqueur et scores estimés</div>'+basketballProjectionHtml(m)+'</div></article>';
   }).join('');
   return;
  }
