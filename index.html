@@ -2578,6 +2578,10 @@ async function loadFootballStandings(){
   const renderStandingTable=items=>'<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+items.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
   const isMLS=String(selectedCompetition?.name||'').trim().toLowerCase()==='mls';
   if(isMLS){
+   if(season!=='2026'){
+    notice.textContent='Répartition MLS non affichée : le format des conférences doit être vérifié pour la saison '+(season||'sélectionnée')+'.';
+    return;
+   }
    // Répartition officielle MLS 2026 : 15 clubs à l'Est et 15 à l'Ouest.
    const east=new Set(['atlanta united','cf montreal','charlotte fc','chicago fire fc','columbus crew','dc united','fc cincinnati','inter miami cf','nashville sc','new england revolution','new york city fc','orlando city','philadelphia union','red bull new york','toronto fc']);
    const west=new Set(['austin fc','colorado rapids','fc dallas','houston dynamo fc','la galaxy','los angeles fc','minnesota united','portland timbers','real salt lake','san diego fc','san jose earthquakes','seattle sounders fc','sporting kansas city','st louis city','vancouver whitecaps']);
