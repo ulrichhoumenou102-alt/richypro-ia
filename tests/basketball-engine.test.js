@@ -8,6 +8,7 @@ const rows = [
   { provider_game_id: 4, provider_league_id: 1, season: '2026-27', kickoff_at: '2026-10-04T18:00:00Z', status: 'finished', home_team_id: 2, away_team_id: 4, home_score: 102, away_score: 97 },
   { provider_game_id: 5, provider_league_id: 13, season: '2026-27', kickoff_at: '2026-10-04T19:00:00Z', status: 'finished', home_team_id: 1, away_team_id: 2, home_score: 150, away_score: 149 },
   { provider_game_id: 6, provider_league_id: 99, season: '2026-27', kickoff_at: '2026-10-04T20:00:00Z', status: 'finished', home_team_id: 1, away_team_id: 2, home_score: 200, away_score: 199 }
+  ,{ provider_game_id: 1, provider_league_id: 1, season: '2026-27', kickoff_at: '2026-10-01T18:00:00Z', status: 'finished', home_team_id: 1, away_team_id: 3, home_score: 100, away_score: 90 }
 ];
 const target = {
   provider_game_id: 7, provider_league_id: 1, season: '2026-27',
