@@ -2285,8 +2285,22 @@ function basketballProjectionHtml(match){
 }
 function basketballClassicOpportunityHtml(match){
   if(!window.RichyBasketballSelector)return '<div class="analysis-no-pick">Sélecteur classique Basketball indisponible. Aucune proposition n’est publiée.</div>';
-  const pick=window.RichyBasketballSelector.selectClassicOpportunity(match,analysisBasketballHistory);
-  if(!pick)return '<div class="analysis-no-pick">Aucune proposition Basketball classique retenue par le moteur pour ce match.</div>';
+  const evaluation=window.RichyBasketballSelector.evaluateClassicOpportunity(match,analysisBasketballHistory);
+  if(!evaluation.eligible){
+    const reason=evaluation.reasonCode==='insufficient_history'
+      ? 'Historique insuffisant : '+(evaluation.homeGames??0)+' match(s) pour le domicile et '+(evaluation.awayGames??0)+' pour l’extérieur ; au moins 2 par équipe sont requis.'
+      : evaluation.reasonCode==='reliability_below_threshold'
+        ? 'Échantillon insuffisant pour retenir une opportunité : '+evaluation.reliability+' ('+evaluation.homeGames+' matchs domicile équipe, '+evaluation.awayGames+' matchs extérieur équipe, '+evaluation.historyCount+' matchs de compétition). Le seuil reste 8 par équipe et 30 dans la compétition.'
+        : evaluation.reasonCode==='competition_not_allowed'
+          ? 'Compétition hors périmètre Basketball autorisé.'
+          : evaluation.reasonCode==='match_not_future'||evaluation.reasonCode==='terminal_status'
+            ? 'Match commencé, terminé ou non disponible pour une sélection future.'
+            : evaluation.reasonCode==='no_directional_edge'
+              ? 'Aucun avantage directionnel suffisamment net.'
+              : 'Aucune proposition retenue : conditions du moteur non remplies.';
+    return '<div class="analysis-no-pick">'+esc(reason)+'</div>';
+  }
+  const pick=evaluation.opportunity;
   const teamId=pick.selection_code==='home_win'?match.home_team_id:match.away_team_id;
   const teamName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(teamId))?.name||(pick.selection_code==='home_win'?'Équipe à domicile':'Équipe à l’extérieur');
   return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>'+esc(pick.market_label)+' : '+esc(pick.selection_label)+' · '+esc(teamName)+'</strong><small>Écart projeté : '+(pick.projected_margin>0?'+':'')+pick.projected_margin.toFixed(1)+' points en faveur de la sélection</small><small>Fiabilité des données : '+esc(pick.reliability)+' · échantillon historique uniquement</small><small>Aucune probabilité de réussite n’est publiée : calibration non validée.</small></div></div>';
