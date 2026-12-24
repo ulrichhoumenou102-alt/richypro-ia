@@ -15,6 +15,7 @@ on:
       - 'basketball-engine.js'
       - 'basketball-selector.js'
       - 'tests/basketball-selector.test.js'
+      - 'index.html'
       - '.github/workflows/basketball-selector-test.yml'
 
 jobs:
@@ -35,7 +36,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path('index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html, flags=re.I)
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html, flags=re.I)
           inline = [s for s in scripts if s.strip()]
           if not inline:
               raise SystemExit('No inline application script found')
