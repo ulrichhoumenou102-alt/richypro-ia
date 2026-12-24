@@ -2311,7 +2311,9 @@ function renderAnalysis(){
    return !query||((home?.name||'')+' '+(away?.name||'')+' '+(c?.name||'')).toLocaleLowerCase('fr').includes(query);
   });
   if(!visible.length){list.innerHTML='<div class="empty">Aucun match Basketball disponible pour cette date et ces filtres.</div>';return;}
-  list.innerHTML=visible.map(m=>{
+  const bt=basketballWalkForwardBacktest(analysisBasketballHistory);
+  const backtestHtml='<div class="analysis-no-pick" style="margin-bottom:12px"><strong>Contrôle chronologique du modèle</strong><br>'+(bt.tested?('Matchs testés : '+bt.tested+' · Réussite vainqueur : '+bt.accuracy.toFixed(1)+' % · Erreur moyenne marge : '+bt.maeMargin.toFixed(1)+' pts · Erreur total : '+bt.maeTotal.toFixed(1)+' pts'):'Pas encore assez de matchs antérieurs pour réaliser un backtest valide. Le moteur reste expérimental.')+'</div>';
+  list.innerHTML=backtestHtml+visible.map(m=>{
    const c=analysisBasketballCompetitions.find(x=>String(x.provider_league_id)===String(m.provider_league_id));
    const home=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(m.home_team_id));
    const away=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(m.away_team_id));
