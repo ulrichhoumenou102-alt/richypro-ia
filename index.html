@@ -2475,6 +2475,10 @@ async function loadFootballStandings(){
    let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at,matchday,stage').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null).lte('kickoff_at',new Date().toISOString());
    // Pour les compétitions couvertes par Football-Data, utiliser ses journées officielles.
    if(selectedCompetition?.football_data_code)query=query.not('matchday','is',null);
+   // MLS : ne retenir que la saison régulière officielle ; les playoffs sont séparés.
+   if(String(selectedCompetition?.name||'').trim().toLowerCase()==='mls'){
+    query=query.eq('stage','Regular Season').not('matchday','is',null);
+   }
    if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
    const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
