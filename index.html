@@ -2469,11 +2469,19 @@ async function loadFootballStandings(){
    const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
-  // Dédoublonnage inter-fournisseurs : les identifiants externes peuvent
-  // différer pour une même rencontre. On utilise compétition + minute + clubs normalisés.
+  // Charger les identités de toutes les équipes réellement présentes dans cette saison.
+  // Ne pas dépendre du tableau global "teams", qui peut être partiel.
+  const standingTeamIds=[...new Set(rows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(Boolean).map(String))];
+  const standingTeamsById=new Map();
+  for(let i=0;i<standingTeamIds.length;i+=500){
+   const teamPart=await safeQuery('Équipes du classement football',db.from('teams').select('id,name,logo_url').in('id',standingTeamIds.slice(i,i+500)),true);
+   teamPart.forEach(t=>standingTeamsById.set(String(t.id),t));
+  }
+  // Dédoublonnage inter-fournisseurs : identifiants externes différents,
+  // mais même compétition, même horaire et mêmes clubs normalisés.
   const fixtureGroups=new Map();
   rows.forEach(m=>{
-   const home=team(m.home_team_id),away=team(m.away_team_id);
+   const home=standingTeamsById.get(String(m.home_team_id)),away=standingTeamsById.get(String(m.away_team_id));
    const homeKey=standingTeamIdentity(home?.name,m.home_team_id);
    const awayKey=standingTeamIdentity(away?.name,m.away_team_id);
    const kickoff=new Date(m.kickoff_at);
@@ -2500,7 +2508,7 @@ async function loadFootballStandings(){
   if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé et cohérent pour cette saison.';return;}
   const table=new Map();
   const ensure=id=>{
-   const idKey=String(id),club=team(id),key=standingTeamIdentity(club?.name,idKey);
+   const idKey=String(id),club=standingTeamsById.get(idKey),key=standingTeamIdentity(club?.name,idKey);
    if(!table.has(key))table.set(key,{key,representative:club||{id:idKey,name:'Équipe'},played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
    else table.get(key).representative=standingTeamRepresentative(table.get(key).representative,club);
    return table.get(key);
