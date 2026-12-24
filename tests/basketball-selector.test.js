@@ -25,6 +25,9 @@ assert.equal(retained.market_code, 'match_winner');
 assert.equal(retained.selection_code, 'home_win');
 assert.equal(retained.probability, null, 'The selector never invents a probability');
 assert.equal(retained.reliability, 'modérée');
+const evaluation = selector.evaluateClassicOpportunity(target, history, { nowMs });
+assert.equal(evaluation.eligible, true);
+assert.equal(evaluation.reasonCode, 'retained');
 
 assert.equal(selector.selectClassicOpportunity({ ...target, status: 'finished' }, history, { nowMs }), null,
   'Finished matches are never selected');
