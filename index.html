@@ -2575,10 +2575,30 @@ async function loadFootballStandings(){
   });
   const sorted=[...table.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||String(a.representative.name).localeCompare(String(b.representative.name),'fr'));
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
-  target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
+  const renderStandingTable=items=>'<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+items.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
+  const isMLS=String(selectedCompetition?.name||'').trim().toLowerCase()==='mls';
+  if(isMLS){
+   // Répartition officielle MLS 2026 : 15 clubs à l'Est et 15 à l'Ouest.
+   const east=new Set(['atlanta united','cf montreal','charlotte fc','chicago fire fc','columbus crew','dc united','fc cincinnati','inter miami cf','nashville sc','new england revolution','new york city fc','orlando city','philadelphia union','red bull new york','toronto fc']);
+   const west=new Set(['austin fc','colorado rapids','fc dallas','houston dynamo fc','la galaxy','los angeles fc','minnesota united','portland timbers','real salt lake','san diego fc','san jose earthquakes','seattle sounders fc','sporting kansas city','st louis city','vancouver whitecaps']);
+   const conferenceOf=name=>{
+    const key=String(name||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\\s+/g,' ').trim();
+    return east.has(key)?'east':west.has(key)?'west':null;
+   };
+   const eastRows=sorted.filter(r=>conferenceOf(r.representative?.name)==='east');
+   const westRows=sorted.filter(r=>conferenceOf(r.representative?.name)==='west');
+   const unknownRows=sorted.filter(r=>!conferenceOf(r.representative?.name));
+   if(unknownRows.length||eastRows.length!==15||westRows.length!==15){
+    notice.textContent='Classement MLS suspendu : répartition des clubs non vérifiée (Est : '+eastRows.length+'/15, Ouest : '+westRows.length+'/15, non classés : '+unknownRows.length+').';
+    return;
+   }
+   target.innerHTML='<section class="mls-conference-block"><h3>Conférence Est</h3>'+renderStandingTable(eastRows)+'</section><section class="mls-conference-block"><h3>Conférence Ouest</h3>'+renderStandingTable(westRows)+'</section>';
+  }else{
+   target.innerHTML=renderStandingTable(sorted);
+  }
   target.classList.remove('hidden');
   notice.classList.remove('hidden');
-  notice.textContent='Classement cumulé · '+roundLabel+' · '+rankedRows.length+' résultats pris en compte.'+(missingMatchdayCount?' Le fournisseur ne communique pas la journée pour '+missingMatchdayCount+' rencontre(s) : le filtre par journée est désactivé pour éviter un classement incomplet.':'')+(conflictingFixtures?' '+conflictingFixtures+' rencontre(s) écartée(s) pour scores contradictoires.':'');
+  notice.textContent=(isMLS?'Classements MLS par conférence · Est 15 clubs, Ouest 15 clubs · ':'Classement cumulé · ')+roundLabel+' · '+rankedRows.length+' résultats pris en compte.'+(missingMatchdayCount?' Le fournisseur ne communique pas la journée pour '+missingMatchdayCount+' rencontre(s) : le filtre par journée est désactivé pour éviter un classement incomplet.':'')+(conflictingFixtures?' '+conflictingFixtures+' rencontre(s) écartée(s) pour scores contradictoires.':'');
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 async function loadBasketballStandings(){
