@@ -1,0 +1,32 @@
+name: Basketball engine tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'basketball-engine.js'
+      - 'tests/basketball-engine.test.js'
+      - 'index.html'
+      - '.github/workflows/basketball-engine-test.yml'
+  push:
+    branches: [basketball-engine-build]
+    paths:
+      - 'basketball-engine.js'
+      - 'tests/basketball-engine.test.js'
+      - 'index.html'
+      - '.github/workflows/basketball-engine-test.yml'
+
+jobs:
+  basketball-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check engine syntax
+        run: node --check basketball-engine.js
+      - name: Run regression tests
+        run: node tests/basketball-engine.test.js
