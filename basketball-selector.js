@@ -1,5 +1,5 @@
 /* RICHYPRO IA — Basketball classic-opportunity selector
- * Pure, read-only selector. No probabilities, odds, provider calls or writes.
+ * Pure, read-only selector. No provider calls or writes.
  * Version 1: match winner only; statistical/player markets are deliberately excluded.
  */
 (function (root, factory) {
@@ -22,23 +22,39 @@
     ? String(match.provider_league_id) + ':' + String(match.provider_game_id)
     : [match?.provider_league_id, match?.season, match?.kickoff_at, match?.home_team_id, match?.away_team_id].join(':');
 
-  function selectClassicOpportunity(match, history, options) {
+  function evaluateClassicOpportunity(match, history, options) {
     const opts = options || {};
     const now = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
     const league = Number(match?.provider_league_id);
     const kickoff = timestamp(match?.kickoff_at);
     const status = String(match?.status || '').toLowerCase().trim();
+    const reject = (reasonCode, details) => Object.freeze({
+      eligible: false, reasonCode, ...(details || {})
+    });
 
-    if (!ALLOWED_LEAGUES.includes(league) || kickoff === null || kickoff <= now ||
-        TERMINAL_STATUSES.has(status) || match?.home_team_id == null || match?.away_team_id == null ||
-        String(match.home_team_id) === String(match.away_team_id)) return null;
+    if (!ALLOWED_LEAGUES.includes(league)) return reject('competition_not_allowed');
+    if (kickoff === null) return reject('invalid_kickoff');
+    if (kickoff <= now) return reject('match_not_future');
+    if (TERMINAL_STATUSES.has(status)) return reject('terminal_status', { status });
+    if (match?.home_team_id == null || match?.away_team_id == null ||
+        String(match.home_team_id) === String(match.away_team_id)) return reject('invalid_teams');
 
     const projection = engine.project(match, history, { minGames: opts.minGames });
-    if (!projection.ready || projection.reliability !== 'modérée' || !Number.isFinite(projection.margin) ||
-        Math.abs(projection.margin) < 0.001) return null;
+    if (!projection.ready) return reject('insufficient_history', {
+      homeGames: projection.homeGames, awayGames: projection.awayGames,
+      historyCount: projection.historyCount, detail: projection.reason
+    });
+    if (projection.reliability !== 'modérée') return reject('reliability_below_threshold', {
+      reliability: projection.reliability,
+      homeGames: projection.homeGames, awayGames: projection.awayGames,
+      historyCount: projection.historyCount
+    });
+    if (!Number.isFinite(projection.margin) || Math.abs(projection.margin) < 0.001) {
+      return reject('no_directional_edge');
+    }
 
     const homeWins = projection.margin > 0;
-    return Object.freeze({
+    const opportunity = Object.freeze({
       key: gameKey(match) + ':match-winner',
       provider_game_id: match.provider_game_id ?? null,
       provider_league_id: league,
@@ -53,6 +69,12 @@
       probability: null,
       source_model: projection.model
     });
+    return Object.freeze({ eligible: true, reasonCode: 'retained', opportunity });
+  }
+
+  function selectClassicOpportunity(match, history, options) {
+    const result = evaluateClassicOpportunity(match, history, options);
+    return result.eligible ? result.opportunity : null;
   }
 
   function selectClassicOpportunities(matches, history, options) {
@@ -71,6 +93,7 @@
   return Object.freeze({
     version: 'richy-basketball-classic-selector-v1',
     allowedLeagues: ALLOWED_LEAGUES,
+    evaluateClassicOpportunity,
     selectClassicOpportunity,
     selectClassicOpportunities
   });
