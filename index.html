@@ -2491,7 +2491,7 @@ async function loadFootballStandings(){
    const md=String(m.matchday??'').trim(),st=String(m.stage??'').trim();
    if(md)roundMap.set(st+'|||'+md,{stage:st,matchday:md});
   });
-  const roundNumber=value=>{const found=String(value||'').match(/(\\d+)/);return found?Number(found[1]):null;};
+  const roundNumber=value=>{const found=String(value||'').match(/(\d+)/);return found?Number(found[1]):null;};
   const roundOptions=[...roundMap.values()].sort((a,b)=>{
    if(a.stage!==b.stage)return a.stage.localeCompare(b.stage,'fr');
    const an=roundNumber(a.matchday),bn=roundNumber(b.matchday);
@@ -2502,7 +2502,7 @@ async function loadFootballStandings(){
   if(roundSelect){
    roundSelect.innerHTML='<option value="">Toutes les journées jouées</option>'+roundOptions.map(r=>{
     const value=r.stage+'|||'+r.matchday;
-    const label=(r.stage?r.stage+' · ':'')+(/^\\d+$/.test(r.matchday)?'Journée '+r.matchday:r.matchday);
+    const label=(r.stage?r.stage+' · ':'')+(/^\d+$/.test(r.matchday)?'Journée '+r.matchday:r.matchday);
     return '<option value="'+esc(value)+'">'+esc(label)+'</option>';
    }).join('');
    if(roundOptions.some(r=>r.stage+'|||'+r.matchday===previousRound))roundSelect.value=previousRound;
@@ -2548,7 +2548,7 @@ async function loadFootballStandings(){
     const idx=stageRounds.findIndex(r=>r.matchday===md);
     return st===selectedStage&&idx>=0&&idx<=maxIndex;
    });
-   roundLabel=(selectedStage?selectedStage+' · ':'')+(/^\\d+$/.test(selectedMatchday)?'Journée '+selectedMatchday:selectedMatchday);
+   roundLabel=(selectedStage?selectedStage+' · ':'')+(/^\d+$/.test(selectedMatchday)?'Journée '+selectedMatchday:selectedMatchday);
    if(maxIndex<0||!rankedRows.length){notice.textContent='Aucun résultat confirmé jusqu’à cette journée pour cette compétition.';return;}
   }
   const table=new Map();
