@@ -1526,6 +1526,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
 </div>
 
 <script src="./basketball-engine.js"></script>
+<script src="./basketball-selector.js"></script>
 <script>
 (() => {
 'use strict';
@@ -2282,6 +2283,14 @@ function basketballProjectionHtml(match){
  const leader=p.margin>0?homeName:p.margin<0?awayName:'Équilibre';
  return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection de score : '+esc(leader)+' favori</strong><small>Score estimé '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+' · Total '+p.total.toFixed(1)+' points</small><small>Historique : '+p.homeGames+' matchs domicile équipe · '+p.awayGames+' matchs extérieur équipe · '+p.historyCount+' matchs de compétition antérieurs</small><small>Fiabilité des données : '+esc(p.reliability)+' · Modèle '+esc(p.model)+'</small></div></div><div class="analysis-no-pick">Projection statistique, pas une probabilité de victoire. Les probabilités restent désactivées tant qu’une calibration suffisante n’est pas validée.</div>';
 }
+function basketballClassicOpportunityHtml(match){
+  if(!window.RichyBasketballSelector)return '<div class="analysis-no-pick">Sélecteur classique Basketball indisponible. Aucune proposition n’est publiée.</div>';
+  const pick=window.RichyBasketballSelector.selectClassicOpportunity(match,analysisBasketballHistory);
+  if(!pick)return '<div class="analysis-no-pick">Aucune proposition Basketball classique retenue par le moteur pour ce match.</div>';
+  const teamId=pick.selection_code==='home_win'?match.home_team_id:match.away_team_id;
+  const teamName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(teamId))?.name||(pick.selection_code==='home_win'?'Équipe à domicile':'Équipe à l’extérieur');
+  return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>'+esc(pick.market_label)+' : '+esc(pick.selection_label)+' · '+esc(teamName)+'</strong><small>Écart projeté : '+(pick.projected_margin>0?'+':'')+pick.projected_margin.toFixed(1)+' points en faveur de la sélection</small><small>Fiabilité des données : '+esc(pick.reliability)+' · échantillon historique uniquement</small><small>Aucune probabilité de réussite n’est publiée : calibration non validée.</small></div></div>';
+}
 function renderAnalysis(){
  const list=$('analysisList');if(!list)return;
  if(analysisFutureWeekBlocked){list.innerHTML='<div class="empty">Cette semaine n’est pas encore ouverte. Les analyses seront disponibles après la mise à jour de l’historique à l’ouverture de la semaine.</div>';return;}
@@ -2310,7 +2319,7 @@ function renderAnalysis(){
    const away=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(m.away_team_id));
    const st=matchStatus(m),hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
    const score=(st==='live'||st==='finished')&&hasScore?m.home_score+' - '+m.away_score:'VS';
-   return '<article class="analysis-match-card"><div class="analysis-match-meta"><span>'+esc(c?.name||'Championnat')+' · '+esc(m.season||'Saison inconnue')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="analysis-match-teams"><div class="analysis-team">'+logo(home?.logo_url,home?.name,'team-logo')+'<strong>'+esc(home?.name||'Équipe')+'</strong></div><span class="analysis-vs">'+esc(score)+'</span><div class="analysis-team away"><strong>'+esc(away?.name||'Équipe')+'</strong>'+logo(away?.logo_url,away?.name,'team-logo')+'</div></div><div class="analysis-match-picks"><div class="analysis-picks-title">Moteur Basketball expérimental</div>'+basketballProjectionHtml(m)+'</div></article>';
+   return '<article class="analysis-match-card"><div class="analysis-match-meta"><span>'+esc(c?.name||'Championnat')+' · '+esc(m.season||'Saison inconnue')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="analysis-match-teams"><div class="analysis-team">'+logo(home?.logo_url,home?.name,'team-logo')+'<strong>'+esc(home?.name||'Équipe')+'</strong></div><span class="analysis-vs">'+esc(score)+'</span><div class="analysis-team away"><strong>'+esc(away?.name||'Équipe')+'</strong>'+logo(away?.logo_url,away?.name,'team-logo')+'</div></div><div class="analysis-match-picks"><div class="analysis-picks-title">Propositions classiques retenues</div>'+basketballClassicOpportunityHtml(m)+'<div class="analysis-picks-title" style="margin-top:12px">Projection de scores · diagnostic</div>'+basketballProjectionHtml(m)+'</div></article>';
   }).join('');
   return;
  }
