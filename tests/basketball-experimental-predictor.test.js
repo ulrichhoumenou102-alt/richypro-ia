@@ -28,7 +28,16 @@ assert.equal(predictor.predict({ ...target, kickoff_at: '2026-12-23T18:00:00Z' }
 assert.equal(predictor.predict({ ...target, status: 'finished' }, history, { nowMs }).reasonCode, 'match_not_future');
 assert.equal(predictor.predict({ ...target, home_team_id: 1, away_team_id: 2 }, history.slice(0, 2), { nowMs }).reasonCode, 'insufficient_history');
 
-const neutral = predictor.predict({ ...target, home_team_id: 1, away_team_id: 4 }, history, { nowMs });
+const neutralHistory = [];
+for (let i = 0; i < 8; i++) {
+  neutralHistory.push({
+    provider_game_id: 2000 + i, provider_league_id: 1, season: '2026-27',
+    kickoff_at: new Date(Date.parse('2026-11-01T18:00:00Z') + i * 86400000).toISOString(),
+    status: 'finished', home_team_id: i % 2 ? 2 : 1, away_team_id: i % 2 ? 1 : 2,
+    home_score: 100, away_score: 100
+  });
+}
+const neutral = predictor.predict(target, neutralHistory, { nowMs });
 assert.equal(neutral.ready, true);
 assert.equal(neutral.outcome, 'uncertain', 'A projected margin below three points is not forced into a winner pick');
 
