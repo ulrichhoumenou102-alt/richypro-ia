@@ -6,6 +6,9 @@ on:
     paths:
       - 'basketball-engine.js'
       - 'basketball-selector.js'
+      - 'basketball-experimental-predictor.js'
+      - 'tests/basketball-experimental-predictor.test.js'
+      - 'docs/BASKETBALL_EXPERIMENTAL_PREDICTOR.md'
       - 'tests/basketball-selector.test.js'
       - 'index.html'
       - '.github/workflows/basketball-selector-test.yml'
@@ -28,8 +31,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check selector syntax
-        run: node --check basketball-selector.js
+      - name: Check selector and experimental predictor syntax
+        run: |
+          node --check basketball-selector.js
+          node --check basketball-experimental-predictor.js
       - name: Check inline application JavaScript
         run: |
           python - <<'PY'
@@ -50,3 +55,5 @@ jobs:
         run: node tests/basketball-engine.test.js
       - name: Run selector tests
         run: node tests/basketball-selector.test.js
+      - name: Run experimental predictor tests
+        run: node tests/basketball-experimental-predictor.test.js
