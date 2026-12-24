@@ -80,3 +80,20 @@ Le schéma historique est principalement football. Aucune table basketball clair
 - Ne pas supprimer les données, fonctions, vues, secrets ou tâches historiques.
 - Ne pas lancer d'import, de cron, de déploiement ou de migration sans validation explicite.
 - Chaque modification doit être limitée à la branche de construction, documentée et vérifiée avant toute proposition de fusion.
+
+
+## 8. Mise à jour — moteur Basketball (24 décembre 2026)
+
+La branche de travail `basketball-engine-build`, créée depuis l'état actuel de `main`, contient maintenant un moteur Basketball autonome et son branchement dans l'écran Analyses.
+
+- Compétitions strictement limitées aux identifiants 1, 6, 13 et 14 (NBA, NBL, EuroLeague, EuroCup).
+- Historique terminé chargé par pages, sans limite arbitraire de 1 000 matchs.
+- Calcul chronologique sans fuite du futur, séparation par compétition, dédoublonnage par identifiant de match.
+- Pondération de la forme récente et de l'historique intersaison ; minimum de deux matchs antérieurs par équipe.
+- Sorties limitées aux scores estimés, total, marge et qualité de l'historique. Pas de probabilité publiée.
+- Backtest affiché globalement et par compétition.
+- Tests de régression ajoutés dans `tests/basketball-engine.test.js`.
+
+Limites : le modèle reste expérimental. Les données disponibles ne contiennent pas les statistiques détaillées des joueurs, tirs, rebonds, passes ou rythme. La pondération de 50 % de la saison précédente n'est pas validée pour les quatre compétitions. La NBL peut donc rester sans projection tant que le minimum historique n'est pas atteint.
+
+Aucun changement n'a été effectué sur `main`, Supabase, les données, les secrets, les tâches planifiées ou le déploiement.
