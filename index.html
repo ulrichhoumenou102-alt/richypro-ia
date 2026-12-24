@@ -2488,6 +2488,7 @@ async function loadFootballStandings(){
    teamPart.forEach(t=>standingTeamsById.set(String(t.id),t));
   }
   // Journées effectivement fournies par les sources (aucune journée n'est déduite).
+  const missingMatchdayCount=rows.filter(m=>!String(m.matchday??'').trim()).length;
   const roundMap=new Map();
   rows.forEach(m=>{
    const md=String(m.matchday??'').trim(),st=String(m.stage??'').trim();
@@ -2502,12 +2503,13 @@ async function loadFootballStandings(){
   });
   const roundSelect=$('standingMatchday'),previousRound=roundSelect?.value||'';
   if(roundSelect){
-   roundSelect.innerHTML='<option value="">Toutes les journées jouées</option>'+roundOptions.map(r=>{
+   roundSelect.disabled=missingMatchdayCount>0;
+   roundSelect.innerHTML='<option value="">'+(missingMatchdayCount?'Journées non disponibles pour tous les matchs':'Toutes les journées jouées')+'</option>'+(missingMatchdayCount?'':roundOptions.map(r=>{
     const value=r.stage+'|||'+r.matchday;
     const label=(r.stage?r.stage+' · ':'')+(/^\d+$/.test(r.matchday)?'Journée '+r.matchday:r.matchday);
     return '<option value="'+esc(value)+'">'+esc(label)+'</option>';
-   }).join('');
-   if(roundOptions.some(r=>r.stage+'|||'+r.matchday===previousRound))roundSelect.value=previousRound;
+   }).join(''));
+   if(!missingMatchdayCount&&roundOptions.some(r=>r.stage+'|||'+r.matchday===previousRound))roundSelect.value=previousRound;
   }
   // Dédoublonnage inter-fournisseurs : identifiants externes différents,
   // mais même compétition, même horaire et mêmes clubs normalisés.
@@ -2542,7 +2544,7 @@ async function loadFootballStandings(){
   if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé et cohérent pour cette saison.';return;}
   const selectedRound=roundSelect?.value||'';
   let rankedRows=verifiedRows;
-  let roundLabel='Toutes les journées jouées';
+  let roundLabel=missingMatchdayCount?'Tous les matchs terminés':'Toutes les journées jouées';
   if(selectedRound){
    const splitAt=selectedRound.indexOf('|||'),selectedStage=selectedRound.slice(0,splitAt),selectedMatchday=selectedRound.slice(splitAt+3);
    const stageRounds=roundOptions.filter(r=>r.stage===selectedStage);
@@ -2572,7 +2574,7 @@ async function loadFootballStandings(){
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
   target.classList.remove('hidden');
   notice.classList.remove('hidden');
-  notice.textContent='Classement cumulé · '+roundLabel+' · '+rankedRows.length+' résultats pris en compte.'+(conflictingFixtures?' '+conflictingFixtures+' rencontre(s) écartée(s) pour scores contradictoires.':'');
+  notice.textContent='Classement cumulé · '+roundLabel+' · '+rankedRows.length+' résultats pris en compte.'+(missingMatchdayCount?' Le fournisseur ne communique pas la journée pour '+missingMatchdayCount+' rencontre(s) : le filtre par journée est désactivé pour éviter un classement incomplet.':'')+(conflictingFixtures?' '+conflictingFixtures+' rencontre(s) écartée(s) pour scores contradictoires.':'');
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 async function loadBasketballStandings(){
