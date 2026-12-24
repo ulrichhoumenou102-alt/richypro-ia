@@ -46,4 +46,9 @@ assert.equal(duplicated.length, 1, 'Duplicate games are idempotently collapsed')
 const isolated = predictor.predict({ ...target, provider_league_id: 6 }, history, { nowMs });
 assert.equal(isolated.reasonCode, 'insufficient_history', 'Competition history is never mixed');
 
+
+assert.equal(predictor.predict({ ...target, kickoff_at: 'date-invalide' }, history, { nowMs }).reasonCode, 'invalid_kickoff');
+assert.equal(predictor.predict({ ...target, home_team_id: 1, away_team_id: 1 }, history, { nowMs }).reasonCode, 'invalid_teams');
+assert.equal(predictor.predict({ ...target, status: 'cancelled' }, history, { nowMs }).reasonCode, 'match_not_future');
+
 console.log('Basketball experimental predictor tests passed.');
