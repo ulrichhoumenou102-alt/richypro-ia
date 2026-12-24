@@ -1449,10 +1449,6 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
      <div class="standing-select-menu hidden" id="standingCompetitionMenu"></div>
      <select id="standingCompetition" class="standing-native-select" aria-hidden="true" tabindex="-1"><option value="">Choisir une compétition</option></select>
     </div>
-    <div class="standing-select-wrap" id="standingMatchdayWrap">
-     <label for="standingMatchday">Journée</label>
-     <select id="standingMatchday" class="standing-round-select"><option value="">Toutes les journées jouées</option></select>
-    </div>
    </div>
    <button class="standing-refresh" id="standingRefresh" type="button">↻ Actualiser</button>
    <div id="standingNotice" class="empty standing-empty">Choisissez une compétition pour consulter les données disponibles.</div>
@@ -2606,7 +2602,8 @@ async function loadFootballStandings(){
   }
   target.classList.remove('hidden');
   notice.classList.remove('hidden');
-  notice.textContent=(isMLS?'Classements MLS par conférence · Est 15 clubs, Ouest 15 clubs · ':'Classement cumulé · ')+roundLabel+' · '+rankedRows.length+' résultats pris en compte.'+(missingMatchdayCount?' Le fournisseur ne communique pas la journée pour '+missingMatchdayCount+' rencontre(s) : le filtre par journée est désactivé pour éviter un classement incomplet.':'')+(conflictingFixtures?' '+conflictingFixtures+' rencontre(s) écartée(s) pour scores contradictoires.':'');
+  notice.textContent='';
+  notice.classList.add('hidden');
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 async function loadBasketballStandings(){
