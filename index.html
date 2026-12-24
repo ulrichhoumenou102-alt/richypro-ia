@@ -1525,6 +1525,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
  </nav>
 </div>
 
+<script src="./basketball-engine.js"></script>
 <script>
 (() => {
 'use strict';
@@ -2250,51 +2251,36 @@ function refreshAnalysisMarketOptions(){
  if(markets.includes(previous))select.value=previous;
 }
 function basketballHistoryBefore(match,rows){
- const cutoff=Date.parse(match.kickoff_at||'');
- return rows.filter(r=>String(r.provider_league_id)===String(match.provider_league_id)&&String(r.season)===String(match.season)&&r.status==='finished'&&r.home_score!==null&&r.home_score!==undefined&&r.away_score!==null&&r.away_score!==undefined&&Date.parse(r.kickoff_at||'')<cutoff);
+ if(!window.RichyBasketballEngine)return [];
+ return window.RichyBasketballEngine.historyFor(match,rows);
 }
 function basketballTeamRecent(rows,teamId){
- return rows.filter(r=>String(r.home_team_id)===String(teamId)||String(r.away_team_id)===String(teamId)).sort((a,b)=>Date.parse(b.kickoff_at)-Date.parse(a.kickoff_at)).slice(0,10);
+ return (rows||[]).filter(r=>String(r.home_team_id)===String(teamId)||String(r.away_team_id)===String(teamId))
+  .slice().sort((a,b)=>Date.parse(b.kickoff_at)-Date.parse(a.kickoff_at));
 }
 function basketballTeamAverages(rows,teamId){
  const games=basketballTeamRecent(rows,teamId);
- if(games.length<5)return {games:games.length,forAvg:null,againstAvg:null};
+ if(!games.length)return {games:0,forAvg:null,againstAvg:null};
  let scored=0,allowed=0;
  games.forEach(g=>{const home=String(g.home_team_id)===String(teamId);scored+=Number(home?g.home_score:g.away_score);allowed+=Number(home?g.away_score:g.home_score);});
  return {games:games.length,forAvg:scored/games.length,againstAvg:allowed/games.length};
 }
 function basketballProjectMatch(match,allRows){
- const history=basketballHistoryBefore(match,allRows);
- const home=basketballTeamAverages(history,match.home_team_id),away=basketballTeamAverages(history,match.away_team_id);
- if(home.games<5||away.games<5)return {ready:false,homeGames:home.games,awayGames:away.games,reason:'Il faut au moins 5 matchs antérieurs pour chaque équipe dans la même compétition et la même saison.'};
- const leagueHistory=history.filter(r=>String(r.provider_league_id)===String(match.provider_league_id));
- const homeAdv=leagueHistory.length>=8?leagueHistory.reduce((sum,r)=>sum+(Number(r.home_score)-Number(r.away_score)),0)/leagueHistory.length:0;
- const expectedHome=(home.forAvg+away.againstAvg)/2+Math.max(-2,Math.min(3,homeAdv*.25));
- const expectedAway=(away.forAvg+home.againstAvg)/2;
- return {ready:true,homeGames:home.games,awayGames:away.games,expectedHome,expectedAway,total:expectedHome+expectedAway,margin:expectedHome-expectedAway,historyCount:history.length};
+ if(!window.RichyBasketballEngine)return {ready:false,homeGames:0,awayGames:0,reason:'Le moteur Basketball n’a pas pu être chargé.'};
+ return window.RichyBasketballEngine.project(match,allRows);
 }
 function basketballWalkForwardBacktest(rows){
- const ordered=rows.filter(r=>r.status==='finished'&&r.home_score!==null&&r.home_score!==undefined&&r.away_score!==null&&r.away_score!==undefined).slice().sort((a,b)=>Date.parse(a.kickoff_at)-Date.parse(b.kickoff_at));
- let tested=0,correct=0,marginError=0,totalError=0;
- ordered.forEach(match=>{
-  const p=basketballProjectMatch(match,ordered);
-  if(!p.ready)return;
-  tested++;
-  const actualMargin=Number(match.home_score)-Number(match.away_score);
-  if((p.margin>0&&actualMargin>0)||(p.margin<0&&actualMargin<0)||(p.margin===0&&actualMargin===0))correct++;
-  marginError+=Math.abs(p.margin-actualMargin);
-  totalError+=Math.abs(p.total-(Number(match.home_score)+Number(match.away_score)));
- });
- return {tested,accuracy:tested?100*correct/tested:null,maeMargin:tested?marginError/tested:null,maeTotal:tested?totalError/tested:null};
+ if(!window.RichyBasketballEngine)return {tested:0,accuracy:null,maeMargin:null,maeTotal:null};
+ const result=window.RichyBasketballEngine.backtest(rows);
+ return {tested:result.tested,accuracy:result.winnerAccuracy,maeMargin:result.maeMargin,maeTotal:result.maeTotal,perLeague:result.perLeague};
 }
 function basketballProjectionHtml(match){
  const p=basketballProjectMatch(match,analysisBasketballHistory);
- if(!p.ready)return '<div class="analysis-no-pick">Pas assez de données pour produire une projection. Historique disponible : domicile '+p.homeGames+'/5 · extérieur '+p.awayGames+'/5. Aucun pronostic n’est forcé.</div>';
+ if(!p.ready)return '<div class="analysis-no-pick">Projection suspendue : '+esc(p.reason||'historique insuffisant')+' Historique disponible : domicile '+p.homeGames+' matchs · extérieur '+p.awayGames+' matchs. Aucun score n’est inventé.</div>';
  const homeName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.home_team_id))?.name||'Domicile';
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
  const leader=p.margin>0?homeName:p.margin<0?awayName:'Équilibre';
- const sample=Math.min(p.homeGames,p.awayGames);
- return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection expérimentale : '+esc(leader)+'</strong><small>Score estimé '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+' · Total '+p.total.toFixed(1)+' points</small><small>Historique : '+p.homeGames+' matchs domicile équipe · '+p.awayGames+' matchs extérieur équipe · même saison et compétition</small></div></div><div class="analysis-no-pick">Modèle expérimental non calibré · aucune probabilité publiée · échantillon '+sample+'/10.</div>';
+ return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection de score : '+esc(leader)+' favori</strong><small>Score estimé '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+' · Total '+p.total.toFixed(1)+' points</small><small>Historique : '+p.homeGames+' matchs domicile équipe · '+p.awayGames+' matchs extérieur équipe · '+p.historyCount+' matchs de compétition antérieurs</small><small>Fiabilité des données : '+esc(p.reliability)+' · Modèle '+esc(p.model)+'</small></div></div><div class="analysis-no-pick">Projection statistique, pas une probabilité de victoire. Les probabilités restent désactivées tant qu’une calibration suffisante n’est pas validée.</div>';
 }
 function renderAnalysis(){
  const list=$('analysisList');if(!list)return;
@@ -2887,6 +2873,24 @@ document.querySelectorAll('[data-match-status]').forEach(button=>button.addEvent
 $('competitionFilter').addEventListener('change',()=>{matchPage=0;renderMatchList();});
 
 
+async function loadAllBasketballHistory(){
+ const rows=[],pageSize=1000;
+ let offset=0;
+ while(true){
+  const {data,error}=await db.from('basketball_matches')
+   .select('provider_game_id,provider_league_id,season,kickoff_at,status,home_team_id,away_team_id,home_score,away_score')
+   .in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES)
+   .eq('status','finished').not('home_score','is',null).not('away_score','is',null)
+   .order('kickoff_at',{ascending:true}).range(offset,offset+pageSize-1);
+  if(error)throw error;
+  const page=data||[];
+  rows.push(...page);
+  if(page.length<pageSize)break;
+  offset+=pageSize;
+ }
+ return rows;
+}
+
 async function reloadAnalyses(){
  if(analysisLoading||!db||!user)return;
  const date=$('analysisDate').value||todayLocal();$('analysisDate').value=date;
@@ -2910,17 +2914,15 @@ async function reloadAnalyses(){
   const selected=$('analysisCompetition').value;
   if(analysisSport==='basketball'){
    const start=new Date(date+'T00:00:00+01:00').toISOString(),end=new Date(date+'T23:59:59.999+01:00').toISOString();
-   const [competitionResult,matchResult,historyResult]=await Promise.all([
+   const [competitionResult,matchResult]=await Promise.all([
     db.from('basketball_competitions').select('provider_league_id,name,country,competition_type,logo_url,season').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).order('name').limit(20),
-    db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,provider_status,home_team_id,away_team_id,home_score,away_score,venue,periods').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).gte('kickoff_at',start).lte('kickoff_at',end).order('kickoff_at',{ascending:true}).limit(1000),
-    db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,home_team_id,away_team_id,home_score,away_score,periods').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).eq('status','finished').not('home_score','is',null).not('away_score','is',null).order('kickoff_at',{ascending:true}).limit(1000)
+    db.from('basketball_matches').select('provider_game_id,provider_league_id,season,kickoff_at,status,provider_status,home_team_id,away_team_id,home_score,away_score,venue,periods').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).gte('kickoff_at',start).lte('kickoff_at',end).order('kickoff_at',{ascending:true}).limit(1000)
    ]);
    if(competitionResult.error)throw competitionResult.error;
    if(matchResult.error)throw matchResult.error;
-   if(historyResult.error)throw historyResult.error;
    analysisBasketballCompetitions=competitionResult.data||[];
    analysisBasketballRows=matchResult.data||[];
-   analysisBasketballHistory=historyResult.data||[];
+   analysisBasketballHistory=await loadAllBasketballHistory();
    const teamIds=[...new Set(analysisBasketballRows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(x=>x!==null&&x!==undefined))];
    const clubs=[];
    for(let i=0;i<teamIds.length;i+=500){
