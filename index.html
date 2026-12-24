@@ -2473,6 +2473,10 @@ async function loadFootballStandings(){
   const rows=[];let offset=0;const size=1000;
   while(true){
    let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at,matchday,stage').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null).lte('kickoff_at',new Date().toISOString());
+    // La Liga : le classement utilise exclusivement les matchs PitchAPI officiels.
+    // Les lignes d'autres fournisseurs sans identifiant PitchAPI peuvent compter
+    // une seconde fois les mêmes rencontres et fausser MJ, buts et points.
+    if(String(selectedCompetition?.name||'').trim().toLowerCase()==='la liga')query=query.not('pitchapi_match_id','is',null);
    // Pour les compétitions couvertes par Football-Data, utiliser ses journées officielles.
    if(selectedCompetition?.football_data_code)query=query.not('matchday','is',null);
    // MLS : ne retenir que la saison régulière officielle ; les playoffs sont séparés.
