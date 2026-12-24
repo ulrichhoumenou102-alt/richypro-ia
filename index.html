@@ -2516,25 +2516,27 @@ async function loadFootballStandings(){
    const awayKey=standingTeamIdentity(away?.name,m.away_team_id);
    const kickoff=new Date(m.kickoff_at);
    if(!Number.isFinite(kickoff.getTime())||!homeKey||!awayKey)return;
-   const minute=Math.floor(kickoff.getTime()/60000);
-   const fixtureKey=[minute,homeKey,awayKey].join('|');
-   if(!fixtureGroups.has(fixtureKey))fixtureGroups.set(fixtureKey,[]);
-   fixtureGroups.get(fixtureKey).push(m);
+   const pairKey=[homeKey,awayKey].join('|');
+   if(!fixtureGroups.has(pairKey))fixtureGroups.set(pairKey,[]);
+   const groups=fixtureGroups.get(pairKey);
+   let group=groups.find(items=>Math.abs(new Date(items[0].kickoff_at).getTime()-kickoff.getTime())<=15*60*1000);
+   if(!group){group=[];groups.push(group);}
+   group.push(m);
   });
   const verifiedRows=[];
   let conflictingFixtures=0;
-  fixtureGroups.forEach(group=>{
+  fixtureGroups.forEach(groups=>groups.forEach(group=>{
    const scoreKeys=new Set(group.map(m=>String(m.home_score)+'-'+String(m.away_score)));
    // En cas de scores contradictoires, ne pas fabriquer un classement.
    if(scoreKeys.size!==1){conflictingFixtures++;return;}
    group.sort((a,b)=>{
-    const aQuality=(a.pitchapi_match_id?2:0)+(a.external_id?1:0);
-    const bQuality=(b.pitchapi_match_id?2:0)+(b.external_id?1:0);
+    const aQuality=(a.matchday?4:0)+(a.stage?2:0)+(a.pitchapi_match_id?2:0)+(a.external_id?1:0);
+    const bQuality=(b.matchday?4:0)+(b.stage?2:0)+(b.pitchapi_match_id?2:0)+(b.external_id?1:0);
     if(aQuality!==bQuality)return bQuality-aQuality;
     return new Date(b.created_at||0)-new Date(a.created_at||0);
    });
    verifiedRows.push(group[0]);
-  });
+  }));
   if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé et cohérent pour cette saison.';return;}
   const selectedRound=roundSelect?.value||'';
   let rankedRows=verifiedRows;
