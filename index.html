@@ -118,6 +118,8 @@ th{color:var(--muted);font-weight:600}
 .standings-heading p{margin:0;color:var(--muted);font-size:13px}
 .standings-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
 .standing-select-wrap{position:relative;min-width:0}
+.standing-round-select{width:100%;min-height:52px;padding:12px 14px;background:#081523;color:var(--text);border:1px solid #354c64;border-radius:12px;font-weight:750}
+.standing-round-select:disabled{opacity:.6}
 .standing-select-wrap label{display:block;margin:0 0 7px;color:var(--muted);font-size:12px;font-weight:750}
 .standing-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:52px;padding:12px 14px;background:#081523;color:var(--text);border:1px solid #354c64;border-radius:12px;text-align:left;font-weight:750}
 .standing-select-trigger span{color:#e8bd61}
@@ -1447,6 +1449,10 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
      <div class="standing-select-menu hidden" id="standingCompetitionMenu"></div>
      <select id="standingCompetition" class="standing-native-select" aria-hidden="true" tabindex="-1"><option value="">Choisir une compétition</option></select>
     </div>
+    <div class="standing-select-wrap" id="standingMatchdayWrap">
+     <label for="standingMatchday">Journée</label>
+     <select id="standingMatchday" class="standing-round-select"><option value="">Toutes les journées jouées</option></select>
+    </div>
    </div>
    <button class="standing-refresh" id="standingRefresh" type="button">↻ Actualiser</button>
    <div id="standingNotice" class="empty standing-empty">Choisissez une compétition pour consulter les données disponibles.</div>
@@ -2397,6 +2403,8 @@ function fillStandingFilters(){
  const country=$('standingCountry'),competitionSelect=$('standingCompetition');
  if(!country||!competitionSelect)return;
  const source=activeStandingSport==='basketball'?standingBasketballCompetitions:standingFootballCompetitions;
+ const roundWrap=$('standingMatchdayWrap');
+ if(roundWrap)roundWrap.classList.toggle('hidden',activeStandingSport!=='football');
  const previousCountry=country.value,previousComp=competitionSelect.value;
  const countries=[...new Set(source.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
  country.innerHTML='<option value="">Tous les pays</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
@@ -2464,7 +2472,7 @@ async function loadFootballStandings(){
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
+   let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at,matchday,stage').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null);
    if(seasonStart&&seasonEnd)query=query.gte('kickoff_at',seasonStart+'T00:00:00+01:00').lt('kickoff_at',seasonEnd+'T00:00:00+01:00');
    const part=await safeQuery('Résultats pour le classement',query.order('kickoff_at',{ascending:true}).range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
@@ -2476,6 +2484,28 @@ async function loadFootballStandings(){
   for(let i=0;i<standingTeamIds.length;i+=500){
    const teamPart=await safeQuery('Équipes du classement football',db.from('teams').select('id,name,logo_url').in('id',standingTeamIds.slice(i,i+500)),true);
    teamPart.forEach(t=>standingTeamsById.set(String(t.id),t));
+  }
+  // Journées effectivement fournies par les sources (aucune journée n'est déduite).
+  const roundMap=new Map();
+  rows.forEach(m=>{
+   const md=String(m.matchday??'').trim(),st=String(m.stage??'').trim();
+   if(md)roundMap.set(st+'|||'+md,{stage:st,matchday:md});
+  });
+  const roundNumber=value=>{const found=String(value||'').match(/(\\d+)/);return found?Number(found[1]):null;};
+  const roundOptions=[...roundMap.values()].sort((a,b)=>{
+   if(a.stage!==b.stage)return a.stage.localeCompare(b.stage,'fr');
+   const an=roundNumber(a.matchday),bn=roundNumber(b.matchday);
+   if(an!==null&&bn!==null&&an!==bn)return an-bn;
+   return a.matchday.localeCompare(b.matchday,'fr',{numeric:true});
+  });
+  const roundSelect=$('standingMatchday'),previousRound=roundSelect?.value||'';
+  if(roundSelect){
+   roundSelect.innerHTML='<option value="">Toutes les journées jouées</option>'+roundOptions.map(r=>{
+    const value=r.stage+'|||'+r.matchday;
+    const label=(r.stage?r.stage+' · ':'')+(/^\\d+$/.test(r.matchday)?'Journée '+r.matchday:r.matchday);
+    return '<option value="'+esc(value)+'">'+esc(label)+'</option>';
+   }).join('');
+   if(roundOptions.some(r=>r.stage+'|||'+r.matchday===previousRound))roundSelect.value=previousRound;
   }
   // Dédoublonnage inter-fournisseurs : identifiants externes différents,
   // mais même compétition, même horaire et mêmes clubs normalisés.
@@ -2506,6 +2536,21 @@ async function loadFootballStandings(){
    verifiedRows.push(group[0]);
   });
   if(!verifiedRows.length){notice.textContent='Aucun résultat confirmé et cohérent pour cette saison.';return;}
+  const selectedRound=roundSelect?.value||'';
+  let rankedRows=verifiedRows;
+  let roundLabel='Toutes les journées jouées';
+  if(selectedRound){
+   const splitAt=selectedRound.indexOf('|||'),selectedStage=selectedRound.slice(0,splitAt),selectedMatchday=selectedRound.slice(splitAt+3);
+   const stageRounds=roundOptions.filter(r=>r.stage===selectedStage);
+   const maxIndex=stageRounds.findIndex(r=>r.matchday===selectedMatchday);
+   rankedRows=verifiedRows.filter(m=>{
+    const md=String(m.matchday??'').trim(),st=String(m.stage??'').trim();
+    const idx=stageRounds.findIndex(r=>r.matchday===md);
+    return st===selectedStage&&idx>=0&&idx<=maxIndex;
+   });
+   roundLabel=(selectedStage?selectedStage+' · ':'')+(/^\\d+$/.test(selectedMatchday)?'Journée '+selectedMatchday:selectedMatchday);
+   if(maxIndex<0||!rankedRows.length){notice.textContent='Aucun résultat confirmé jusqu’à cette journée pour cette compétition.';return;}
+  }
   const table=new Map();
   const ensure=id=>{
    const idKey=String(id),club=standingTeamsById.get(idKey),key=standingTeamIdentity(club?.name,idKey);
@@ -2513,7 +2558,7 @@ async function loadFootballStandings(){
    else table.get(key).representative=standingTeamRepresentative(table.get(key).representative,club);
    return table.get(key);
   };
-  verifiedRows.forEach(m=>{
+  rankedRows.forEach(m=>{
    const h=ensure(m.home_team_id),a=ensure(m.away_team_id),hs=Number(m.home_score),as=Number(m.away_score);
    h.played++;a.played++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
    if(hs>as){h.w++;h.pts+=3;a.l++;}else if(hs<as){a.w++;a.pts+=3;h.l++;}else{h.d++;a.d++;h.pts++;a.pts++;}
@@ -2522,8 +2567,8 @@ async function loadFootballStandings(){
   if(!sorted.length){notice.textContent='Aucun classement affiché : la source n’a pas confirmé les données.';return;}
   target.innerHTML='<table><thead><tr><th>#</th><th>Équipe</th><th>MJ</th><th>G</th><th>N</th><th>P</th><th>BP</th><th>BC</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>'+sorted.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><span class="standing-team-cell">'+logo(r.representative?.logo_url,r.representative?.name,'standing-team-logo')+'<strong>'+esc(r.representative?.name||'Équipe')+'</strong></span></td><td>'+r.played+'</td><td>'+r.w+'</td><td>'+r.d+'</td><td>'+r.l+'</td><td>'+r.gf+'</td><td>'+r.ga+'</td><td>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</td><td><strong>'+r.pts+'</strong></td></tr>').join('')+'</tbody></table>';
   target.classList.remove('hidden');
-  if(conflictingFixtures){notice.classList.remove('hidden');notice.textContent='Attention : '+conflictingFixtures+' rencontre(s) écartée(s), car les fournisseurs donnent des scores contradictoires.';}
-  else{notice.classList.add('hidden');notice.textContent='';}
+  notice.classList.remove('hidden');
+  notice.textContent='Classement cumulé · '+roundLabel+' · '+rankedRows.length+' résultats pris en compte.'+(conflictingFixtures?' '+conflictingFixtures+' rencontre(s) écartée(s) pour scores contradictoires.':'');
  }catch(e){notice.textContent='Impossible de calculer ce classement : '+(e.message||'erreur inconnue');}
 }
 async function loadBasketballStandings(){
@@ -2706,6 +2751,7 @@ document.querySelectorAll('[data-standing-sport]').forEach(button=>button.addEve
  try{if(!standingFootballCompetitions.length&&!standingBasketballCompetitions.length)await loadStandingCompetitions();fillStandingFilters();$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}catch(e){$('standingNotice').textContent='Impossible de charger les compétitions : '+(e.message||'erreur inconnue');}
 }));
 $('standingRefresh')?.addEventListener('click',()=>{if(!$('standingCompetition').value){openStandingsPage();return;}loadStandings();});
+$('standingMatchday')?.addEventListener('change',()=>{if(activeStandingSport==='football'&&$('standingCompetition').value)loadStandings();});
 $('standingCountry')?.addEventListener('change',()=>{fillStandingFilters();if($('standingCompetition').value)loadStandings();else{$('standingTable').classList.add('hidden');$('standingNotice').textContent='Choisissez une compétition pour consulter les données disponibles.';}});
 $('standingCompetition')?.addEventListener('change',loadStandings);
 document.addEventListener('click',e=>{
