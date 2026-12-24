@@ -17,7 +17,10 @@ on:
     paths:
       - 'basketball-engine.js'
       - 'basketball-selector.js'
+      - 'basketball-experimental-predictor.js'
       - 'tests/basketball-selector.test.js'
+      - 'tests/basketball-experimental-predictor.test.js'
+      - 'docs/BASKETBALL_EXPERIMENTAL_PREDICTOR.md'
       - 'index.html'
       - '.github/workflows/basketball-selector-test.yml'
 
