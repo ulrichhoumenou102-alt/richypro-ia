@@ -7,6 +7,7 @@ on:
       - 'basketball-engine.js'
       - 'basketball-selector.js'
       - 'tests/basketball-selector.test.js'
+      - 'index.html'
       - '.github/workflows/basketball-selector-test.yml'
   push:
     branches: [basketball-coupons-build]
@@ -28,6 +29,22 @@ jobs:
           node-version: 20
       - name: Check selector syntax
         run: node --check basketball-selector.js
+      - name: Check inline application JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>', html, flags=re.I)
+          inline = [s for s in scripts if s.strip()]
+          if not inline:
+              raise SystemExit('No inline application script found')
+          for index, source in enumerate(inline):
+              path = Path(f'/tmp/richy-inline-{index}.js')
+              path.write_text(source, encoding='utf-8')
+              print(path)
+          PY
+          for file in /tmp/richy-inline-*.js; do node --check "$file"; done
       - name: Run engine regression tests
         run: node tests/basketball-engine.test.js
       - name: Run selector tests
