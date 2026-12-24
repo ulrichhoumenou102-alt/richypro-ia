@@ -39,3 +39,21 @@ Work branch: basketball-coupons-build
 - Aucune écriture Supabase, migration, suppression, import, activation de cron ou déploiement.
 - Aucun changement de production.
 - Les développements suivants doivent rester isolés sur cette branche jusqu'à validation.
+
+
+## Vérification complémentaire — source des opportunités classiques
+
+Inspection du code et lecture seule de la base Supabase reliée à cette application (`qdtpqokehfdqtkttsztr`) :
+
+- `loadSelectedPicks()` ne charge que les exécutions `richypro-selector-v1.4` en mode `shadow`, puis les lignes `selection_picks_v14` ayant un `prediction_id` et aucun `experiment_prediction_id`.
+- La clé étrangère de `selection_picks_v14.match_id` pointe vers `public.matches(id)` — la table Football. Elle ne référence pas `basketball_matches`.
+- Le moteur Basketball actuellement livré ne possède pas de sélecteur classique : il ne produit que des projections de score, de total et de marge.
+- Aucune table Basketball dédiée aux opportunités retenues n'a été trouvée dans le schéma de l'application.
+- Les 56 picks v1.4 présents sont dans le circuit Football et ne peuvent pas être réutilisés pour les matchs Basketball.
+- `basketball_match_statistics` contient actuellement 0 ligne. Les matchs disponibles pour les quatre ligues autorisées sont : NBA 115 (66 terminés, 49 futurs), NBL 15 (6 terminés, 8 futurs), EuroLeague 40 (30 terminés, 10 futurs), EuroCup 42 (26 terminés, 16 futurs). Les totaux de statut peuvent laisser une ligne dans un état intermédiaire.
+
+### Décision technique
+
+Le générateur de coupons Basketball ne doit pas être écrit en se branchant sur `selection_picks_v14` : ce serait un mélange Football/Basketball et une erreur de référence de match. Il doit attendre une source réelle de sélections classiques Basketball retenues par un moteur dédié, ou une extension explicitement validée du moteur Basketball. Tant que cette source n'existe pas, aucun coupon Basketball ne peut être généré sans inventer des sélections.
+
+Ces vérifications étaient en lecture seule. Aucune donnée, table, migration, configuration ou tâche planifiée n'a été modifiée.
