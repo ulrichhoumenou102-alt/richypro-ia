@@ -24,3 +24,7 @@ Aucune probabilité n'est calculée ni affichée. La fiabilité décrit la profo
 ## Limites
 
 Les données actuelles ne comprennent pas les statistiques détaillées de joueurs, rebonds, passes, tirs ou rythme. Le pronostic porte donc uniquement sur le vainqueur et les scores d'équipe estimés. Le backtest historique déjà documenté montre que la performance est insuffisante pour revendiquer une précision fiable ; ce mode reste expérimental.
+
+## Validation technique
+
+Le test automatisé vérifie les compétitions autorisées, l'exclusion des matchs passés ou terminés, l'historique insuffisant, le cas neutre et la déduplication.
