@@ -6,6 +6,8 @@ on:
     paths:
       - 'basketball-v3-benchmarks.js'
       - 'basketball-v3-model.js'
+      - 'basketball-v3-available.js'
+      - 'tests/basketball-v3-available.test.js'
       - 'tests/basketball-v3-model.test.js'
       - 'tests/basketball-v3-benchmarks.test.js'
       - '.github/workflows/basketball-v3-experiment.yml'
@@ -30,9 +32,12 @@ jobs:
         run: |
           node --check basketball-v3-benchmarks.js
           node --check basketball-v3-model.js
+          node --check basketball-v3-available.js
           node --check tests/basketball-v3-benchmarks.test.js
           node --check tests/basketball-v3-model.test.js
+          node --check tests/basketball-v3-available.test.js
       - name: Benchmark regression tests
         run: |
           node tests/basketball-v3-benchmarks.test.js
           node tests/basketball-v3-model.test.js
+          node tests/basketball-v3-available.test.js
