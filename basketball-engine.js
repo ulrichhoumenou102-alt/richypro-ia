@@ -85,6 +85,14 @@
     const games = history.filter(row =>
       String(row.home_team_id) === String(teamId) || String(row.away_team_id) === String(teamId)
     ).sort((a, b) => b._kickoff - a._kickoff);
+    const targetStart = seasonStart(targetSeason);
+    const seasonCounts = games.reduce((counts, row) => {
+      const rowStart = seasonStart(row.season);
+      if (targetStart !== null && rowStart === targetStart) counts.current++;
+      else if (targetStart !== null && rowStart === targetStart - 1) counts.previous++;
+      else counts.other++;
+      return counts;
+    }, { current: 0, previous: 0, other: 0 });
 
     const values = games.map((row, index) => {
       const isHome = String(row.home_team_id) === String(teamId);
@@ -105,6 +113,9 @@
 
     return {
       games: games.length,
+      currentSeasonGames: seasonCounts.current,
+      previousSeasonGames: seasonCounts.previous,
+      otherSeasonGames: seasonCounts.other,
       homeGames: homeValues.length,
       awayGames: awayValues.length,
       scored: overallFor,
@@ -147,6 +158,12 @@
 
     if (!ready) return {
       ready: false, homeGames: home.games, awayGames: away.games,
+      homeCurrentSeasonGames: home.currentSeasonGames,
+      homePreviousSeasonGames: home.previousSeasonGames,
+      homeOtherSeasonGames: home.otherSeasonGames,
+      awayCurrentSeasonGames: away.currentSeasonGames,
+      awayPreviousSeasonGames: away.previousSeasonGames,
+      awayOtherSeasonGames: away.otherSeasonGames,
       minGames, historyCount: history.length,
       reason: 'Historique insuffisant : au moins ' + minGames + ' matchs terminés antérieurs par équipe sont requis.'
     };
@@ -169,6 +186,12 @@
       ready: true,
       model: 'richy-basketball-weighted-v1',
       homeGames: home.games, awayGames: away.games,
+      homeCurrentSeasonGames: home.currentSeasonGames,
+      homePreviousSeasonGames: home.previousSeasonGames,
+      homeOtherSeasonGames: home.otherSeasonGames,
+      awayCurrentSeasonGames: away.currentSeasonGames,
+      awayPreviousSeasonGames: away.previousSeasonGames,
+      awayOtherSeasonGames: away.otherSeasonGames,
       homeRoleGames: home.homeGames, awayRoleGames: away.awayGames,
       historyCount: history.length,
       expectedHome, expectedAway,
