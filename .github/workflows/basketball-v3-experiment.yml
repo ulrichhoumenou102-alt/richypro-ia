@@ -4,6 +4,7 @@ on:
   push:
     branches: [basketball-engine-v3-experiment]
     paths:
+      - 'index.html'
       - 'basketball-v3-benchmarks.js'
       - 'basketball-v3-model.js'
       - 'basketball-v3-available.js'
