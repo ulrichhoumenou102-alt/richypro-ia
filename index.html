@@ -2201,7 +2201,7 @@ if(!$('analysisDate').value) $('analysisDate').value=today;
    catch(basketballError){console.error('Chargement Basketball',basketballError);basketballLoadError=basketballError?.message||'Erreur inconnue';}
   }
   fillStandingFilters();
-  await Promise.all([loadSelectedPicks(),loadCoupons()]);
+  await Promise.all([loadSelectedPicks(),loadCoupons(),loadPerformanceStats()]);
   analysisRows=[];analysisLoaded=false;analysisLoadError='';
   await loadMissingMatches();
 
