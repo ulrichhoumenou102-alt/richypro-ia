@@ -5,6 +5,8 @@ on:
     branches: [basketball-engine-v3-experiment]
     paths:
       - 'basketball-v3-benchmarks.js'
+      - 'basketball-v3-model.js'
+      - 'tests/basketball-v3-model.test.js'
       - 'tests/basketball-v3-benchmarks.test.js'
       - '.github/workflows/basketball-v3-experiment.yml'
   pull_request:
@@ -25,6 +27,10 @@ jobs:
       - name: Syntax checks
         run: |
           node --check basketball-v3-benchmarks.js
+          node --check basketball-v3-model.js
           node --check tests/basketball-v3-benchmarks.test.js
+          node --check tests/basketball-v3-model.test.js
       - name: Benchmark regression tests
-        run: node tests/basketball-v3-benchmarks.test.js
+        run: |
+          node tests/basketball-v3-benchmarks.test.js
+          node tests/basketball-v3-model.test.js
