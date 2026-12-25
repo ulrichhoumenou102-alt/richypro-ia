@@ -1,0 +1,30 @@
+name: Basketball v3 experimental tests
+
+on:
+  push:
+    branches: [basketball-engine-v3-experiment]
+    paths:
+      - 'basketball-v3-benchmarks.js'
+      - 'tests/basketball-v3-benchmarks.test.js'
+      - '.github/workflows/basketball-v3-experiment.yml'
+  pull_request:
+    branches: [basketball-engine-v3-experiment]
+    paths:
+      - 'basketball-v3-benchmarks.js'
+      - 'tests/basketball-v3-benchmarks.test.js'
+      - '.github/workflows/basketball-v3-experiment.yml'
+
+jobs:
+  v3-benchmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax checks
+        run: |
+          node --check basketball-v3-benchmarks.js
+          node --check tests/basketball-v3-benchmarks.test.js
+      - name: Benchmark regression tests
+        run: node tests/basketball-v3-benchmarks.test.js
