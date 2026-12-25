@@ -107,6 +107,14 @@ th{color:var(--muted);font-weight:600}
 .coupon-prob{font-weight:850;color:var(--green);white-space:nowrap}
 .coupon-group-title{font-size:16px;margin:0 0 12px}
 .footer-note{font-size:11px;color:var(--muted);text-align:center;margin:25px 0}
+.coupon-sport-filter{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
+.coupon-sport-choice{flex:1;min-width:145px;padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:#0b192a;color:var(--muted);font-weight:800}
+.coupon-sport-choice.active{background:#172b40;color:#e8bd61;border-color:#c89d48}
+.coupon-result-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:900;letter-spacing:.04em}
+.coupon-result-status.valid{background:#103729;color:#25e99a}
+.coupon-result-status.lost{background:#3a1e28;color:#ff707a}
+.coupon-result-status.pending{background:#3a2e17;color:#f5c66b}
+@media(max-width:520px){.coupon-sport-choice{min-width:100%;}}
 /* CLASSEMENTS */
 .standing-sport-switch{display:flex;gap:9px;margin:16px 0 4px;flex-wrap:wrap}
 .standing-sport-switch .sport-choice{flex:1;min-width:130px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#0b192a;color:var(--muted);font-weight:800}
@@ -1551,8 +1559,16 @@ body.theme-light #appScreen #page-settings .settings-panel input:not([type=file]
 </section>
   <section id="page-coupons" class="page hidden">
    <div class="section-head"><h2>Coupons du jour</h2><span class="tag good">Publications</span></div>
+   <div class="coupon-sport-filter" role="group" aria-label="Sport des coupons du jour">
+    <button type="button" class="coupon-sport-choice active" data-coupon-today-sport="football">⚽ Football</button>
+    <button type="button" class="coupon-sport-choice" data-coupon-today-sport="basketball">🏀 Basketball</button>
+   </div>
    <div id="todayCoupons" class="match-list"><div class="empty">Chargement des coupons…</div></div>
-   <div class="section-head" style="margin-top:25px"><h2>Historique des coupons publiés</h2></div>
+   <div class="section-head" style="margin-top:28px"><h2>Historique des coupons</h2></div>
+   <div class="coupon-sport-filter" role="group" aria-label="Sport de l’historique des coupons">
+    <button type="button" class="coupon-sport-choice active" data-coupon-history-sport="football">⚽ Historique Football</button>
+    <button type="button" class="coupon-sport-choice" data-coupon-history-sport="basketball">🏀 Historique Basketball</button>
+   </div>
    <div id="couponHistory" class="match-list"><div class="empty">Chargement de l’historique…</div></div>
   </section>
 
@@ -1667,6 +1683,8 @@ const $=id=>document.getElementById(id);
 
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
+let basketballCoupons=[],basketballCouponEvents=[],basketballCouponMatches=[],basketballCouponTeams=[],basketballCouponCompetitions=[];
+let activeTodayCouponSport='football',activeHistoryCouponSport='football';
 let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
 let standingFootballCompetitions=[],standingBasketballCompetitions=[],activeStandingSport='football';
  let analysisRows=[];
@@ -2053,24 +2071,54 @@ async function loadSelectedPicks(){
 
 
 async function loadCoupons(){
- // Les membres voient uniquement les coupons publiés et réglés ; les brouillons restent en base.
+ // Les coupons publiés sont chargés séparément par sport.
  const historyCutoff=addDays(todayLocal(),-7);
- coupons=await safeQuery('Coupons',
-  db.from('daily_coupons')
-   .select('id,coupon_date,coupon_number,status,published_at,created_at')
-   .in('status',['published','settled'])
-   .gte('coupon_date',historyCutoff)
-   .order('coupon_date',{ascending:false})
-   .order('coupon_number',{ascending:true})
-   .limit(200));
- const ids=coupons.map(c=>c.id),batches=[];
- for(let i=0;i<ids.length;i+=100)batches.push(ids.slice(i,i+100));
- const parts=await Promise.all(batches.map(batch=>safeQuery('Détails des coupons',
-  db.from('daily_coupon_events')
-   .select('id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at')
-   .in('coupon_id',batch)
-   .order('created_at',{ascending:true}))));
- couponEvents=parts.flat();
+ const [footballRows,basketballRows]=await Promise.all([
+  safeQuery('Coupons Football',
+   db.from('daily_coupons')
+    .select('id,coupon_date,coupon_number,status,published_at,created_at')
+    .in('status',['published','settled'])
+    .gte('coupon_date',historyCutoff)
+    .order('coupon_date',{ascending:false})
+    .order('coupon_number',{ascending:true})
+    .limit(200)),
+  safeQuery('Coupons Basketball',
+   db.from('basketball_daily_coupons')
+    .select('id,coupon_date,coupon_number,status,published_at,created_at')
+    .in('status',['published','settled'])
+    .gte('coupon_date',historyCutoff)
+    .order('coupon_date',{ascending:false})
+    .order('coupon_number',{ascending:true})
+    .limit(200))
+ ]);
+ coupons=footballRows;
+ basketballCoupons=basketballRows;
+ const [footballParts,basketballParts]=await Promise.all([
+  Promise.all(Array.from({length:Math.ceil(coupons.length/100)},(_,i)=>safeQuery('Détails des coupons Football',
+   db.from('daily_coupon_events').select('id,coupon_id,coupon_date,match_id,market,selection,probability,result,data_quality,created_at').in('coupon_id',coupons.slice(i*100,(i+1)*100).map(c=>c.id)).order('created_at',{ascending:true})))),
+  Promise.all(Array.from({length:Math.ceil(basketballCoupons.length/100)},(_,i)=>safeQuery('Détails des coupons Basketball',
+   db.from('basketball_daily_coupon_events').select('id,coupon_id,coupon_date,basketball_match_id,market,selection,probability,result,data_quality,created_at').in('coupon_id',basketballCoupons.slice(i*100,(i+1)*100).map(c=>c.id)).order('created_at',{ascending:true}))))
+ ]);
+ couponEvents=footballParts.flat();
+ basketballCouponEvents=basketballParts.flat();
+ const gameIds=[...new Set(basketballCouponEvents.map(e=>String(e.basketball_match_id)).filter(Boolean))];
+ if(!gameIds.length){basketballCouponMatches=[];basketballCouponTeams=[];basketballCouponCompetitions=[];return;}
+ const gameParts=[];
+ for(let i=0;i<gameIds.length;i+=500){
+  gameParts.push(await safeQuery('Matchs des coupons Basketball',
+   db.from('basketball_matches').select('provider_game_id,provider_league_id,kickoff_at,status,home_team_id,away_team_id,home_score,away_score').in('provider_game_id',gameIds.slice(i,i+500))));
+ }
+ basketballCouponMatches=gameParts.flat();
+ const teamIds=[...new Set(basketballCouponMatches.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(x=>x!==null&&x!==undefined))];
+ const leagueIds=[...new Set(basketballCouponMatches.map(m=>m.provider_league_id).filter(x=>x!==null&&x!==undefined))];
+ const [teamParts,competitionParts]=await Promise.all([
+  Promise.all(Array.from({length:Math.ceil(teamIds.length/500)},(_,i)=>safeQuery('Équipes des coupons Basketball',
+   db.from('basketball_teams').select('provider_team_id,name,logo_url').in('provider_team_id',teamIds.slice(i*500,(i+1)*500))))),
+  Promise.all(Array.from({length:Math.ceil(leagueIds.length/100)},(_,i)=>safeQuery('Compétitions des coupons Basketball',
+   db.from('basketball_competitions').select('provider_league_id,name,logo_url').in('provider_league_id',leagueIds.slice(i*100,(i+1)*100)))))
+ ]);
+ basketballCouponTeams=teamParts.flat();
+ basketballCouponCompetitions=competitionParts.flat();
 }
 
 async function loadMissingMatches(){
@@ -2452,38 +2500,58 @@ function renderAnalysis(){
  }).join('');
 }
 
-function couponCard(c){
- const events=couponFor(c.id);
+function couponResultSummary(events){
+ const results=events.map(e=>String(e.result||'pending').toLowerCase());
+ if(results.some(x=>['lost','loss','incorrect'].includes(x)))return {label:'PERDU',kind:'lost'};
+ if(results.length&&results.every(x=>['won','win','correct'].includes(x)))return {label:'VALIDÉ',kind:'valid'};
+ return {label:'EN ATTENTE',kind:'pending'};
+}
+function couponCard(c,sport='football'){
+ const isBasketball=sport==='basketball';
+ const events=(isBasketball?basketballCouponEvents:couponEvents).filter(e=>String(e.coupon_id)===String(c.id));
  const number=c.coupon_number?'Coupon n° '+c.coupon_number:'Coupon';
  const date=dayFmt(c.coupon_date);
- const total=events.length;
- const avg=total?events.reduce((sum,e)=>sum+(pctValue(e.probability)??0),0)/total:null;
- const settled=String(c.status||'').toLowerCase()==='settled';
- const statusLabel=settled?'RÉGLÉ':'PUBLIÉ';
- const statusNote=c.published_at?'Publié le '+dateFmt(c.published_at):(settled?'Coupon réglé':'Publication enregistrée');
- let html='<article class="panel"><div class="coupon-head"><div><span class="tag good">'+esc(number)+'</span><h3 style="margin:9px 0 2px">'+esc(date)+'</h3><div class="muted small">'+total+' match(s) · '+statusNote+'</div></div>';
- html+='<div style="text-align:right"><span class="tag '+(settled?'':'good')+'">'+statusLabel+'</span>';
- if(avg!==null)html+='<div class="muted small" style="margin-top:7px">Probabilité moyenne affichée</div><strong style="color:var(--green)">'+avg.toFixed(1)+'%</strong>';
- html+='</div></div><div style="margin-top:14px">';
+ const summary=couponResultSummary(events);
+ const statusNote=c.published_at?'Publié le '+dateFmt(c.published_at):'Publication enregistrée';
+ let html='<article class="panel"><div class="coupon-head"><div><span class="tag good">'+esc(number)+'</span><h3 style="margin:9px 0 2px">'+esc(date)+'</h3><div class="muted small">'+events.length+' sélection(s) · '+statusNote+'</div></div>';
+ html+='<div style="text-align:right"><span class="coupon-result-status '+summary.kind+'">'+summary.label+'</span></div></div><div style="margin-top:14px">';
  html+=events.length?events.map(e=>{
-  const m=matches.find(x=>String(x.id)===String(e.match_id));
-  const comp=competition(m?.competition_id);
-  const matchTitle=m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match';
+  let m,matchTitle,competitionName,matchDate;
+  if(isBasketball){
+   m=basketballCouponMatches.find(x=>String(x.provider_game_id)===String(e.basketball_match_id));
+   const home=basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.home_team_id));
+   const away=basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.away_team_id));
+   const comp=basketballCouponCompetitions.find(x=>String(x.provider_league_id)===String(m?.provider_league_id));
+   matchTitle=m?(home?.name||'Équipe')+' — '+(away?.name||'Équipe'):'Match Basketball';
+   competitionName=comp?.name||'Compétition non identifiée';
+   matchDate=m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date);
+  }else{
+   m=matches.find(x=>String(x.id)===String(e.match_id));
+   const comp=competition(m?.competition_id);
+   matchTitle=m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match';
+   competitionName=comp?.name||'Compétition non identifiée';
+   matchDate=m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date);
+  }
   const result=String(e.result||'pending').toLowerCase();
-  const resultLabel=['won','win','correct'].includes(result)?'GAGNÉ':['lost','loss','incorrect'].includes(result)?'PERDU':'EN ATTENTE';
-  return '<div class="coupon-event"><div><strong>'+esc(matchTitle)+'</strong><div class="muted">'+esc(comp?.name||'Compétition non identifiée')+' · '+(m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date))+'</div><div class="muted" style="margin-top:5px">'+esc(e.market)+' : '+esc(e.selection)+'</div>'+(m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'')+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><div class="muted">'+resultLabel+'</div></div></div>';
+  const eventStatus=['won','win','correct'].includes(result)?{label:'VALIDÉ',kind:'valid'}:['lost','loss','incorrect'].includes(result)?{label:'PERDU',kind:'lost'}:{label:'EN ATTENTE',kind:'pending'};
+  const detailButton=!isBasketball&&m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'';
+  return '<div class="coupon-event"><div><strong>'+esc(matchTitle)+'</strong><div class="muted">'+esc(competitionName)+' · '+matchDate+'</div><div class="muted" style="margin-top:5px">'+esc(e.market)+' : '+esc(e.selection)+'</div>'+detailButton+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><span class="coupon-result-status '+eventStatus.kind+'">'+eventStatus.label+'</span></div></div>';
  }).join(''):'<div class="empty">Ce coupon ne contient aucun détail de match.</div>';
  html+='</div></article>';
  return html;
 }
-
 function renderCoupons(){
  const today=todayLocal();
- const visible=coupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
- const todays=visible.filter(c=>String(c.coupon_date).slice(0,10)===today&&c.status==='published');
- const history=visible.filter(c=>String(c.coupon_date).slice(0,10)!==today||c.status==='settled');
- $('todayCoupons').innerHTML=todays.length?todays.map(couponCard).join(''):'<div class="empty">Aucun coupon publié pour aujourd’hui.</div>';
- $('couponHistory').innerHTML=history.length?history.map(couponCard).join(''):'<div class="empty">Aucun coupon publié antérieur ou réglé dans l’historique.</div>';
+ const footballVisible=coupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
+ const basketballVisible=basketballCoupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
+ const todayRows=(activeTodayCouponSport==='basketball'?basketballVisible:footballVisible)
+  .filter(c=>String(c.coupon_date).slice(0,10)===today&&String(c.status||'').toLowerCase()==='published');
+ const historyRows=(activeHistoryCouponSport==='basketball'?basketballVisible:footballVisible)
+  .filter(c=>String(c.coupon_date).slice(0,10)!==today||String(c.status||'').toLowerCase()==='settled');
+ $('todayCoupons').innerHTML=todayRows.length?todayRows.map(c=>couponCard(c,activeTodayCouponSport)).join(''):'<div class="empty">Aucun coupon publié pour aujourd’hui dans ce sport.</div>';
+ $('couponHistory').innerHTML=historyRows.length?historyRows.map(c=>couponCard(c,activeHistoryCouponSport)).join(''):'<div class="empty">Aucun coupon dans l’historique de ce sport.</div>';
+ document.querySelectorAll('[data-coupon-today-sport]').forEach(b=>b.classList.toggle('active',b.dataset.couponTodaySport===activeTodayCouponSport));
+ document.querySelectorAll('[data-coupon-history-sport]').forEach(b=>b.classList.toggle('active',b.dataset.couponHistorySport===activeHistoryCouponSport));
 }
 
 let performanceRows=[],performanceLoaded=false,performanceLoading=false,performanceLastUpdated=null;
@@ -2926,6 +2994,10 @@ function startAutoRefresh(){
 }
 
 document.addEventListener('click',e=>{
+ const todayCouponSport=e.target.closest('[data-coupon-today-sport]');
+ if(todayCouponSport){activeTodayCouponSport=todayCouponSport.dataset.couponTodaySport==='basketball'?'basketball':'football';renderCoupons();return;}
+ const historyCouponSport=e.target.closest('[data-coupon-history-sport]');
+ if(historyCouponSport){activeHistoryCouponSport=historyCouponSport.dataset.couponHistorySport==='basketball'?'basketball':'football';renderCoupons();return;}
  const sport=e.target.closest('[data-match-sport]');if(sport){switchMatchSport(sport.dataset.matchSport);return;}
  const nav=e.target.closest('[data-page]');if(nav)showPage(nav.dataset.page);
  const go=e.target.closest('[data-goto]');if(go)showPage(go.dataset.goto);
