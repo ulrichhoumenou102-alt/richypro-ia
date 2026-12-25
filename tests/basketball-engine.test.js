@@ -42,11 +42,16 @@ assert.ok(Number.isFinite(prediction.expectedHome));
 assert.ok(Number.isFinite(prediction.expectedAway));
 assert.equal(prediction.probability, null, 'No uncalibrated probability is published');
 assert.equal(prediction.model, 'richy-basketball-weighted-v2');
+assert.equal(prediction.selectionEligible, false, 'Five-game diagnostic projections are not eligible for selection');
 assert.ok(prediction.homeEffectiveGames <= prediction.homeGames);
 assert.ok(prediction.awayEffectiveGames <= prediction.awayGames);
 
-const twoGameHistory = engine.project(target, rows, { minGames: 2 });
-assert.equal(twoGameHistory.ready, true, 'Explicit diagnostic override remains available');
+const twoGameHistory = engine.project(target, rows, { minGames: 5 });
+assert.equal(twoGameHistory.ready, true, 'Explicit stricter diagnostic threshold remains configurable');
+const firstTwo = rows.slice(0, 4);
+const twoGameTarget = { ...target, home_team_id: 1, away_team_id: 2 };
+assert.equal(engine.project(twoGameTarget, firstTwo, { minGames: 2 }).ready, true, 'Two-game minimum remains available for retrospective diagnostics');
+assert.equal(engine.project(twoGameTarget, firstTwo).selectionEligible, false, 'Diagnostic output must not be marked eligible for selection');
 const sparseTarget = { ...target, home_team_id: 55, away_team_id: 56 };
 assert.equal(engine.project(sparseTarget, rows).ready, false, 'Default minimum prevents thin-history projections');
 
