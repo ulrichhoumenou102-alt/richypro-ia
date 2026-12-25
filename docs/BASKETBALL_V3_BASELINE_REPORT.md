@@ -73,3 +73,26 @@ NBL et EuroCup ne disposent pas d'un nombre de matchs suffisant pour apparaître
 ## Traçabilité
 
 Le module `basketball-v3-benchmarks.js` et ses tests sont isolés dans la branche `basketball-engine-v3-experiment`. Les tests locaux du module ont réussi et le workflow GitHub Actions a conclu `success`.
+
+
+## Candidat B — attaque/défense régularisé (évaluation exploratoire)
+
+Le candidat B a été exécuté sur le même instantané en lecture seule, avec le même protocole chronologique et le même sous-échantillon apparié de 40 matchs. Son paramètre de régularisation par défaut est lambda = 5 ; il n'a pas été ajusté sur l'échantillon de test.
+
+| Modèle | Matchs | Précision vainqueur | MAE domicile | MAE extérieur | MAE marge |
+|---|---:|---:|---:|---:|---:|
+| Moyenne de la compétition | 40 | 55,0 % | 10,14 | 10,62 | 12,64 |
+| Moyennes historiques équipes | 40 | 45,0 % | 11,32 | 11,43 | 13,50 |
+| Candidat B attaque/défense | 40 | 45,0 % | 10,71 | 10,98 | 13,18 |
+
+### Détail par compétition
+
+| Compétition | Matchs | Moyenne compétition | Moyennes équipes | Candidat B |
+|---|---:|---:|---:|---:|
+| NBA | 31 | 51,6 % | 48,4 % | 38,7 % |
+| EuroLeague | 9 | 66,7 % | 33,3 % | 66,7 % |
+| NBL / EuroCup | 0 | — | — | — |
+
+La précision seule ne suffit pas : le candidat B réduit légèrement les erreurs de score par rapport aux moyennes historiques des équipes, mais il reste inférieur à la moyenne de compétition sur la précision et la MAE de marge. En NBA, sa précision est plus faible que les deux références. L'échantillon EuroLeague de neuf matchs est trop réduit pour conclure.
+
+**Décision : candidat B non retenu pour l'application et non validé comme moteur de pronostic.** Il reste expérimental. Aucune probabilité ni opportunité de pari ne doit être publiée sur cette base.
