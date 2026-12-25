@@ -1271,6 +1271,96 @@ body.auth-only #authScreen{display:flex!important;visibility:visible!important}
 @media(max-width:480px){.profile-avatar-row{gap:13px;padding:13px}.avatar-preview-wrap{width:82px;height:82px;flex-basis:82px}.avatar-placeholder{font-size:28px}.avatar-controls strong{font-size:14px}.avatar-file-label{padding:8px 10px;font-size:12px}}
 body.theme-light .profile-avatar-row{background:linear-gradient(135deg,#fff8e7,#f3f6fb)}body.theme-light .avatar-placeholder{background:#e9eef6;color:#8a681e}
 body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--text:#182235;--muted:#5e6b7d;background:#f2f5fa;color:#182235}body.theme-light .sidebar,body.theme-light .topbar{background:#fff}body.theme-light .panel,body.theme-light .quick-card,body.theme-light .match,body.theme-light .stat{background:#fff;color:#182235;border-color:#d5deea}body.theme-light .settings-panel input,body.theme-light .settings-panel select{background:#f7f9fc;color:#182235;border-color:#d5deea}body.theme-light .nav button{color:#5e6b7d}body.theme-light .btn.secondary{background:#edf2f8;color:#6d5412;border-color:#d5deea}body.theme-light .mobile-nav{background:#fff;border-color:#d5deea}body.theme-light .quick-card small,body.theme-light .muted{color:#5e6b7d}
+
+/* RICHYPRO IA — finition produit premium */
+:root{
+ --gold:#e8c36a;
+ --gold-strong:#f2d78e;
+ --gold-line:rgba(210,171,85,.34);
+ --surface:#0c1728;
+ --surface-raised:#111f33;
+ --surface-soft:#0a1422;
+ --focus-ring:rgba(232,195,94,.18);
+}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -12%,rgba(53,82,125,.22),transparent 48%),#070b16}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#appScreen .sidebar{background:linear-gradient(180deg,#0d1a2c 0%,#081321 100%);border-right:1px solid var(--gold-line);padding:26px 16px}
+#appScreen .sidebar>.brand{font-size:18px;letter-spacing:.075em}
+#appScreen .sidebar>.brand .brand-mark{filter:drop-shadow(0 3px 8px #0008)}
+#appScreen .sidebar .muted{margin:7px 0 0 4px;font-size:9px;letter-spacing:.13em}
+#appScreen .nav{gap:6px;margin-top:32px}
+#appScreen .nav button{min-height:47px;padding:12px 13px;border-radius:12px;color:#aab8ca;font-size:13px}
+#appScreen .nav button.active{color:#f1d17b;background:linear-gradient(100deg,rgba(232,195,94,.15),rgba(232,195,94,.045));border-color:rgba(232,195,94,.28);box-shadow:inset 3px 0 0 #d9b45d}
+#appScreen .nav-icon{font-size:16px}
+#appScreen .main{width:100%;max-width:1500px;padding:26px clamp(16px,3vw,42px) 54px}
+#appScreen .app-brandbar{position:relative;min-height:76px;padding:13px 18px;margin-bottom:25px;border-color:var(--gold-line);border-radius:17px;background:linear-gradient(110deg,#12243a 0%,#0b1727 62%,#111a29 100%);box-shadow:0 12px 32px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035)}
+#appScreen .app-brand-emblem{font-size:28px;filter:drop-shadow(0 4px 9px rgba(0,0,0,.35))}
+#appScreen .app-brand-text strong{font-size:18px;letter-spacing:.095em}
+#appScreen .app-brand-text small{font-size:10px;letter-spacing:.045em}
+#appScreen .app-system-active{border-color:rgba(66,190,139,.35);background:rgba(17,74,55,.55);font-size:10px}
+#appScreen .page{animation:richyPageIn .22s ease both}
+@keyframes richyPageIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#appScreen .panel,#appScreen .stat,#appScreen .match,#appScreen .analysis-match-card,#appScreen .home-feature-card,#appScreen .home-coupon-card{box-shadow:0 9px 25px rgba(0,0,0,.13)}
+#appScreen .btn:not(.secondary){background:linear-gradient(110deg,#f3d681,#d7ad50);border-color:#e2bd68;color:#211a0c;box-shadow:0 5px 15px rgba(190,145,52,.13)}
+#appScreen .btn.secondary{background:#142238;border-color:#35445d;color:#ead18d}
+#appScreen input:not([type=checkbox]),#appScreen select,#appScreen textarea{border-radius:11px}
+#appScreen .home-brand-hero{border-color:#8f7544;box-shadow:0 14px 35px rgba(0,0,0,.16)}
+#appScreen .home-feature-card{transition:transform .18s ease,border-color .18s ease,background .18s ease}
+#appScreen .home-feature-card:hover{transform:translateY(-2px);border-color:#c5a15a}
+#appScreen .home-feature-icon{filter:drop-shadow(0 3px 7px #0005)}
+#appScreen .home-coupons-panel{box-shadow:0 12px 30px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)}
+#appScreen .matches-brandbar{border-color:var(--gold-line)}
+#appScreen .matches-hero h2,#appScreen .analysis-heading h2,#appScreen .standings-heading h2{letter-spacing:-.025em}
+#appScreen .match,#appScreen .analysis-match-card{transition:border-color .18s ease,transform .18s ease}
+#appScreen .match:hover,#appScreen .analysis-match-card:hover{border-color:rgba(220,181,98,.48);transform:translateY(-1px)}
+#appScreen .table-wrap{border-radius:14px}
+#appScreen th{letter-spacing:.07em}
+#appScreen .settings-panel,#appScreen .panel{border-color:rgba(105,130,163,.22)}
+#appScreen .footer-note{padding-top:14px;border-top:1px solid rgba(130,151,179,.13);letter-spacing:.035em}
+@media(min-width:900px){
+ #appScreen .sidebar{padding-top:30px}
+ #appScreen .main{padding-top:30px}
+ #appScreen .home-page{max-width:1040px}
+ #appScreen .analysis-page{max-width:1100px}
+ #appScreen .match-list{gap:16px}
+}
+@media(max-width:850px){
+ #appScreen .main{padding:14px 14px calc(104px + env(safe-area-inset-bottom))}
+ #appScreen .app-brandbar{min-height:66px;margin-bottom:19px;padding:10px 12px;border-radius:14px}
+ #appScreen .app-brand-emblem{font-size:23px}
+ #appScreen .app-brand-text strong{font-size:15px}
+ #appScreen .app-brand-text small{font-size:9px}
+ #appScreen .app-system-active{padding:7px 9px;font-size:9px}
+ #appScreen .mobile-nav{position:fixed;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));z-index:10000;display:flex;justify-content:space-around;align-items:stretch;gap:2px;padding:7px 5px;background:rgba(10,20,34,.97);border:1px solid rgba(210,171,85,.38);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ #appScreen .mobile-nav button{display:flex;flex:1;min-width:0;min-height:54px;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:5px 2px;border:1px solid transparent;border-radius:12px;background:transparent;color:#9eacc0;font-size:9px;font-weight:750;line-height:1.15;white-space:nowrap}
+ #appScreen .mobile-nav button span{font-size:18px;line-height:1.15}
+ #appScreen .mobile-nav button.active{color:#f1d17b;background:linear-gradient(180deg,rgba(232,195,94,.16),rgba(232,195,94,.055));border-color:rgba(232,195,94,.22)}
+ #appScreen .mobile-nav button.active span{filter:drop-shadow(0 1px 4px rgba(232,195,94,.28))}
+ #appScreen .home-brand-hero{margin-bottom:19px}
+ #appScreen .home-quick-grid{gap:10px}
+ #appScreen .matches-counts{gap:8px}
+ #appScreen .match-list{grid-template-columns:1fr}
+ #appScreen .analysis-controls{border-radius:15px}
+ #appScreen .table-wrap{max-width:100%}
+}
+@media(max-width:390px){
+ #appScreen .main{padding-left:11px;padding-right:11px}
+ #appScreen .app-system-active{font-size:0;gap:0;width:10px;height:10px;padding:0;border-radius:50%;overflow:hidden}
+ #appScreen .app-system-active i{width:7px;height:7px;margin:auto}
+ #appScreen .mobile-nav{left:6px;right:6px;padding:6px 3px}
+ #appScreen .mobile-nav button{font-size:8px}
+ #appScreen .mobile-nav button span{font-size:17px}
+ #appScreen .matches-counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #appScreen .match-count{padding:10px 8px}
+ #appScreen .match-count strong{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){#appScreen .page{animation:none}#appScreen *{scroll-behavior:auto!important;transition:none!important}}
+body.theme-light #appScreen .mobile-nav{background:rgba(255,255,255,.97);border-color:#d9c18b;box-shadow:0 10px 30px rgba(25,35,50,.16)}
+body.theme-light #appScreen .mobile-nav button{color:#637087}
+body.theme-light #appScreen .mobile-nav button.active{color:#80601c;background:#fbf4e4;border-color:#e4d1a4}
+
 </style>
 </head>
 <body class="auth-only">
@@ -1306,7 +1396,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
 
 <div id="appScreen" class="app hidden" style="display:none!important">
  <aside class="sidebar">
-  <div><div class="brand"><span class="brand-mark">👑 ⚽</span> RICHYPRO <span>IA</span></div><div class="muted small">ANALYSE · PRÉDICTION SPORTIVE</div></div>
+  <div><div class="brand"><span class="brand-mark">👑 ⚽ 🏀</span> RICHYPRO <span>IA</span></div><div class="muted small">ANALYSE · PRÉDICTION SPORTIVE</div></div>
   <nav class="nav" id="sideNav">
    <button data-page="home" class="active"><span class="nav-icon">🏠</span>Accueil</button>
    <button data-page="matches"><span class="nav-icon">⚽</span>Matchs</button>
@@ -1321,7 +1411,7 @@ body.theme-light{--bg:#f2f5fa;--panel:#fff;--panel2:#edf2f8;--line:#d5deea;--tex
  <main class="main">
   <header class="topbar app-brandbar">
    <div class="app-brand-lockup">
-    <span class="app-brand-emblem">👑 ⚽</span>
+    <span class="app-brand-emblem">👑 ⚽ 🏀</span>
     <span class="app-brand-text"><strong>RICHYPRO <b>IA</b></strong><small>Analyse • Prédiction sportive</small></span>
    </div>
    <div class="top-actions"><span class="tag good app-system-active"><i></i> Système actif</span><button class="btn secondary" id="refreshBtn">Actualiser</button></div>
