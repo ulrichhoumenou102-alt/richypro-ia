@@ -132,3 +132,31 @@ Ces données ne constituent pas un historique de saison exploitable. Les dates s
 5. Exiger un nouvel audit de couverture après toute collecte autorisée : matchs par équipe, dates couvertes, saisons, doublons et cohérence des scores.
 
 **Statut : données insuffisantes pour un moteur Basketball fiable.** Les résultats des backtests précédents restent des diagnostics exploratoires, pas une preuve de capacité prédictive.
+
+
+## Mode opérationnel « faire avec les données disponibles »
+
+Décision de conception : au lieu de bloquer toutes les rencontres, un moteur adaptatif fournit une estimation de score avec un repli explicite :
+
+1. Si les deux équipes ont au moins 2 matchs antérieurs dans la même compétition, utiliser leurs moyennes historiques attaque/défense.
+2. Sinon, utiliser la moyenne de score domicile/extérieur de la compétition.
+3. Si la compétition n'a pas au moins 3 matchs antérieurs, ne pas produire d'estimation.
+4. Ne jamais transformer ces projections en probabilités. Les projections ne sont pas admissibles aux coupons.
+
+Les sorties indiquent la source de l'estimation, le nombre de matchs historiques, une couverture « faible » ou « très faible », et un signal directionnel seulement lorsque les données d'équipe sont disponibles et que l'écart estimé atteint 5 points. Ce seuil sert uniquement à éviter les écarts minuscules ; il n'est pas calibré.
+
+### Test de couverture sur les rencontres futures
+
+Instantané consulté en lecture seule le 25 décembre 2026. Sur 82 rencontres programmées à venir :
+
+| Compétition | Rencontres | Estimations produites | Basées équipes | Repli compétition |
+|---|---:|---:|---:|---:|
+| NBA | 49 | 49 | 49 | 0 |
+| NBL | 7 | 7 | 0 | 7 |
+| EuroLeague | 10 | 10 | 9 | 1 |
+| EuroCup | 16 | 16 | 5 | 11 |
+| **Total** | **82** | **82** | **63** | **19** |
+
+Ce résultat signifie que le moteur peut fournir une estimation descriptive pour chaque rencontre future disponible dans cet instantané. Il ne signifie pas que les 82 estimations sont fiables ni qu'elles identifient 82 paris.
+
+**Statut : prototype opérationnel en branche isolée uniquement.** Le module n'est pas encore branché à l'interface Basketball de l'application. Aucun coupon n'est généré. Aucun changement Supabase, aucune écriture, aucune fusion ni aucun déploiement.
