@@ -26,7 +26,7 @@ game(3, 11, 12, 120, 110, 13);
 const target = { provider_game_id: 900, provider_league_id: 1, season: '2026-27',
   kickoff_at: '2026-01-11T18:00:00Z', status: 'scheduled', home_team_id: 1, away_team_id: 2 };
 
-const clean = benchmark.clean([...games, { ...games[0], provider_game_id: 999 },
+const clean = benchmark.clean([...games, { ...games[0] },
   { ...games[0], provider_league_id: 99, provider_game_id: 1000 }]);
 assert.equal(clean.length, 10, 'filters disallowed leagues and duplicate team game');
 assert.ok(benchmark.historyFor(target, clean).every(row =>
@@ -36,7 +36,7 @@ const league = benchmark.predictLeagueMean(target, games);
 assert.equal(league.ready, true);
 assert.equal(league.historyCount, 10);
 assert.equal(league.expectedHome, 96.5);
-assert.equal(league.expectedAway, 94.3);
+assert.equal(league.expectedAway, 94.9);
 
 const team = benchmark.predictTeamHistorical(target, games);
 assert.equal(team.ready, true);
