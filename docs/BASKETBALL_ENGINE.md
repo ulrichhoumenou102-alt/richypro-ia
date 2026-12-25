@@ -13,7 +13,7 @@
 4. La moyenne de référence du championnat applique désormais les mêmes pondérations saisonnières et temporelles que les profils des équipes.
 5. L'ajustement domicile/extérieur n'est utilisé qu'à partir de 3 matchs dans le rôle concerné ; sinon le profil global est utilisé.
 6. Le rétrécissement vers la moyenne de compétition utilise la taille effective de l'échantillon pondéré, pas seulement le nombre brut de matchs.
-7. Le niveau « modérée » exige 8 matchs bruts par équipe, au moins 5 matchs effectifs pondérés par équipe et 30 matchs historiques dans la compétition.
+7. Le niveau « modérée » et le champ `selectionEligible` exigent 8 matchs bruts par équipe, au moins 5 matchs effectifs pondérés par équipe et 30 matchs historiques dans la compétition.
 
 ## Sorties et limites
 - Scores estimés, total, marge et tailles d'échantillon brute/effective.
