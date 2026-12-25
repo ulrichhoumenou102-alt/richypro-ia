@@ -8,8 +8,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const ALLOWED_LEAGUES = Object.freeze([1, 6, 13, 14]);
-  const MIN_TEAM_GAMES = 2;
+  const ALLOWED_LEAGUES = Object.freeze([1, 3, 4, 5, 6, 13, 14]);
+  const MIN_TEAM_GAMES = 4;
   const MAX_RECENCY_DECAY = 0.92;
   const OLD_SEASON_WEIGHT = 0.5;
   const OLDER_SEASON_WEIGHT = 0.25;
