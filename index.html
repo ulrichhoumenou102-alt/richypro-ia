@@ -1702,7 +1702,7 @@ let basketballCoupons=[],basketballCouponEvents=[],basketballCouponMatches=[],ba
 let activeTodayCouponSport='football',activeHistoryCouponSport='football';
 let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
 let standingFootballCompetitions=[],standingBasketballCompetitions=[],activeStandingSport='football';
- let analysisRows=[],analysisStatRows=[];
+ let analysisRows=[],analysisMatchRows=[],analysisStatRows=[];
 let analysisMode='classic',analysisStatsMarket='corners';
 let analysisLoaded=false,analysisLoading=false,analysisLoadError='',analysisSport='football',analysisFutureWeekBlocked=false,analysisAutoRefreshCounter=0;
 let analysisBasketballRows=[],analysisBasketballCompetitions=[],analysisBasketballTeams=[];
@@ -2502,7 +2502,8 @@ function renderAnalysisStatistics(){
   const rows=marketRows.filter(r=>String(r.match_id)===String(m.id)&&(cardsMode?['yellow_cards','red_cards'].includes(r.market):r.market===analysisStatsMarket));
   const latestByMarket=new Map();
   rows.forEach(r=>{const prev=latestByMarket.get(r.market);if(!prev||Date.parse(r.created_at||0)>=Date.parse(prev.created_at||0))latestByMarket.set(r.market,r);});
-  const statLine=(r,label)=>'<div class="analysis-stat-line"><strong>'+label+'</strong><div class="analysis-stat-projection"><div><b>'+Number(r.predicted_home).toFixed(1)+'</b><small>Domicile</small></div><div><b>'+Number(r.predicted_away).toFixed(1)+'</b><small>Extérieur</small></div><div><b>'+Number(r.predicted_total).toFixed(1)+'</b><small>Total prévu</small></div></div></div>';
+  const statValue=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toFixed(1);
+  const statLine=(r,label)=>'<div class="analysis-stat-line"><strong>'+label+'</strong><div class="analysis-stat-projection"><div><b>'+statValue(r.predicted_home)+'</b><small>Domicile</small></div><div><b>'+statValue(r.predicted_away)+'</b><small>Extérieur</small></div><div><b>'+statValue(r.predicted_total)+'</b><small>Total prévu</small></div></div></div>';
   const lines=[...latestByMarket.values()].map(r=>statLine(r,{corners:'Corners',fouls:'Fautes',yellow_cards:'Cartons jaunes',red_cards:'Cartons rouges'}[r.market]||r.market)).join('');
   const score=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined?m.home_score+' - '+m.away_score:'VS';
   return '<article class="analysis-match-card"><div class="analysis-match-meta"><span>'+esc(c?.name||'Championnat')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="analysis-match-teams"><div class="analysis-team">'+logo(team(m.home_team_id)?.logo_url,teamName(m.home_team_id),'team-logo')+'<strong>'+esc(teamName(m.home_team_id))+'</strong></div><span class="analysis-vs">'+esc(score)+'</span><div class="analysis-team away"><strong>'+esc(teamName(m.away_team_id))+'</strong>'+logo(team(m.away_team_id)?.logo_url,teamName(m.away_team_id),'team-logo')+'</div></div><div class="analysis-match-picks"><div class="analysis-picks-title">Projection du modèle expérimental</div>'+lines+'<div class="analysis-experimental-note">Estimations indicatives issues de market-baseline-v1. Ce ne sont pas des probabilités calibrées ni des garanties de résultat.</div></div></article>';
@@ -3227,7 +3228,7 @@ async function reloadAnalyses(){
   analysisLoaded=true;
  }catch(e){
   console.error('Chargement des rencontres de la section Analyse',e);
-  analysisMatchRows=[];analysisBasketballRows=[];analysisLoaded=true;analysisLoadError=e?.message||'Erreur inconnue';
+  analysisMatchRows=[];analysisBasketballRows=[];analysisStatRows=[];analysisLoaded=true;analysisLoadError=e?.message||'Erreur inconnue';
  }finally{analysisLoading=false;renderAnalysis();}
 }
 window.reloadRichyAnalyses=reloadAnalyses;
