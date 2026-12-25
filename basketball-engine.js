@@ -9,7 +9,7 @@
   'use strict';
 
   const ALLOWED_LEAGUES = Object.freeze([1, 6, 13, 14]);
-  const MIN_TEAM_GAMES = 5;
+  const MIN_TEAM_GAMES = 2; // Diagnostic minimum only; selector retains its stricter eligibility gate.
   const MIN_ROLE_GAMES = 3;
   const RECENCY_HALF_LIFE_DAYS = 60;
   const OLD_SEASON_WEIGHT = 0.5;
@@ -192,15 +192,17 @@
     const rawAway = (awayAttack + homeDefense) / 2;
     const expectedHome = shrink(rawHome, league.home, effectiveGames);
     const expectedAway = shrink(rawAway, league.away, effectiveGames);
-    const reliability = Math.min(home.games, away.games) >= 8 &&
-      Math.min(home.effectiveGames, away.effectiveGames) >= 5 && history.length >= 30
+    const selectionEligible = Math.min(home.games, away.games) >= 8 &&
+      Math.min(home.effectiveGames, away.effectiveGames) >= 5 && history.length >= 30;
+    const reliability = selectionEligible
       ? 'modérée'
-      : Math.min(home.games, away.games) >= 5 && history.length >= 15
+      : Math.min(home.games, away.games) >= 4 && history.length >= 15
         ? 'faible' : 'très faible';
 
     return {
       ready: true,
       model: 'richy-basketball-weighted-v2',
+      selectionEligible,
       homeGames: home.games, awayGames: away.games,
       homeEffectiveGames: Number(home.effectiveGames.toFixed(2)),
       awayEffectiveGames: Number(away.effectiveGames.toFixed(2)),
@@ -264,6 +266,7 @@
     backtest,
     config: Object.freeze({
       minGames: MIN_TEAM_GAMES,
+      publishableMinGames: 8,
       minRoleGames: MIN_ROLE_GAMES,
       recencyHalfLifeDays: RECENCY_HALF_LIFE_DAYS,
       oldSeasonWeight: OLD_SEASON_WEIGHT,
