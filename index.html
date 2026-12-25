@@ -2427,14 +2427,7 @@ function renderAnalysis(){
    return !query||((home?.name||'')+' '+(away?.name||'')+' '+(c?.name||'')).toLocaleLowerCase('fr').includes(query);
   });
   if(!visible.length){list.innerHTML='<div class="empty">Aucun match Basketball disponible pour cette date et ces filtres.</div>';return;}
-  const bt=basketballWalkForwardBacktest(analysisBasketballHistory);
-  const leagueNames={1:'NBA',6:'NBL',13:'EuroLeague',14:'EuroCup'};
-  const perLeagueHtml=ANALYSIS_BASKETBALL_LEAGUES.map(id=>{
-   const row=bt.perLeague?.[String(id)];
-   return leagueNames[id]+' : '+(row?('n='+row.tested+' · MAE total '+row.maeTotal.toFixed(1)+' pts · vainqueur '+row.winnerAccuracy.toFixed(1)+' %'):'échantillon insuffisant');
-  }).join(' | ');
-  const backtestHtml='<div class="analysis-no-pick" style="margin-bottom:12px"><strong>Contrôle chronologique du modèle</strong><br>'+(bt.tested?('Matchs testés : '+bt.tested+' · Réussite vainqueur : '+bt.accuracy.toFixed(1)+' % · Erreur moyenne marge : '+bt.maeMargin.toFixed(1)+' pts · Erreur total : '+bt.maeTotal.toFixed(1)+' pts'):'Pas encore assez de matchs antérieurs pour réaliser un backtest valide. Le moteur reste expérimental.')+'<br><small>Par compétition : '+perLeagueHtml+'</small></div>';
-  list.innerHTML=backtestHtml+visible.map(m=>{
+  list.innerHTML=visible.map(m=>{
    const c=analysisBasketballCompetitions.find(x=>String(x.provider_league_id)===String(m.provider_league_id));
    const home=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(m.home_team_id));
    const away=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(m.away_team_id));
@@ -3031,7 +3024,10 @@ async function reloadAnalyses(){
  const date=$('analysisDate').value||todayLocal();$('analysisDate').value=date;
  const week=analysisWeekRange(date),currentWeek=analysisWeekRange(todayLocal());
  const weekLabel=$('analysisWeekLabel');
- if(weekLabel)weekLabel.textContent='Cycle hebdomadaire : '+dayFmt(week.start)+' au '+dayFmt(week.end)+' · Consultation du '+dayFmt(date);
+ if(weekLabel){
+  weekLabel.hidden=analysisSport==='basketball';
+  if(analysisSport!=='basketball')weekLabel.textContent='Cycle hebdomadaire : '+dayFmt(week.start)+' au '+dayFmt(week.end)+' · Consultation du '+dayFmt(date);
+ }
  if(week.start>currentWeek.start){
   analysisFutureWeekBlocked=true;
   analysisMatchRows=[];analysisBasketballRows=[];analysisLoaded=true;analysisLoadError='';
