@@ -1353,9 +1353,8 @@ body{background:radial-gradient(ellipse at 50% -10%,rgba(40,65,105,.28),transpar
  </nav>
 </div>
 
-<script src="./basketball-engine.js"></script>
-<script src="./basketball-selector.js"></script>
-<script src="./basketball-experimental-predictor.js"></script>
+<script src="./basketball-v3-benchmarks.js"></script>
+<script src="./basketball-v3-available.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1940,7 +1939,7 @@ async function loadBasketballAppData(force=false){
   basketballAppTeams=teams;
   basketballAppLoaded=true;
   basketballAppError='';
-  const completed=window.RichyBasketballEngine.cleanRows(all).length;
+  const completed=window.RichyBasketballV3Benchmarks.clean(all).length;
   const upcoming=all.filter(m=>{const t=Date.parse(m.kickoff_at||'');return Number.isFinite(t)&&t>Date.now()&&!basketballAppStatusIsTerminal(m.status);}).length;
   $('basketballDataSummary').textContent=completed+' matchs terminés utilisables · '+upcoming+' matchs futurs détectés · '+all.length+' enregistrements lus. Aucune donnée externe ni écriture en base.';
   const select=$('basketballCompetitionFilter'),old=select.value;
@@ -1952,19 +1951,6 @@ async function loadBasketballAppData(force=false){
   $('basketballDataSummary').textContent='Chargement impossible : '+basketballAppError;
   $('basketballForecastList').innerHTML='<div class="empty">Aucune donnée Basketball affichée. Vérifiez les droits de lecture et la disponibilité des tables.</div>';
  }finally{basketballAppLoading=false;}
-}
-function basketballAppReason(result){
- const map={
-  insufficient_history:'Historique insuffisant pour calculer un pronostic.',
-  reliability_below_threshold:'Échantillon insuffisant pour retenir une opportunité classique (seuil inchangé : 8 matchs par équipe et 30 dans la compétition).',
-  no_directional_edge:'Aucun avantage directionnel suffisamment net.',
-  match_not_future:'Match commencé ou non futur.',
-  terminal_status:'Match terminé, reporté ou annulé.',
-  competition_not_allowed:'Compétition hors périmètre autorisé.',
-  invalid_kickoff:'Date du match invalide.',
-  invalid_teams:'Identifiants des équipes invalides.'
- };
- return map[result?.reasonCode]||result?.detail||'Aucune sélection retenue.';
 }
 function renderBasketballAppForecasts(){
  const list=$('basketballForecastList');if(!list)return;
@@ -1981,18 +1967,16 @@ function renderBasketballAppForecasts(){
   return !query||(home+' '+away+' '+comp).toLocaleLowerCase('fr').includes(query);
  }).sort((a,b)=>Date.parse(a.kickoff_at)-Date.parse(b.kickoff_at));
  if(!rows.length){list.innerHTML='<div class="empty">Aucun match Basketball futur dans les données chargées pour ces filtres.</div>';return;}
+ const sourceLabel={team_history:'Historique des deux équipes',competition_baseline:'Moyenne de la compétition'};
+ const signalLabel={tendance_domicile:'Tendance statistique domicile',tendance_exterieur:'Tendance statistique extérieur',aucun_ecart_net:'Aucun écart net entre les équipes',aucune_tendance_individuelle:'Aucune tendance individuelle exploitable'};
  list.innerHTML=rows.map(m=>{
   const comp=basketballAppCompetition(m.provider_league_id);
   const home=basketballAppTeam(m.home_team_id),away=basketballAppTeam(m.away_team_id);
-  const forecast=window.RichyBasketballExperimentalPredictor.predict(m,basketballAppHistory);
-  const evaluation=window.RichyBasketballSelector.evaluateClassicOpportunity(m,basketballAppHistory);
+  const forecast=window.RichyBasketballV3Available.predict(m,basketballAppHistory);
   const forecastHtml=forecast.ready
-   ?'<strong>'+esc(forecast.selection_label)+'</strong><div>Score estimé : '+forecast.expectedHome.toFixed(1)+' — '+forecast.expectedAway.toFixed(1)+' · Total estimé : '+forecast.total.toFixed(1)+'</div><div>Marge projetée : '+(forecast.margin>0?'+':'')+forecast.margin.toFixed(1)+' points</div><div class="muted small">Échantillon : '+forecast.homeGames+' matchs domicile / '+forecast.awayGames+' extérieur · Historique total compétition : '+forecast.historyCount+'</div>'
-   :'<div class="muted small">'+esc(basketballAppReason(forecast))+'</div>';
-  const classicHtml=evaluation.eligible
-   ?'<strong>'+esc(evaluation.opportunity.market_label)+' : '+esc(evaluation.opportunity.selection_label)+'</strong><div class="muted small">Marge projetée : '+evaluation.opportunity.projected_margin+' points · Fiabilité des données : '+esc(evaluation.opportunity.reliability)+'</div>'
-   :'<div class="muted small">'+esc(basketballAppReason(evaluation))+'</div>';
-  return '<article class="basketball-forecast-card"><div class="basketball-forecast-meta"><span>'+esc(comp?.name||'Compétition')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="basketball-forecast-teams"><span>'+logo(home?.logo_url,home?.name,'team-logo')+esc(home?.name||'Équipe domicile')+'</span><span>VS</span><span class="away">'+esc(away?.name||'Équipe extérieure')+logo(away?.logo_url,away?.name,'team-logo')+'</span></div><div class="basketball-result-block"><strong>Pronostic expérimental · scores estimés</strong>'+forecastHtml+'</div><div class="basketball-result-block"><strong>Opportunité classique retenue par le moteur</strong>'+classicHtml+'</div><div class="basketball-forecast-note">Aucune probabilité de réussite : le modèle n’est pas calibré. Les pronostics expérimentaux ne créent ni opportunité publiée ni coupon.</div></article>';
+   ?'<div class="detail-grid"><div class="detail-box"><span class="muted small">Score domicile estimé</span><strong style="display:block;font-size:22px">'+forecast.expectedHome.toFixed(1)+'</strong></div><div class="detail-box"><span class="muted small">Score extérieur estimé</span><strong style="display:block;font-size:22px">'+forecast.expectedAway.toFixed(1)+'</strong></div></div><div style="margin-top:10px">Marge projetée : <strong>'+(forecast.margin>0?'+':'')+forecast.margin.toFixed(1)+' points</strong> · Total : <strong>'+forecast.total.toFixed(1)+'</strong></div><div class="muted small" style="margin-top:7px">Source : '+esc(sourceLabel[forecast.source]||forecast.source)+' · Historique compétition : '+forecast.historyCount+' matchs · Échantillon équipes : '+forecast.homeGames+' / '+forecast.awayGames+' matchs · Couverture : '+esc(forecast.coverage)+'</div><div class="tag warn" style="margin-top:9px">'+esc(signalLabel[forecast.signal]||forecast.signal)+'</div>'
+   :'<div class="muted small">Estimation indisponible : '+esc(forecast.reason||'Données insuffisantes.')+' · Historique compétition : '+(forecast.historyCount??0)+' matchs.</div>';
+  return '<article class="basketball-forecast-card"><div class="basketball-forecast-meta"><span>'+esc(comp?.name||'Compétition')+'</span><span>'+esc(dateFmt(m.kickoff_at))+'</span></div><div class="basketball-forecast-teams"><span>'+logo(home?.logo_url,home?.name,'team-logo')+esc(home?.name||'Équipe domicile')+'</span><span>VS</span><span class="away">'+esc(away?.name||'Équipe extérieure')+logo(away?.logo_url,away?.name,'team-logo')+'</span></div><div class="basketball-result-block"><strong>Pronostic adaptatif v3 · estimation expérimentale</strong>'+forecastHtml+'</div><div class="basketball-forecast-note">Modèle non calibré : aucune probabilité de réussite, aucune sélection de pari et aucun coupon généré. Les estimations servent uniquement à être comparées aux résultats réels.</div></article>';
  }).join('');
 }
 
