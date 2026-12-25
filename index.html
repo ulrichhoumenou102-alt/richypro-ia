@@ -1419,6 +1419,12 @@ body.theme-light #appScreen #page-plus .quick-card strong,body.theme-light #appS
 body.theme-light #appScreen #page-plus .quick-card small,body.theme-light #appScreen #page-settings .setting-row p{color:#66758a}
 body.theme-light #appScreen #page-settings .settings-panel input:not([type=file]),body.theme-light #appScreen #page-settings .settings-panel select{background:#f7f9fc;color:#1b2940;border-color:#d5deea}
 
+
+.analysis-history-detail{display:grid;gap:9px;margin-top:12px;padding:13px;background:#081725;border:1px solid var(--line);border-radius:12px}
+.analysis-history-detail>strong{font-size:12px;color:#e8bd61}
+.analysis-history-team{display:grid;gap:2px;padding-top:8px;border-top:1px solid var(--line)}
+.analysis-history-team strong{font-size:12px}
+.analysis-history-detail small,.analysis-history-team small{color:var(--muted);font-size:11px}
 </style>
 </head>
 <body class="auth-only">
@@ -2470,11 +2476,16 @@ function basketballWalkForwardBacktest(rows){
 }
 function basketballProjectionHtml(match){
  const p=basketballProjectMatch(match,analysisBasketballHistory);
- if(!p.ready)return '<div class="analysis-no-pick">Projection suspendue : '+esc(p.reason||'historique insuffisant')+' Historique disponible : domicile '+p.homeGames+' matchs · extérieur '+p.awayGames+' matchs. Aucun score n’est inventé.</div>';
+ const seasonDetail=(current,previous,other)=>'saison actuelle '+current+' · précédente '+previous+(other?' · plus anciennes '+other:'');
+ const teamHistory=(label,total,current,previous,other)=>'<div class="analysis-history-team"><strong>'+label+' : '+total+'/'+p.minGames+' matchs requis</strong><small>'+seasonDetail(current,previous,other)+'</small></div>';
+ if(!p.ready){
+  const homeMissing=Math.max(0,p.minGames-p.homeGames),awayMissing=Math.max(0,p.minGames-p.awayGames);
+  return '<div class="analysis-no-pick">Projection suspendue : '+esc(p.reason||'historique insuffisant')+' Aucun score n’est inventé.</div><div class="analysis-history-detail"><strong>Historique vérifiable avant cette rencontre</strong>'+teamHistory('Domicile',p.homeGames,p.homeCurrentSeasonGames||0,p.homePreviousSeasonGames||0,p.homeOtherSeasonGames||0)+teamHistory('Extérieur',p.awayGames,p.awayCurrentSeasonGames||0,p.awayPreviousSeasonGames||0,p.awayOtherSeasonGames||0)+'<small>Matchs encore nécessaires : domicile '+homeMissing+' · extérieur '+awayMissing+'. Les saisons précédentes sont prises en compte avec une pondération réduite.</small></div>';
+ }
  const homeName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.home_team_id))?.name||'Domicile';
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
  const leader=p.margin>0?homeName:p.margin<0?awayName:'Équilibre';
- return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection de score : '+esc(leader)+' favori</strong><small>Score estimé '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+' · Total '+p.total.toFixed(1)+' points</small><small>Historique : '+p.homeGames+' matchs domicile équipe · '+p.awayGames+' matchs extérieur équipe · '+p.historyCount+' matchs de compétition antérieurs</small><small>Fiabilité des données : '+esc(p.reliability)+' · Modèle '+esc(p.model)+'</small></div></div><div class="analysis-no-pick">Projection statistique, pas une probabilité de victoire. Les probabilités restent désactivées tant qu’une calibration suffisante n’est pas validée.</div>';
+ return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection de score : '+esc(leader)+' favori</strong><small>Score estimé '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+' · Total '+p.total.toFixed(1)+' points</small><small>Historique domicile : '+p.homeGames+' matchs · '+seasonDetail(p.homeCurrentSeasonGames,p.homePreviousSeasonGames,p.homeOtherSeasonGames)+'</small><small>Historique extérieur : '+p.awayGames+' matchs · '+seasonDetail(p.awayCurrentSeasonGames,p.awayPreviousSeasonGames,p.awayOtherSeasonGames)+'</small><small>Fiabilité des données : '+esc(p.reliability)+' · Modèle '+esc(p.model)+'</small></div></div><div class="analysis-no-pick">Projection statistique, pas une probabilité de victoire. Les probabilités restent désactivées tant qu’une calibration suffisante n’est pas validée.</div>';
 }
 function renderAnalysisStatistics(){
  const list=$('analysisStatsList');if(!list)return;
