@@ -96,3 +96,39 @@ Le candidat B a été exécuté sur le même instantané en lecture seule, avec 
 La précision seule ne suffit pas : le candidat B réduit légèrement les erreurs de score par rapport aux moyennes historiques des équipes, mais il reste inférieur à la moyenne de compétition sur la précision et la MAE de marge. En NBA, sa précision est plus faible que les deux références. L'échantillon EuroLeague de neuf matchs est trop réduit pour conclure.
 
 **Décision : candidat B non retenu pour l'application et non validé comme moteur de pronostic.** Il reste expérimental. Aucune probabilité ni opportunité de pari ne doit être publiée sur cette base.
+
+
+## Audit de couverture historique — 25 décembre 2026
+
+Audit SQL effectué en lecture seule sur les quatre compétitions autorisées. Les 128 matchs terminés avec score se répartissent ainsi :
+
+| Compétition | Saison | Matchs terminés | Période observée |
+|---|---|---:|---|
+| NBA | 2025-26 | 24 | 2–9 oct. 2025 |
+| NBA | 2026-27 | 42 | 19–24 déc. 2026 |
+| NBL | 2025-26 | 0 | aucun match terminé |
+| NBL | 2026-27 | 6 | 20–24 déc. 2026 |
+| EuroLeague | 2025-26 | 20 | 30 sept.–3 oct. 2025 |
+| EuroLeague | 2026-27 | 10 | 22–23 déc. 2026 |
+| EuroCup | 2025-26 | 10 | 30 sept.–2 oct. 2025 |
+| EuroCup | 2026-27 | 16 | 22–23 déc. 2026 |
+
+### Diagnostic équipe
+
+- NBA 2025-26 : les équipes ont seulement 1 à 3 matchs chacune dans cet instantané.
+- NBA 2026-27 : les équipes ont seulement 2 à 3 matchs chacune.
+- NBL 2026-27 : les équipes visibles ont 1 à 2 matchs chacune.
+- EuroLeague 2025-26 : environ 2 matchs par équipe ; saison 2026-27 : 1 match par équipe.
+- EuroCup : 1 match par équipe dans chacune des deux saisons représentées.
+
+Ces données ne constituent pas un historique de saison exploitable. Les dates sont anormalement concentrées sur quelques jours et les équipes n'ont presque aucun recul. Le volume global de 128 est donc trompeur : le nombre de matchs par équipe et la couverture temporelle sont les vrais goulots d'étranglement.
+
+### Décision opérationnelle
+
+1. Ne pas entraîner ni valider un moteur de prédiction sur cet historique fragmentaire.
+2. Ne pas activer le candidat B ni afficher des probabilités.
+3. Conserver les lignes existantes ; aucune suppression, fusion, correction ou import n'a été effectué.
+4. Avant toute collecte supplémentaire, identifier précisément la source actuellement utilisée, ses possibilités d'historique gratuit et la correspondance des identifiants équipe/compétition. Aucun fournisseur nouveau ni appel externe n'est autorisé dans ce travail.
+5. Exiger un nouvel audit de couverture après toute collecte autorisée : matchs par équipe, dates couvertes, saisons, doublons et cohérence des scores.
+
+**Statut : données insuffisantes pour un moteur Basketball fiable.** Les résultats des backtests précédents restent des diagnostics exploratoires, pas une preuve de capacité prédictive.
