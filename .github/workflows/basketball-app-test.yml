@@ -2,7 +2,7 @@ name: Basketball app integration tests
 
 on:
   push:
-    branches: [basketball-app-port]
+    branches: [basketball-app-port, basketball-engine-correction]
     paths:
       - 'basketball-engine.js'
       - 'basketball-selector.js'

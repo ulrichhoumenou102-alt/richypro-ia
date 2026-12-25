@@ -1,47 +1,25 @@
-# Moteur de prédiction Basketball
+# Moteur de prédiction Basketball — v2
 
-## Périmètre
+## Périmètre protégé
+- NBA (1), NBL (6), EuroLeague (13), EuroCup (14) uniquement.
+- Lecture seule des tables Basketball existantes.
+- Aucun fournisseur, import, cron, écriture SQL ou changement de schéma.
+- Aucun changement au Football.
 
-- Compétitions autorisées : NBA (1), NBL (6), EuroLeague (13), EuroCup (14).
-- Données exclusivement lues depuis les tables Basketball déjà présentes.
-- Aucun fournisseur externe, import, cron, écriture SQL ou modification de schéma.
-- Aucun changement au moteur Football.
+## Corrections de méthode
+1. Minimum par défaut porté de 2 à 5 matchs antérieurs terminés par équipe. Un override explicite reste possible uniquement pour les tests/diagnostics.
+2. Pondération de récence basée sur le temps écoulé, avec demi-vie de 60 jours, plutôt que sur le rang brut des matchs.
+3. La récence est calculée à l'intérieur de chaque saison : la saison cible est ancrée à la date du match à prédire ; les saisons précédentes sont ancrées à leur dernière rencontre observée. Cela évite d'écraser artificiellement toute la saison précédente par son ancienneté calendaire.
+4. La moyenne de référence du championnat applique désormais les mêmes pondérations saisonnières et temporelles que les profils des équipes.
+5. L'ajustement domicile/extérieur n'est utilisé qu'à partir de 3 matchs dans le rôle concerné ; sinon le profil global est utilisé.
+6. Le rétrécissement vers la moyenne de compétition utilise la taille effective de l'échantillon pondéré, pas seulement le nombre brut de matchs.
+7. Le niveau « modérée » et le champ `selectionEligible` exigent 8 matchs bruts par équipe, au moins 5 matchs effectifs pondérés par équipe et 30 matchs historiques dans la compétition.
 
-## Méthode `richy-basketball-weighted-v1`
+## Sorties et limites
+- Scores estimés, total, marge et tailles d'échantillon brute/effective.
+- Aucune probabilité de victoire ou de pari : aucune calibration fiable n'est disponible.
+- Le modèle ne dispose pas des statistiques joueurs, rebonds, passes, tirs ou rythme.
+- Les seuils de sélection ne sont pas abaissés. Les coupons restent suspendus tant que le backtest ne valide pas le modèle.
 
-1. Ne conserve que les matchs terminés, datés et avec deux scores valides.
-2. Isole les historiques par compétition et équipe.
-3. Pour chaque match cible, exclut strictement les matchs joués à la même heure ou après le coup d'envoi cible.
-4. Déduplique par identifiant fournisseur du match.
-5. Pondère les matchs récents davantage (décroissance de 0,92 par rang chronologique).
-6. Pondère la saison cible à 100 %, la saison précédente à 50 %, et les saisons plus anciennes à 25 % ou moins.
-7. Combine attaque de l'équipe et défense adverse, avec un ajustement domicile/extérieur lorsque l'échantillon de rôle contient au moins deux matchs.
-8. Réduit l'effet des petits échantillons vers la moyenne de la compétition.
-9. Suspend la projection si l'une des deux équipes n'a pas au moins deux matchs antérieurs exploitables.
-
-## Sorties
-
-- Score estimé domicile / extérieur.
-- Total de points et marge estimés.
-- Nombre de matchs antérieurs par équipe.
-- Niveau de fiabilité des données.
-- Backtest chronologique global et par compétition.
-
-Aucune probabilité de victoire ou de pari n'est affichée : les données actuelles ne permettent pas une calibration fiable. Le niveau de fiabilité décrit la quantité d'historique, pas une probabilité de réussite.
-
-## Limites connues
-
-- La pondération de 50 % de la saison précédente est une hypothèse de départ ; le petit test NBA antérieur est encourageant mais non concluant.
-- La même pondération pour NBL, EuroLeague et EuroCup reste provisoire.
-- Les données détaillées de joueurs, rebonds, passes, tirs et rythme ne sont pas disponibles dans les tables actuelles. Le moteur ne prédit donc que les points d'équipe et le score final.
-- La NBL peut rester sans projection lorsque l'historique par équipe est inférieur au minimum requis. Aucune projection ne doit être forcée pour remplir une compétition.
-
-## Tests
-
-Depuis la racine du dépôt, avec Node.js :
-
-```bash
-node tests/basketball-engine.test.js
-```
-
-Les tests couvrent la séparation des compétitions, l'exclusion des matchs futurs, le minimum d'historique et l'absence de probabilités non calibrées.
+## Validation
+Exécuter `node tests/basketball-engine.test.js`, puis les tests de sélecteur et de prédicteur. Le backtest chronologique complet doit être relancé sur un instantané de données figé et identique pour tous les calculs.
