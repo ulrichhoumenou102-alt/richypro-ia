@@ -28,7 +28,7 @@ const target = { provider_game_id: 900, provider_league_id: 1, season: '2026-27'
 
 const clean = benchmark.clean([...games, { ...games[0] },
   { ...games[0], provider_league_id: 99, provider_game_id: 1000 }]);
-assert.equal(clean.length, 10, 'filters disallowed leagues and duplicate team game');
+assert.equal(clean.length, 11, 'filters disallowed leagues and duplicate team game while retaining allowed competitions');
 assert.ok(benchmark.historyFor(target, clean).every(row =>
   row.provider_league_id === 1 && Date.parse(row.kickoff_at) < Date.parse(target.kickoff_at)));
 
