@@ -2486,9 +2486,9 @@ function renderCoupons(){
  $('couponHistory').innerHTML=history.length?history.map(couponCard).join(''):'<div class="empty">Aucun coupon publié antérieur ou réglé dans l’historique.</div>';
 }
 
-let performanceRows=[],performanceLoaded=false,performanceLoading=false;
-async function loadPerformanceStats(){
- if(!db||!user||performanceLoading||performanceLoaded)return;
+let performanceRows=[],performanceLoaded=false,performanceLoading=false,performanceLastUpdated=null;
+async function loadPerformanceStats(force=false){
+ if(!db||!user||performanceLoading||(!force&&performanceLoaded))return;
  performanceLoading=true;
  $('statsNotice').textContent='Chargement des statistiques…';
  try{
@@ -2503,7 +2503,7 @@ async function loadPerformanceStats(){
      .range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
-  performanceRows=rows;performanceLoaded=true;
+  performanceRows=rows;performanceLoaded=true;performanceLastUpdated=new Date();
  }catch(e){
   performanceLoaded=false;
   $('statsNotice').textContent='Les statistiques ne sont pas disponibles : '+(e.message||'erreur inconnue');
@@ -2526,6 +2526,7 @@ function renderStats(){
  $('statsNotice').textContent=evaluated
   ?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections classiques évaluées. Les sélections expérimentales et en attente sont exclues du taux.'
   :'Aucun résultat classique gagné/perdu n’est enregistré. Le taux de réussite reste indisponible.';
+ if(performanceLastUpdated)$('statsNotice').textContent+=' · Actualisé à '+performanceLastUpdated.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const markets=new Map();
  performanceRows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;markets.set(key,v);});
  const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
@@ -2913,6 +2914,7 @@ function startAutoRefresh(){
  if(refreshTimer)clearInterval(refreshTimer);
  refreshTimer=setInterval(()=>{
   refreshMatchScores();
+  if(currentPage==='stats')loadPerformanceStats(true);
   if(currentPage==='analysis'&&!analysisLoading){
    analysisAutoRefreshCounter++;
    if(analysisAutoRefreshCounter>=5){
