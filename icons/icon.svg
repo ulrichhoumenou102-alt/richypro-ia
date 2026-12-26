@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#07111f"/>
+  <path d="M256 62 286 112 346 96 350 157 408 181 378 235 408 289 350 313 346 374 286 358 256 408 226 358 166 374 162 313 104 289 134 235 104 181 162 157 166 96 226 112Z" fill="#c99e4c"/>
+  <circle cx="256" cy="246" r="112" fill="#0b192a" stroke="#f1ca76" stroke-width="12"/>
+  <path d="m256 164 48 35-18 57h-60l-18-57Zm-48 35-56 8-17 55 43 37 48-43m126-57 56 8 17 55-43 37-48-43M213 261l-35 38 20 58 58 18 58-18 20-58-35-38" fill="none" stroke="#f1ca76" stroke-width="12" stroke-linejoin="round"/>
+  <text x="256" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="900" fill="#f4f8ff" letter-spacing="4">RICHYPRO</text>
+</svg>
