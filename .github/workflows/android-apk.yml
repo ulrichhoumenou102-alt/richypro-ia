@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and publish release
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -52,10 +52,36 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Publier le fichier APK
+      - name: Publier le fichier APK comme artefact
         uses: actions/upload-artifact@v4
         with:
           name: RICHYPRO-IA-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Préparer le fichier pour la Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Télécharger l’APK construit
+        uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: release
+
+      - name: Publier une Release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-${{ github.run_number }}
+          name: RICHYPRO IA Android ${{ github.run_number }}
+          generate_release_notes: true
+          files: release/app-debug.apk
