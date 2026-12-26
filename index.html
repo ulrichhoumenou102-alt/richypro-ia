@@ -1820,9 +1820,12 @@ function statusNorm(s){
   const stored=statusNorm(m?.status);
   if(['live','finished','postponed','cancelled'].includes(provider))return provider;
   if(['live','finished','postponed','cancelled'].includes(stored))return stored;
-  // Un match marqué NS/scheduled dont l'heure est dépassée n'est pas à venir.
-  // Sans score ni confirmation fournisseur, ne jamais inventer un résultat final.
+  // Un score final déjà enregistré est une preuve de résultat : après le coup d'envoi,
+  // la rencontre doit être classée TERMINÉE même si le fournisseur a laissé "scheduled".
   const kickoff=Date.parse(m?.kickoff_at||'');
+  const hasScore=m?.home_score!==null&&m?.home_score!==undefined&&m?.away_score!==null&&m?.away_score!==undefined;
+  if(Number.isFinite(kickoff)&&kickoff<Date.now()&&hasScore)return 'finished';
+  // Sans score ni confirmation fournisseur, un match passé reste à vérifier.
   if(Number.isFinite(kickoff)&&kickoff<Date.now()&&(provider==='upcoming'||stored==='upcoming'))return 'unconfirmed';
   if(provider==='unconfirmed'||stored==='unconfirmed')return 'unconfirmed';
   return 'upcoming';
