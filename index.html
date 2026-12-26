@@ -2605,7 +2605,7 @@ function basketballProjectionHtml(match){
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
  const leader=p.margin>0?homeName:p.margin<0?awayName:'Équilibre';
  const margin=Math.abs(p.margin).toFixed(1);
- return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection indicative · '+esc(leader)+' devant</strong><small>Vainqueur projeté : '+esc(leader)+'</small><small>Score estimé : '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+'</small><small>Total estimé : '+p.total.toFixed(1)+' points · Écart estimé : '+margin+' points</small><small>Historique utilisé : '+p.homeGames+' matchs pour '+esc(homeName)+' · '+p.awayGames+' pour '+esc(awayName)+' · fiabilité très limitée si échantillon court.</small></div></div>';
+ return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection indicative · '+esc(leader)+' devant</strong><small>Vainqueur projeté : '+esc(leader)+'</small><small>Score estimé : '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+'</small><small>Total estimé : '+p.total.toFixed(1)+' points · Écart estimé : '+margin+' points</small></div></div>';
 }
 function renderAnalysisStatistics(){
  const list=$('analysisStatsList');if(!list)return;
