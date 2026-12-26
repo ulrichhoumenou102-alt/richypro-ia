@@ -1828,8 +1828,13 @@ function statusNorm(s){
    const elapsed=Date.now()-kickoff;
    return elapsed>=135*60*1000?'finished':'live';
   }
-  // Sans score ni confirmation fournisseur, un match passé reste à vérifier.
-  if(Number.isFinite(kickoff)&&kickoff<Date.now()&&(provider==='upcoming'||stored==='upcoming'))return 'unconfirmed';
+  // Tolérance de démarrage : l'API peut conserver "scheduled" quelques minutes
+  // après l'heure prévue. Ne pas afficher un résultat à confirmer immédiatement.
+  if(Number.isFinite(kickoff)&&(provider==='upcoming'||stored==='upcoming')){
+   const elapsed=Date.now()-kickoff;
+   if(elapsed<=15*60*1000)return 'upcoming';
+   return 'unconfirmed';
+  }
   if(provider==='unconfirmed'||stored==='unconfirmed')return 'unconfirmed';
   return 'upcoming';
  }
