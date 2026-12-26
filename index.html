@@ -2626,6 +2626,7 @@ async function recordBasketballPredictions(rows){
   const projection=basketballProjectMatch(match,analysisBasketballHistory);
   if(!projection.ready||!Number.isFinite(projection.margin)||Math.abs(projection.margin)<0.01)continue;
   records.push({
+   user_id:user.id,
    provider_game_id:match.provider_game_id,
    provider_league_id:match.provider_league_id,
    season:match.season||null,
@@ -2642,7 +2643,7 @@ async function recordBasketballPredictions(rows){
  }
  if(!records.length)return;
  const {error}=await db.from('basketball_prediction_history')
-  .upsert(records,{onConflict:'provider_game_id,model_version',ignoreDuplicates:true});
+  .upsert(records,{onConflict:'user_id,provider_game_id,model_version',ignoreDuplicates:true});
  if(error)console.warn('Historique des prédictions Basketball non enregistré',error);
 }
 function basketballProjectionHtml(match){
@@ -2820,6 +2821,7 @@ async function loadPerformanceStats(force=false){
   const predictionRows=await safeQuery('Historique des prédictions Basketball',
    db.from('basketball_prediction_history')
     .select('provider_game_id,home_team_id,away_team_id,predicted_winner_team_id,model_version,predicted_at')
+    .eq('user_id',user.id)
     .order('predicted_at',{ascending:false}),true);
   const basketballIds=[...new Set(predictionRows.map(x=>x.provider_game_id).filter(x=>x!==null&&x!==undefined))];
   const actualMatches=[];
