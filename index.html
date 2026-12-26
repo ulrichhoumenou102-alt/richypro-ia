@@ -2601,7 +2601,7 @@ function couponCard(c,sport='football'){
   const result=String(e.result||'pending').toLowerCase();
   const eventStatus=['won','win','correct'].includes(result)?{label:'VALIDÉ',kind:'valid'}:['lost','loss','incorrect'].includes(result)?{label:'PERDU',kind:'lost'}:{label:'EN ATTENTE',kind:'pending'};
   const detailButton=!isBasketball&&m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'';
-  return '<div class="coupon-event"><div><strong>'+esc(matchTitle)+'</strong><div class="muted">'+esc(competitionName)+' · '+matchDate+'</div><div class="muted" style="margin-top:5px">'+esc(e.market)+' : '+esc(e.selection)+'</div>'+detailButton+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><span class="coupon-result-status '+eventStatus.kind+'">'+eventStatus.label+'</span></div></div>';
+  return '<div class="coupon-event"><div><strong>'+esc(matchTitle)+'</strong><div class="muted">'+esc(competitionName)+' · '+matchDate+'</div><div class="muted" style="margin-top:5px">'+esc(e.market==='1X2'?'Vainqueur du match':e.market)+' : '+esc(e.selection)+'</div>'+detailButton+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><span class="coupon-result-status '+eventStatus.kind+'">'+eventStatus.label+'</span></div></div>';
  }).join(''):'<div class="empty">Ce coupon ne contient aucun détail de match.</div>';
  html+='</div></article>';
  return html;
