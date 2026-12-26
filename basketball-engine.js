@@ -49,6 +49,10 @@
     for (const row of Array.isArray(rows) ? rows : []) {
       const league = Number(row?.provider_league_id);
       const kickoff = dateMs(row?.kickoff_at);
+      const stage = String(row?.raw_data?.stage || row?.stage || '').toLowerCase().trim();
+      // Les matchs de présaison/exhibition ne doivent jamais contaminer
+      // les profils de saison régulière ni le backtest.
+      if (['preseason', 'pre-season', 'exhibition', 'friendly'].includes(stage)) continue;
       if (!ALLOWED_LEAGUES.includes(league) || !isFinished(row) || !validScore(row) ||
           row?.home_team_id == null || row?.away_team_id == null ||
           String(row.home_team_id) === String(row.away_team_id) || kickoff === null) continue;
