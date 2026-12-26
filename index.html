@@ -2593,6 +2593,7 @@ function couponResultSummary(events){
  const results=events.map(e=>String(e.result||'pending').toLowerCase());
  if(results.some(x=>['lost','loss','incorrect'].includes(x)))return {label:'PERDU',kind:'lost'};
  if(results.length&&results.every(x=>['won','win','correct'].includes(x)))return {label:'VALIDÉ',kind:'valid'};
+ if(results.length&&results.every(x=>x==='void'))return {label:'ANNULÉ',kind:'pending'};
  return {label:'EN ATTENTE',kind:'pending'};
 }
 function couponCard(c,sport='football'){
