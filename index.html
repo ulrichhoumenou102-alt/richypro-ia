@@ -2575,7 +2575,7 @@ function couponResultSummary(events){
 function couponCard(c,sport='football'){
  const isBasketball=sport==='basketball';
  const events=(isBasketball?basketballCouponEvents:couponEvents).filter(e=>String(e.coupon_id)===String(c.id));
- const number=c.coupon_number?'Coupon n° '+c.coupon_number:'Coupon';
+ const number=isBasketball?(c.coupon_number?'Coupon n° '+c.coupon_number:'Coupon'):(Number(c.coupon_number)===1?'Coupon Prudent':Number(c.coupon_number)===2?'Coupon Audacieux':Number(c.coupon_number)===3?'Coupon Supplémentaire':'Coupon');
  const date=dayFmt(c.coupon_date);
  const summary=couponResultSummary(events);
  const statusNote=c.published_at?'Publié le '+dateFmt(c.published_at):'Publication enregistrée';
