@@ -2339,8 +2339,20 @@ async function loadBasketballData(){
 function basketballCompetition(id){return basketballCompetitions.find(c=>String(c.provider_league_id)===String(id));}
 function basketballTeam(id){return basketballTeams.find(t=>String(t.provider_team_id)===String(id));}
 function basketballTeamName(id){return basketballTeam(id)?.name||'Équipe';}
+function basketballMatchStatus(m){
+ const raw=String(m?.provider_status||'').trim().toUpperCase();
+ const stored=String(m?.status||'').trim().toLowerCase();
+ if(['FT','AOT','FINAL','ENDED'].includes(raw)||['finished','complete','completed'].includes(stored))return 'finished';
+ if(['POST','POSTPONED'].includes(raw)||stored==='postponed')return 'postponed';
+ if(['CANC','CANCELLED','CANCELED'].includes(raw)||stored==='cancelled')return 'cancelled';
+ if(['Q1','Q2','Q3','Q4','H1','H2','HT','OT','LIVE','IN_PROGRESS'].includes(raw)||stored==='live')return 'live';
+ const kickoff=Date.parse(m?.kickoff_at||'');
+ if(Number.isFinite(kickoff)&&kickoff<=Date.now()&&(['NS','NOT_STARTED','SCHEDULED',''].includes(raw)||['scheduled','upcoming',''].includes(stored)))return 'unconfirmed';
+ if(['NS','NOT_STARTED','SCHEDULED'].includes(raw)||['scheduled','upcoming'].includes(stored))return 'upcoming';
+ return 'unconfirmed';
+}
 function renderBasketballMatchCard(m){
- const st=matchStatus(m),comp=basketballCompetition(m.provider_league_id),home=basketballTeam(m.home_team_id),away=basketballTeam(m.away_team_id);
+ const st=basketballMatchStatus(m),comp=basketballCompetition(m.provider_league_id),home=basketballTeam(m.home_team_id),away=basketballTeam(m.away_team_id);
  const hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
  const score=(st==='live'||st==='finished')&&hasScore?m.home_score+' - '+m.away_score:(st==='live'||st==='finished'||st==='unconfirmed'?'—':'VS');
  const period=st==='live'&&m.provider_status?' · '+esc(m.provider_status):'';
