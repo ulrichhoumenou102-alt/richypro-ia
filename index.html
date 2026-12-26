@@ -1916,50 +1916,65 @@ function applyTheme(theme){const selected=theme==='light'?'light':'dark';documen
 async function renderMemberProfile(){
  if(!user?.id||!db)return;
  const profileUserId=user.id;
- const applyProfile=profileUser=>{
+ const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');
+ const applyAvatar=(profileUser)=>{
+  if(!preview||!placeholder||!profileUser)return;
+  const metadata=profileUser.user_metadata||{};
+  const candidates=[];
+  if(metadata.avatar_url)candidates.push(metadata.avatar_url);
+  ['jpg','png','webp'].forEach(ext=>candidates.push(db.storage.from('member-avatars').getPublicUrl(profileUser.id+'/avatar.'+ext).data.publicUrl));
+  const tryAvatar=index=>{
+   if(index>=candidates.length){preview.removeAttribute('src');preview.hidden=true;placeholder.hidden=false;return;}
+   const url=candidates[index];
+   preview.onload=()=>{preview.hidden=false;placeholder.hidden=true;};
+   preview.onerror=()=>tryAvatar(index+1);
+   preview.hidden=true;
+   preview.src=url+(url.includes('?')?'&':'?')+'v='+Date.now();
+  };
+  placeholder.hidden=false;
+  tryAvatar(0);
+ };
+ const applyProfile=(profileUser,storedProfile)=>{
   if(!profileUser||profileUser.id!==profileUserId)return;
   const metadata=profileUser.user_metadata||{};
-  const displayName=metadata.display_name||metadata.full_name||metadata.name||metadata.username||'';
+  const displayName=storedProfile?.display_name||metadata.display_name||metadata.full_name||metadata.name||metadata.username||'';
   $('profileName').value=displayName;
   $('profileEmail').value=profileUser.email||'';
-  const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');
-  if(preview&&placeholder){
-   const candidates=[];
-   if(metadata.avatar_url)candidates.push(metadata.avatar_url);
-   ['jpg','png','webp'].forEach(ext=>candidates.push(db.storage.from('member-avatars').getPublicUrl(profileUser.id+'/avatar.'+ext).data.publicUrl));
-   const tryAvatar=index=>{
-    if(index>=candidates.length){preview.removeAttribute('src');preview.hidden=true;placeholder.hidden=false;return;}
-    const url=candidates[index];
-    preview.onload=()=>{preview.hidden=false;placeholder.hidden=true;};
-    preview.onerror=()=>tryAvatar(index+1);
-    preview.hidden=true;
-    preview.src=url+(url.includes('?')?'&':'?')+'v='+Date.now();
-   };
-   placeholder.hidden=false;
-   tryAvatar(0);
-  }
   $('userLabel').textContent=displayName||profileUser.email||'Membre';
+  applyAvatar(profileUser);
  };
- // Afficher immédiatement les métadonnées déjà présentes dans la session.
- applyProfile(user);
  const prefs=readSettings();applyTheme(prefs.theme||'dark');
- // Puis actualiser depuis Supabase sans laisser le formulaire vide pendant la requête.
  try{
   const {data,error}=await db.auth.getUser();
   if(error)throw error;
   if(!data?.user||data.user.id!==profileUserId||user?.id!==profileUserId)return;
   user=data.user;
-  applyProfile(user);
+  const {data:storedProfile,error:profileError}=await db.from('profiles').select('display_name').eq('id',profileUserId).maybeSingle();
+  if(profileError)throw profileError;
+  applyProfile(user,storedProfile);
  }catch(e){
-  console.warn('Actualisation du profil impossible',e);
+  console.warn('Chargement du profil membre impossible',e);
+  // Repli sur les métadonnées Auth si la lecture du profil est momentanément indisponible.
+  applyProfile(user,null);
+  const message=$('profileMessage');
+  if(message){message.className='small error';message.textContent='Certaines données du profil n’ont pas pu être synchronisées.';}
  }
 }
 async function saveMemberProfile(){
  const name=$('profileName').value.trim(),message=$('profileMessage');
  if(!name){message.className='small error';message.textContent='Saisissez un nom affiché.';return;}
+ if(!user?.id||!db){message.className='small error';message.textContent='Session membre indisponible.';return;}
  const button=$('saveProfile');button.disabled=true;
- try{const {data,error}=await db.auth.updateUser({data:{display_name:name}});if(error)throw error;user=data.user||user;message.className='small success';message.textContent='Profil enregistré.';$('userLabel').textContent=name;}
- catch(e){message.className='small error';message.textContent=e.message||'Impossible d’enregistrer le profil.';}
+ try{
+  const {data:profileData,error:profileError}=await db.from('profiles').update({display_name:name}).eq('id',user.id).select('id').maybeSingle();
+  if(profileError)throw profileError;
+  if(!profileData)throw new Error('Le profil membre n’a pas été trouvé. Rechargez la page puis réessayez.');
+  const {data,error}=await db.auth.updateUser({data:{display_name:name}});
+  if(error)throw error;
+  user=data.user||user;
+  message.className='small success';message.textContent='Profil enregistré et synchronisé.';
+  $('userLabel').textContent=name;
+ }catch(e){message.className='small error';message.textContent=e.message||'Impossible d’enregistrer le profil.';}
  finally{button.disabled=false;}
 }
 async function uploadMemberAvatar(){
