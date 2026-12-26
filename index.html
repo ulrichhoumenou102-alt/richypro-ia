@@ -1588,12 +1588,6 @@ body.theme-light #appScreen #page-settings .settings-panel input:not([type=file]
     <button type="button" class="coupon-sport-choice" data-coupon-today-sport="basketball">🏀 Basketball</button>
    </div>
    <div id="todayCoupons" class="match-list"><div class="empty">Chargement des coupons…</div></div>
-   <div class="section-head" style="margin-top:28px"><h2>Coupons à venir</h2></div>
-   <div class="coupon-sport-filter" role="group" aria-label="Sport des coupons à venir">
-    <button type="button" class="coupon-sport-choice active" data-coupon-upcoming-sport="football">⚽ Football</button>
-    <button type="button" class="coupon-sport-choice" data-coupon-upcoming-sport="basketball">🏀 Basketball</button>
-   </div>
-   <div id="upcomingCoupons" class="match-list"><div class="empty">Chargement des coupons à venir…</div></div>
    <div class="section-head" style="margin-top:28px"><h2>Historique des coupons</h2></div>
    <div class="coupon-sport-filter" role="group" aria-label="Sport de l’historique des coupons">
     <button type="button" class="coupon-sport-choice active" data-coupon-history-sport="football">⚽ Historique Football</button>
@@ -1718,7 +1712,7 @@ const $=id=>document.getElementById(id);
 let db=null,user=null,authMode='login';
 let competitions=[],matches=[],teams=[],coupons=[],couponEvents=[],selectedPicks=[];
 let basketballCoupons=[],basketballCouponEvents=[],basketballCouponMatches=[],basketballCouponTeams=[],basketballCouponCompetitions=[];
-let activeTodayCouponSport='football',activeUpcomingCouponSport='football',activeHistoryCouponSport='football';
+let activeTodayCouponSport='football',activeHistoryCouponSport='football';
 let activeMatchSport='football',basketballCompetitions=[],basketballTeams=[],basketballMatches=[],basketballLoadError='',basketballDataLoaded=false;
 let standingFootballCompetitions=[],standingBasketballCompetitions=[],activeStandingSport='football';
  let analysisRows=[],analysisMatchRows=[],analysisStatRows=[];
@@ -2649,15 +2643,11 @@ function renderCoupons(){
  const basketballVisible=basketballCoupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
  const todayRows=(activeTodayCouponSport==='basketball'?basketballVisible:footballVisible)
   .filter(c=>String(c.coupon_date).slice(0,10)===today&&String(c.status||'').toLowerCase()==='published');
- const upcomingRows=(activeUpcomingCouponSport==='basketball'?basketballVisible:footballVisible)
-  .filter(c=>String(c.coupon_date).slice(0,10)>today&&String(c.status||'').toLowerCase()==='published');
  const historyRows=(activeHistoryCouponSport==='basketball'?basketballVisible:footballVisible)
   .filter(c=>String(c.coupon_date).slice(0,10)<today);
  $('todayCoupons').innerHTML=todayRows.length?todayRows.map(c=>couponCard(c,activeTodayCouponSport)).join(''):'<div class="empty">Aucun coupon publié pour aujourd’hui dans ce sport.</div>';
- $('upcomingCoupons').innerHTML=upcomingRows.length?upcomingRows.map(c=>couponCard(c,activeUpcomingCouponSport)).join(''):'<div class="empty">Aucun coupon à venir dans ce sport.</div>';
  $('couponHistory').innerHTML=historyRows.length?historyRows.map(c=>couponCard(c,activeHistoryCouponSport)).join(''):'<div class="empty">Aucun coupon dans l’historique de ce sport.</div>';
  document.querySelectorAll('[data-coupon-today-sport]').forEach(b=>b.classList.toggle('active',b.dataset.couponTodaySport===activeTodayCouponSport));
- document.querySelectorAll('[data-coupon-upcoming-sport]').forEach(b=>b.classList.toggle('active',b.dataset.couponUpcomingSport===activeUpcomingCouponSport));
  document.querySelectorAll('[data-coupon-history-sport]').forEach(b=>b.classList.toggle('active',b.dataset.couponHistorySport===activeHistoryCouponSport));
 }
 
@@ -3112,8 +3102,6 @@ function startAutoRefresh(){
 document.addEventListener('click',e=>{
  const todayCouponSport=e.target.closest('[data-coupon-today-sport]');
  if(todayCouponSport){activeTodayCouponSport=todayCouponSport.dataset.couponTodaySport==='basketball'?'basketball':'football';renderCoupons();return;}
- const upcomingCouponSport=e.target.closest('[data-coupon-upcoming-sport]');
- if(upcomingCouponSport){activeUpcomingCouponSport=upcomingCouponSport.dataset.couponUpcomingSport==='basketball'?'basketball':'football';renderCoupons();return;}
  const statsSport=e.target.closest('[data-stats-sport]');
  if(statsSport){activeStatsSport=statsSport.dataset.statsSport==='basketball'?'basketball':'football';renderStats();return;}
  const historyCouponSport=e.target.closest('[data-coupon-history-sport]');
