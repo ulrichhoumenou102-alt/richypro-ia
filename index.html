@@ -3166,13 +3166,13 @@ async function loadAllBasketballHistory(){
 async function reloadAnalyses(){
  if(analysisLoading||!db||!user)return;
  const date=$('analysisDate').value||todayLocal();$('analysisDate').value=date;
- const week=analysisWeekRange(date),currentWeek=analysisWeekRange(todayLocal());
+ const cycleStart=todayLocal(),cycleEnd=addDays(cycleStart,6);
  const weekLabel=$('analysisWeekLabel');
  if(weekLabel){
   weekLabel.hidden=analysisSport==='basketball';
-  if(analysisSport!=='basketball')weekLabel.textContent='Cycle hebdomadaire : '+dayFmt(week.start)+' au '+dayFmt(week.end)+' · Consultation du '+dayFmt(date);
+  if(analysisSport!=='basketball')weekLabel.textContent='Cycle glissant : '+dayFmt(cycleStart)+' au '+dayFmt(cycleEnd)+' · Consultation du '+dayFmt(date);
  }
- if(week.start>currentWeek.start){
+ if(date>cycleEnd){
   analysisFutureWeekBlocked=true;
   analysisMatchRows=[];analysisBasketballRows=[];analysisStatRows=[];analysisLoaded=true;analysisLoadError='';
   $('analysisList').innerHTML='<div class="empty">Les analyses de la semaine suivante ne sont pas encore ouvertes. Elles seront disponibles après le prochain cycle de mise à jour.</div>';
