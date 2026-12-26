@@ -2589,8 +2589,7 @@ function basketballProjectionHtml(match){
  const seasonDetail=(current,previous,other)=>'saison actuelle '+current+' · précédente '+previous+(other?' · plus anciennes '+other:'');
  const teamHistory=(label,total,current,previous,other)=>'<div class="analysis-history-team"><strong>'+label+' : '+total+'/'+p.minGames+' matchs requis</strong><small>'+seasonDetail(current,previous,other)+'</small></div>';
  if(!p.ready){
-  const homeMissing=Math.max(0,p.minGames-p.homeGames),awayMissing=Math.max(0,p.minGames-p.awayGames);
-  return '<div class="analysis-no-pick">Analyse suspendue : '+esc(p.reason||'historique insuffisant')+' Aucun score ni choix n’est inventé.</div><div class="analysis-history-detail"><strong>Historique vérifiable avant cette rencontre</strong>'+teamHistory('Domicile',p.homeGames,p.homeCurrentSeasonGames||0,p.homePreviousSeasonGames||0,p.homeOtherSeasonGames||0)+teamHistory('Extérieur',p.awayGames,p.awayCurrentSeasonGames||0,p.awayPreviousSeasonGames||0,p.awayOtherSeasonGames||0)+'<small>Matchs encore nécessaires : domicile '+homeMissing+' · extérieur '+awayMissing+'. Les saisons précédentes sont pondérées moins fortement.</small></div>';
+  return '<div class="analysis-no-pick">Analyse indisponible pour ce match.</div>';
  }
  const homeName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.home_team_id))?.name||'Domicile';
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
