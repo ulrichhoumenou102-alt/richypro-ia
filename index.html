@@ -2492,7 +2492,7 @@ function renderHome(){
  const live=matches.filter(m=>matchStatus(m)==='live');
  const upcoming=matches.filter(m=>matchStatus(m)==='upcoming').sort((a,b)=>new Date(a.kickoff_at)-new Date(b.kickoff_at));
  const today=todayLocal();
- const todays=coupons.filter(c=>String(c.status||'').toLowerCase()==='published'&&String(c.coupon_date).slice(0,10)===today)
+ const todays=coupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase())&&String(c.coupon_date).slice(0,10)===today)
   .sort((a,b)=>(Number(a.coupon_number)||999)-(Number(b.coupon_number)||999)).slice(0,3);
  $('homeCoupons').innerHTML=todays.length?todays.map((c,i)=>homeCouponCard(c,i)).join(''):'<div class="home-coupons-empty"><strong>Aucun coupon publié aujourd’hui.</strong><span>Seuls les coupons réellement publiés et enregistrés apparaîtront ici.</span></div>';
 }
@@ -2788,7 +2788,7 @@ function renderCoupons(){
  const footballVisible=coupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
  const basketballVisible=basketballCoupons.filter(c=>['published','settled'].includes(String(c.status||'').toLowerCase()));
  const todayRows=(activeTodayCouponSport==='basketball'?basketballVisible:footballVisible)
-  .filter(c=>String(c.coupon_date).slice(0,10)===today&&String(c.status||'').toLowerCase()==='published');
+  .filter(c=>String(c.coupon_date).slice(0,10)===today&&['published','settled'].includes(String(c.status||'').toLowerCase()));
  const historyRows=(activeHistoryCouponSport==='basketball'?basketballVisible:footballVisible)
   .filter(c=>String(c.coupon_date).slice(0,10)<today);
  $('todayCoupons').innerHTML=todayRows.length?todayRows.map(c=>couponCard(c,activeTodayCouponSport)).join(''):'<div class="empty">Aucun coupon publié pour aujourd’hui dans ce sport.</div>';
