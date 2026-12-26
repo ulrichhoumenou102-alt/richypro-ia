@@ -4,7 +4,7 @@
   "private": true,
   "description": "Application multiplateforme RICHYPRO IA",
   "scripts": {
-    "build:web": "mkdir -p www/icons && cp index.html manifest.webmanifest sw.js www/ && cp icons/icon.svg www/icons/icon.svg",
+    "build:web": "mkdir -p www/icons && cp index.html manifest.webmanifest sw.js basketball-engine.js www/ && cp icons/icon.svg www/icons/icon.svg",
     "android:sync": "npm run build:web && cap sync android"
   },
   "dependencies": {
