@@ -2178,6 +2178,18 @@ async function loadMissingMatches(){
   if(index<0)matches.push(m);
   else matches[index]=m;
  }
+ // Charger explicitement les logos des équipes présentes dans les coupons historiques.
+ const couponMatchIds=new Set(couponEvents.map(e=>String(e.match_id)).filter(Boolean));
+ const couponTeamIds=[...new Set(matches.filter(m=>couponMatchIds.has(String(m.id))).flatMap(m=>[m.home_team_id,m.away_team_id]).filter(Boolean).map(String))];
+ const missingTeamIds=couponTeamIds.filter(id=>!teams.some(t=>String(t.id)===id));
+ const teamParts=[];
+ for(let i=0;i<missingTeamIds.length;i+=500){
+  teamParts.push(await safeQuery('Logos des équipes des coupons',
+   db.from('teams').select('id,name,short_name,logo_url').in('id',missingTeamIds.slice(i,i+500))));
+ }
+ const byId=new Map(teams.map(t=>[String(t.id),t]));
+ teamParts.flat().forEach(t=>byId.set(String(t.id),t));
+ teams=[...byId.values()];
 }
 
 function setDefaultDates(){
@@ -2607,7 +2619,9 @@ function couponCard(c,sport='football'){
   const result=String(e.result||'pending').toLowerCase();
   const eventStatus=['won','win','correct'].includes(result)?{label:'VALIDÉ',kind:'valid'}:['lost','loss','incorrect'].includes(result)?{label:'PERDU',kind:'lost'}:{label:'EN ATTENTE',kind:'pending'};
   const detailButton=!isBasketball&&m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'';
-  return '<div class="coupon-event"><div><strong>'+esc(matchTitle)+'</strong><div class="muted">'+esc(competitionName)+' · '+matchDate+'</div><div class="muted" style="margin-top:5px">'+esc(e.market==='1X2'?'Vainqueur du match':e.market)+' : '+esc(e.selection)+'</div>'+detailButton+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><span class="coupon-result-status '+eventStatus.kind+'">'+eventStatus.label+'</span></div></div>';
+  const homeTeam=isBasketball?basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.home_team_id)):team(m?.home_team_id);
+  const awayTeam=isBasketball?basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.away_team_id)):team(m?.away_team_id);
+  return '<div class="coupon-event"><div><div style="display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:5px">'+logo(homeTeam?.logo_url,homeTeam?.name,'team-logo')+'<strong>'+esc(matchTitle)+'</strong>'+logo(awayTeam?.logo_url,awayTeam?.name,'team-logo')+'</div><div class="muted">'+esc(competitionName)+' · '+matchDate+'</div><div class="muted" style="margin-top:5px">'+esc(e.market==='1X2'?'Vainqueur du match':e.market)+' : '+esc(e.selection)+'</div>'+detailButton+'</div><div style="text-align:right"><div class="coupon-prob">'+pct(e.probability)+'</div><span class="coupon-result-status '+eventStatus.kind+'">'+eventStatus.label+'</span></div></div>';
  }).join(''):'<div class="empty">Ce coupon ne contient aucun détail de match.</div>';
  html+='</div></article>';
  return html;
