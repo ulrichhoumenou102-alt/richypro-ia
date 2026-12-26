@@ -3483,7 +3483,7 @@ init();
 <script>
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Installation hors ligne indisponible:', err));
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err => console.warn('Installation hors ligne indisponible:', err));
   });
 }
 </script>
