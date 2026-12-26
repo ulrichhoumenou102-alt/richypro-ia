@@ -2616,6 +2616,35 @@ function basketballWalkForwardBacktest(rows){
  const result=window.RichyBasketballEngine.backtest(rows);
  return {tested:result.tested,accuracy:result.winnerAccuracy,maeMargin:result.maeMargin,maeTotal:result.maeTotal,perLeague:result.perLeague};
 }
+
+async function recordBasketballPredictions(rows){
+ if(!db||!user||!Array.isArray(rows)||!rows.length)return;
+ const now=Date.now(),records=[];
+ for(const match of rows){
+  const kickoff=Date.parse(match?.kickoff_at||'');
+  if(!Number.isFinite(kickoff)||kickoff<=now||basketballMatchStatus(match)!=='upcoming')continue;
+  const projection=basketballProjectMatch(match,analysisBasketballHistory);
+  if(!projection.ready||!Number.isFinite(projection.margin)||Math.abs(projection.margin)<0.01)continue;
+  records.push({
+   provider_game_id:match.provider_game_id,
+   provider_league_id:match.provider_league_id,
+   season:match.season||null,
+   kickoff_at:match.kickoff_at,
+   home_team_id:match.home_team_id,
+   away_team_id:match.away_team_id,
+   predicted_home:Number(projection.expectedHome.toFixed(2)),
+   predicted_away:Number(projection.expectedAway.toFixed(2)),
+   predicted_total:Number(projection.total.toFixed(2)),
+   predicted_margin:Number(projection.margin.toFixed(2)),
+   predicted_winner_team_id:projection.margin>0?match.home_team_id:match.away_team_id,
+   model_version:projection.model||'richy-basketball-weighted-v1'
+  });
+ }
+ if(!records.length)return;
+ const {error}=await db.from('basketball_prediction_history')
+  .upsert(records,{onConflict:'provider_game_id,model_version',ignoreDuplicates:true});
+ if(error)console.warn('Historique des prédictions Basketball non enregistré',error);
+}
 function basketballProjectionHtml(match){
  const p=basketballProjectMatch(match,analysisBasketballHistory);
  const seasonDetail=(current,previous,other)=>'saison actuelle '+current+' · précédente '+previous+(other?' · plus anciennes '+other:'');
@@ -2784,12 +2813,45 @@ async function loadPerformanceStats(force=false){
      .range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
-  const basketballRows=await safeQuery('Statistiques des coupons Basketball',
+  const couponRows=await safeQuery('Statistiques des coupons Basketball',
    db.from('basketball_daily_coupon_events')
-    .select('result,market,selection')
+    .select('basketball_match_id,result,market,selection')
     .order('created_at',{ascending:false}),true);
+  const predictionRows=await safeQuery('Historique des prédictions Basketball',
+   db.from('basketball_prediction_history')
+    .select('provider_game_id,home_team_id,away_team_id,predicted_winner_team_id,model_version,predicted_at')
+    .order('predicted_at',{ascending:false}),true);
+  const basketballIds=[...new Set(predictionRows.map(x=>x.provider_game_id).filter(x=>x!==null&&x!==undefined))];
+  const actualMatches=[];
+  for(let i=0;i<basketballIds.length;i+=500){
+   const part=await safeQuery('Résultats réels des prédictions Basketball',
+    db.from('basketball_matches')
+     .select('provider_game_id,status,provider_status,home_team_id,away_team_id,home_score,away_score')
+     .in('provider_game_id',basketballIds.slice(i,i+500)),true);
+   actualMatches.push(...part);
+  }
+  const actualById=new Map(actualMatches.map(x=>[String(x.provider_game_id),x]));
+  const predictionIds=new Set(basketballIds.map(String));
+  const modelRows=predictionRows.map(p=>{
+   const m=actualById.get(String(p.provider_game_id));
+   const raw=String(m?.provider_status||'').toUpperCase();
+   const status=String(m?.status||'').toLowerCase();
+   let result='pending';
+   if(m&&(status==='postponed'||status==='cancelled'||['POST','POSTPONED','CANC','CANCELLED','CANCELED'].includes(raw)))result='void';
+   else if(m&&(['finished','complete','completed','ft','aet','final'].includes(status)||['FT','AOT','FINAL','ENDED'].includes(raw))&&m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined){
+    if(Number(m.home_score)===Number(m.away_score))result='void';
+    else{
+     const actualWinner=Number(m.home_score)>Number(m.away_score)?m.home_team_id:m.away_team_id;
+     result=String(actualWinner)===String(p.predicted_winner_team_id)?'won':'lost';
+    }
+   }
+   return {result_status:result,market_snapshot:'Vainqueur · projection IA',selection_snapshot:p.predicted_winner_team_id===null?'Équilibre':String(p.predicted_winner_team_id)};
+  });
+  const couponStats=couponRows
+   .filter(x=>!(String(x.market||'').toLowerCase().includes('vainqueur')&&predictionIds.has(String(x.basketball_match_id))))
+   .map(x=>({result_status:x.result,market_snapshot:x.market||'Marché non précisé',selection_snapshot:x.selection||''}));
   performanceRows=rows;
-  basketballPerformanceRows=basketballRows.map(x=>({result_status:x.result,market_snapshot:x.market||'Marché non précisé',selection_snapshot:x.selection||''}));
+  basketballPerformanceRows=[...modelRows,...couponStats];
   performanceLoaded=true;performanceLastUpdated=new Date();
  }catch(e){
   performanceLoaded=false;
@@ -3355,6 +3417,7 @@ async function reloadAnalyses(){
    analysisBasketballCompetitions=competitionResult.data||[];
    analysisBasketballRows=matchResult.data||[];
    analysisBasketballHistory=await loadAllBasketballHistory();
+   await recordBasketballPredictions(analysisBasketballRows);
    const teamIds=[...new Set(analysisBasketballRows.flatMap(m=>[m.home_team_id,m.away_team_id]).filter(x=>x!==null&&x!==undefined))];
    const clubs=[];
    for(let i=0;i<teamIds.length;i+=500){
