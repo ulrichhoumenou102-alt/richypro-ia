@@ -1801,17 +1801,28 @@ const pct=v=>{const n=pctValue(v);return n===null?'—':Math.max(0,Math.min(100,
 const isHigh=v=>{const n=pctValue(v);return n!==null&&n>=70;};
 
 function statusNorm(s){
-  const x=String(s||'').toLowerCase().trim().replace(/[\s-]+/g,'_');
-  if(['live','in_play','inplay','1h','2h','ht','live_in_progress','first_half','second_half','extra_time','penalties','paused','break_time'].includes(x)||x.includes('live')||x.includes('in_progress'))return 'live';
-  if(['finished','ft','aet','pen','complete','completed','full_time','after_extra_time'].includes(x)||x.includes('finish'))return 'finished';
-  if(x.includes('postpon'))return 'postponed';
-  if(x.includes('cancel')||x==='canceled')return 'cancelled';
+  const x=String(s||'').toLowerCase().trim().replace(/[\s-]+/g,'_').replace(/[/.]/g,'_');
+  // Statuts Basketball usuels du fournisseur : périodes, prolongation et pauses.
+  if(['live','in_play','inplay','1h','2h','ht','live_in_progress','first_half','second_half','extra_time','penalties','paused','break_time','q1','q2','q3','q4','1q','2q','3q','4q','ot','overtime','halftime','half_time','bt','break','int','interrupted','suspended','susp'].includes(x)||x.includes('live')||x.includes('in_progress'))return 'live';
+  if(['finished','ft','aet','pen','complete','completed','full_time','after_extra_time','aot','f_ot','ended','final'].includes(x)||x.includes('finish'))return 'finished';
+  if(x.includes('postpon')||x==='pst'||x==='ppd')return 'postponed';
+  if(x.includes('cancel')||x==='canceled'||x==='canc')return 'cancelled';
   if(['past_pending','pending_result','result_pending','unknown','tbd'].includes(x)||!x)return 'unconfirmed';
+  if(['scheduled','not_started','ns','upcoming','fixture'].includes(x))return 'upcoming';
   return 'upcoming';
  }
  function matchStatus(m){
- // Le statut fourni en base fait foi ; l'heure prévue ne suffit pas à inventer un état.
- return statusNorm(m.status);
+  // Le statut du fournisseur prime sur le statut normalisé en base.
+  const provider=statusNorm(m?.provider_status);
+  const stored=statusNorm(m?.status);
+  if(['live','finished','postponed','cancelled'].includes(provider))return provider;
+  if(['live','finished','postponed','cancelled'].includes(stored))return stored;
+  // Un match marqué NS/scheduled dont l'heure est dépassée n'est pas à venir.
+  // Sans score ni confirmation fournisseur, ne jamais inventer un résultat final.
+  const kickoff=Date.parse(m?.kickoff_at||'');
+  if(Number.isFinite(kickoff)&&kickoff<Date.now()&&(provider==='upcoming'||stored==='upcoming'))return 'unconfirmed';
+  if(provider==='unconfirmed'||stored==='unconfirmed')return 'unconfirmed';
+  return 'upcoming';
  }
 const statusLabel=s=>({live:'EN COURS',finished:'TERMINÉ',postponed:'REPORTÉ',cancelled:'ANNULÉ',upcoming:'À VENIR',unconfirmed:'RÉSULTAT À CONFIRMER'}[s]||'STATUT INCONNU');
  const statusClass=s=>s==='live'?'good':s==='postponed'||s==='cancelled'?'bad':s==='finished'?'blue':'warn';
@@ -2331,7 +2342,7 @@ function basketballTeamName(id){return basketballTeam(id)?.name||'Équipe';}
 function renderBasketballMatchCard(m){
  const st=matchStatus(m),comp=basketballCompetition(m.provider_league_id),home=basketballTeam(m.home_team_id),away=basketballTeam(m.away_team_id);
  const hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
- const score=(st==='live'||st==='finished')&&hasScore?m.home_score+' - '+m.away_score:(st==='live'||st==='finished'?'—':'VS');
+ const score=(st==='live'||st==='finished')&&hasScore?m.home_score+' - '+m.away_score:(st==='live'||st==='finished'||st==='unconfirmed'?'—':'VS');
  const period=st==='live'&&m.provider_status?' · '+esc(m.provider_status):'';
  return '<article class="match"><div class="match-top"><span class="comp-info">'+logo(comp?.logo_url,comp?.name,'comp-logo')+'<span>'+esc(comp?.name||'Compétition')+'</span></span><span>'+dateFmt(m.kickoff_at)+'</span><span class="tag '+statusClass(st)+'">'+statusLabel(st)+period+'</span></div><div class="teams"><div class="team">'+logo(home?.logo_url,home?.name,'team-logo')+'<span class="team-name">'+esc(home?.name||'Équipe')+'</span></div><strong class="score">'+score+'</strong><div class="team away"><span class="team-name">'+esc(away?.name||'Équipe')+'</span>'+logo(away?.logo_url,away?.name,'team-logo')+'</div></div>'+(m.venue?'<div class="muted small" style="margin-top:10px">📍 '+esc(m.venue)+'</div>':'')+'</article>';
 }
