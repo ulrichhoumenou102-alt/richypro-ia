@@ -2302,7 +2302,6 @@ function pickLine(p){
 
 function matchCard(m){
  const st=matchStatus(m);
- const picks=pickFor(m.id).slice().sort((a,b)=>a.rank-b.rank);
  const comp=competition(m.competition_id);
  const hasScore=m.home_score!==null&&m.home_score!==undefined&&m.away_score!==null&&m.away_score!==undefined;
  const showScore=(st==='live'||st==='finished')&&hasScore;
@@ -2317,8 +2316,6 @@ function matchCard(m){
    <strong class="score">${centerText}</strong>
    <div class="team away"><span class="team-name">${esc(teamName(m.away_team_id))}</span>${logo(team(m.away_team_id)?.logo_url,teamName(m.away_team_id),'team-logo')}</div>
   </div>
-  ${picks.length?`<div class="preds">${picks.slice(0,3).map(pickLine).join('')}</div>`:'<div class="muted small">Aucune opportunité classique retenue pour ce match.</div>'}
-  <div style="text-align:right;margin-top:12px"><button class="btn secondary" data-detail="${esc(m.id)}">Voir le match</button></div>
  </article>`;
 }
 
