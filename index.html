@@ -3541,7 +3541,7 @@ $('matchesRefreshBtn').addEventListener('click',async()=>{
    await loadBasketballData();
    basketballDataLoaded=true;
    matchPage=0;renderMatchList();
-   showNotice('Basketball actualisé : '+(data.matches_upserted??0)+' matchs mis à jour · '+(data.provider_requests??0)+' requêtes SportAPI · période '+(data.date_range?.from??'')+' au '+(data.date_range?.to??'')+'.');
+   hideNotice();
   }else{
    await loadData();
   }
