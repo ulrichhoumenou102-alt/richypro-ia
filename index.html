@@ -2622,7 +2622,7 @@ function couponCard(c,sport='football'){
    matchDate=m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date);
   }
   const result=String(e.result||'pending').toLowerCase();
-  const eventStatus=['won','win','correct'].includes(result)?{label:'VALIDÉ',kind:'valid'}:['lost','loss','incorrect'].includes(result)?{label:'PERDU',kind:'lost'}:{label:'EN ATTENTE',kind:'pending'};
+  const eventStatus=['won','win','correct'].includes(result)?{label:'VALIDÉ',kind:'valid'}:['lost','loss','incorrect'].includes(result)?{label:'PERDU',kind:'lost'}:result==='void'?{label:'ANNULÉ',kind:'pending'}:{label:'EN ATTENTE',kind:'pending'};
   const detailButton=!isBasketball&&m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'';
   const homeTeam=isBasketball?basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.home_team_id)):team(m?.home_team_id);
   const awayTeam=isBasketball?basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.away_team_id)):team(m?.away_team_id);
