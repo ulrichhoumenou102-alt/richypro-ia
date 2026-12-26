@@ -1,4 +1,4 @@
-const CACHE_NAME = 'richypro-shell-v1';
+const CACHE_NAME = 'richypro-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -35,6 +35,21 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
         return response;
       }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Les scripts applicatifs doivent être vérifiés sur le réseau en priorité.
+  // Un ancien moteur mis en cache peut sinon continuer à s'exécuter après déploiement.
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(request))
     );
     return;
   }
