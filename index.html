@@ -2355,9 +2355,14 @@ function basketballMatchStatus(m){
  if(['POST','POSTPONED'].includes(raw)||stored==='postponed')return 'postponed';
  if(['CANC','CANCELLED','CANCELED'].includes(raw)||stored==='cancelled')return 'cancelled';
  if(['Q1','Q2','Q3','Q4','H1','H2','HT','OT','LIVE','IN_PROGRESS'].includes(raw)||stored==='live')return 'live';
+ // SportAPI confirme explicitement que le match n'a pas commencé :
+ // conserver À VENIR même si l'heure théorique de coup d'envoi est passée.
+ if(['NS','NOT_STARTED','SCHEDULED'].includes(raw))return 'upcoming';
  const kickoff=Date.parse(m?.kickoff_at||'');
- if(Number.isFinite(kickoff)&&kickoff<=Date.now()&&(['NS','NOT_STARTED','SCHEDULED',''].includes(raw)||['scheduled','upcoming',''].includes(stored)))return 'unconfirmed';
- if(['NS','NOT_STARTED','SCHEDULED'].includes(raw)||['scheduled','upcoming'].includes(stored))return 'upcoming';
+ if(['scheduled','upcoming'].includes(stored)){
+  if(!raw&&Number.isFinite(kickoff)&&kickoff<=Date.now())return 'unconfirmed';
+  return 'upcoming';
+ }
  return 'unconfirmed';
 }
 function renderBasketballMatchCard(m){
