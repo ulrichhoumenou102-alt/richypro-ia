@@ -3409,8 +3409,8 @@ async function reloadAnalyses(){
  const cycleStart=todayLocal(),cycleEnd=addDays(cycleStart,6);
  const weekLabel=$('analysisWeekLabel');
  if(weekLabel){
-  weekLabel.hidden=analysisSport==='basketball';
-  if(analysisSport!=='basketball')weekLabel.textContent='Cycle glissant : '+dayFmt(cycleStart)+' au '+dayFmt(cycleEnd)+' · Consultation du '+dayFmt(date);
+  weekLabel.hidden=true;
+  weekLabel.textContent='';
  }
  if(date>cycleEnd){
   analysisFutureWeekBlocked=true;
