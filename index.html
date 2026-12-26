@@ -1807,7 +1807,10 @@ function statusNorm(s){
   if(['finished','ft','aet','pen','complete','completed','full_time','after_extra_time','aot','f_ot','ended','final'].includes(x)||x.includes('finish'))return 'finished';
   if(x.includes('postpon')||x==='pst'||x==='ppd')return 'postponed';
   if(x.includes('cancel')||x==='canceled'||x==='canc')return 'cancelled';
-  if(['past_pending','pending_result','result_pending','unknown','tbd'].includes(x)||!x)return 'unconfirmed';
+  if(['past_pending','pending_result','result_pending','unknown','tbd'].includes(x))return 'unconfirmed';
+  // Un champ provider_status absent ne signifie pas qu'un résultat est inconnu.
+  // Le statut stocké et l'heure du coup d'envoi déterminent alors l'état réel.
+  if(!x)return 'upcoming';
   if(['scheduled','not_started','ns','upcoming','fixture'].includes(x))return 'upcoming';
   return 'upcoming';
  }
