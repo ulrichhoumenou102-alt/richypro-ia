@@ -1757,7 +1757,7 @@ body.theme-light #appScreen #page-settings .settings-logout-row strong{color:#1b
  </nav>
 </div>
 
-<script src="./basketball-engine.js"></script>
+<script src="./basketball-engine.js?v=20261226-2"></script>
 <script>
 (() => {
 'use strict';
@@ -2598,7 +2598,8 @@ function basketballProjectionHtml(match){
  const seasonDetail=(current,previous,other)=>'saison actuelle '+current+' · précédente '+previous+(other?' · plus anciennes '+other:'');
  const teamHistory=(label,total,current,previous,other)=>'<div class="analysis-history-team"><strong>'+label+' : '+total+'/'+p.minGames+' matchs requis</strong><small>'+seasonDetail(current,previous,other)+'</small></div>';
  if(!p.ready){
-  return '<div class="analysis-no-pick">Analyse indisponible pour ce match.</div>';
+  const reason=p.reason||'Le moteur n’a pas fourni de motif.';
+  return '<div class="analysis-no-pick">Projection indisponible.<small style="display:block;margin-top:6px">Diagnostic : '+esc(reason)+' · Historique : '+Number(p.homeGames||0)+' domicile / '+Number(p.awayGames||0)+' extérieur · '+Number(p.historyCount||0)+' matchs de championnat chargés.</small></div>';
  }
  const homeName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.home_team_id))?.name||'Domicile';
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
