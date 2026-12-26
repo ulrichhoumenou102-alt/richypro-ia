@@ -2059,25 +2059,22 @@ async function loadAllMatches(fromDate,toDate){
  return rows;
 }
 
-async function loadSelectedPicks(){
- const runs=await safeQuery('Exécutions du moteur v1.4',
-  db.from('selection_runs')
-   .select('id,match_id,engine_version,mode,created_at')
-   .eq('engine_version','richypro-selector-v1.4')
-   .eq('mode','shadow')
-   .order('created_at',{ascending:false})
-   .limit(1000));
+async function loadSelectedPicks(matchIds=null){
+ let runQuery=db.from('selection_runs')
+  .select('id,match_id,engine_version,mode,created_at')
+  .eq('engine_version','richypro-selector-v1.4')
+  .eq('mode','shadow')
+  .order('created_at',{ascending:false});
+ if(Array.isArray(matchIds)){
+  const ids=[...new Set(matchIds.map(String).filter(Boolean))];
+  if(!ids.length){selectedPicks=[];return;}
+  runQuery=runQuery.in('match_id',ids).limit(5000);
+ }else{
+  runQuery=runQuery.limit(1000);
+ }
+ const runs=await safeQuery('Exécutions du moteur v1.4',runQuery);
  if(!runs.length){selectedPicks=[];return;}
- // Une seule exécution (la plus récente) par match : les exécutions shadow
- // précédentes restent en base pour l'historique, mais ne se cumulent pas à l'écran.
- const latestRunByMatch=new Map();
- runs.forEach(run=>{
-  const matchId=String(run.match_id||'');
-  if(matchId&&!latestRunByMatch.has(matchId))latestRunByMatch.set(matchId,run);
- });
- const latestRuns=[...latestRunByMatch.values()];
- const runIds=latestRuns.map(r=>r.id),runMap=new Map(latestRuns.map(r=>[String(r.id),r]));
- const batches=[];
+ const runIds=runs.map(r=>r.id),batches=[];
  for(let i=0;i<runIds.length;i+=100)batches.push(runIds.slice(i,i+100));
  const parts=await Promise.all(batches.map(batch=>safeQuery('Opportunités classiques retenues',
   db.from('selection_picks_v14')
@@ -2087,7 +2084,19 @@ async function loadSelectedPicks(){
    .is('experiment_prediction_id',null)
    .order('rank',{ascending:true}))));
  const rows=parts.flat();
- selectedPicks=rows.map(p=>({...p,engine_version:runMap.get(String(p.run_id))?.engine_version||''}));
+ // Ne retenir que la dernière exécution qui contient réellement des sélections classiques.
+ // Une exécution expérimentale plus récente ne doit jamais masquer les classiques précédentes.
+ const runsWithClassicPicks=new Set(rows.map(p=>String(p.run_id)));
+ const latestRunByMatch=new Map();
+ runs.forEach(run=>{
+  const matchId=String(run.match_id||'');
+  if(matchId&&runsWithClassicPicks.has(String(run.id))&&!latestRunByMatch.has(matchId)){
+   latestRunByMatch.set(matchId,run);
+  }
+ });
+ const keepRunIds=new Set([...latestRunByMatch.values()].map(r=>String(r.id)));
+ selectedPicks=rows.filter(p=>keepRunIds.has(String(p.run_id)))
+  .map(p=>({...p,engine_version:'richypro-selector-v1.4'}));
 }
 
 
@@ -3181,10 +3190,10 @@ async function reloadAnalyses(){
  analysisLoading=true;analysisLoaded=false;analysisLoadError='';
  $('analysisList').innerHTML='<div class="empty"><span class="spinner"></span> Chargement des analyses du '+dayFmt(date)+'…</div>';
  try{
-  await loadSelectedPicks();
-  await loadMissingMatches();
   const selected=$('analysisCompetition').value;
   if(analysisSport==='basketball'){
+   await loadSelectedPicks([]);
+   await loadMissingMatches();
    const start=new Date(date+'T00:00:00+01:00').toISOString(),end=new Date(date+'T23:59:59.999+01:00').toISOString();
    const [competitionResult,matchResult]=await Promise.all([
     db.from('basketball_competitions').select('provider_league_id,name,country,competition_type,logo_url,season').in('provider_league_id',ANALYSIS_BASKETBALL_LEAGUES).order('name').limit(20),
@@ -3222,6 +3231,8 @@ async function reloadAnalyses(){
    if(competitions.some(c=>String(c.id)===selected))$('analysisCompetition').value=selected;
    renderLeagueFilter('analysisCompetition','analysisCompetitionMenu','analysisCompetitionTrigger',competitions,'id','Championnats');
    analysisMatchRows=await loadAllMatches(date,date);
+   await loadSelectedPicks(analysisMatchRows.map(m=>m.id));
+   await loadMissingMatches();
    const footballMatchIds=analysisMatchRows.map(m=>m.id);
    analysisStatRows=[];
    for(let i=0;i<footballMatchIds.length;i+=100){
