@@ -3192,7 +3192,6 @@ async function reloadAnalyses(){
  try{
   const selected=$('analysisCompetition').value;
   if(analysisSport==='basketball'){
-   await loadSelectedPicks([]);
    await loadMissingMatches();
    const start=new Date(date+'T00:00:00+01:00').toISOString(),end=new Date(date+'T23:59:59.999+01:00').toISOString();
    const [competitionResult,matchResult]=await Promise.all([
