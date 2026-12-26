@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "RICHYPRO IA",
+  "short_name": "RICHYPRO",
+  "description": "Analyse et intelligence sportive",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030b16",
+  "theme_color": "#07111f",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
