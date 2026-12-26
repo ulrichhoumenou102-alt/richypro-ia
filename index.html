@@ -1674,6 +1674,10 @@ body.theme-light #appScreen #page-settings .settings-panel input:not([type=file]
 
   <section id="page-stats" class="page hidden">
    <div class="section-head"><h2>Statistiques des sélections</h2><span class="tag">Données enregistrées</span></div>
+   <div class="coupon-sport-filter" role="group" aria-label="Sport des statistiques">
+    <button type="button" class="coupon-sport-choice active" data-stats-sport="football">⚽ Football</button>
+    <button type="button" class="coupon-sport-choice" data-stats-sport="basketball">🏀 Basketball</button>
+   </div>
    <div class="stats-grid">
     <div class="stat"><span class="muted small">Sélections évaluées</span><strong id="sEvaluated">—</strong></div>
     <div class="stat"><span class="muted small">Sélections gagnantes</span><strong id="sWon">—</strong></div>
@@ -2657,7 +2661,7 @@ function renderCoupons(){
  document.querySelectorAll('[data-coupon-history-sport]').forEach(b=>b.classList.toggle('active',b.dataset.couponHistorySport===activeHistoryCouponSport));
 }
 
-let performanceRows=[],performanceLoaded=false,performanceLoading=false,performanceLastUpdated=null;
+let performanceRows=[],basketballPerformanceRows=[],performanceLoaded=false,performanceLoading=false,performanceLastUpdated=null,activeStatsSport='football';
 async function loadPerformanceStats(force=false){
  if(!db||!user||performanceLoading||(!force&&performanceLoaded))return;
  performanceLoading=true;
@@ -2665,7 +2669,7 @@ async function loadPerformanceStats(force=false){
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   const part=await safeQuery('Statistiques des sélections',
+   const part=await safeQuery('Statistiques des sélections Football',
     db.from('selection_picks_v14')
      .select('result_status,market_snapshot')
      .not('prediction_id','is',null)
@@ -2674,7 +2678,13 @@ async function loadPerformanceStats(force=false){
      .range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
-  performanceRows=rows;performanceLoaded=true;performanceLastUpdated=new Date();
+  const basketballRows=await safeQuery('Statistiques des coupons Basketball',
+   db.from('basketball_daily_coupon_events')
+    .select('result,market,selection')
+    .order('created_at',{ascending:false}),true);
+  performanceRows=rows;
+  basketballPerformanceRows=basketballRows.map(x=>({result_status:x.result,market_snapshot:x.market||'Marché non précisé',selection_snapshot:x.selection||''}));
+  performanceLoaded=true;performanceLastUpdated=new Date();
  }catch(e){
   performanceLoaded=false;
   $('statsNotice').textContent='Les statistiques ne sont pas disponibles : '+(e.message||'erreur inconnue');
@@ -2683,25 +2693,28 @@ async function loadPerformanceStats(force=false){
 
 function renderStats(){
  if(!performanceLoaded){
-  if(!$('statsNotice').textContent||$('statsNotice').textContent==='Chargement des statistiques…')$('statsNotice').textContent='Ouvrez cette section pour charger les résultats classiques évalués.';
+  if(!$('statsNotice').textContent||$('statsNotice').textContent==='Chargement des statistiques…')$('statsNotice').textContent='Ouvrez cette section pour charger les résultats évalués.';
   return;
  }
+ const rows=activeStatsSport==='basketball'?basketballPerformanceRows:performanceRows;
  const norm=x=>String(x||'pending').toLowerCase();
- const won=performanceRows.filter(x=>['won','win','correct'].includes(norm(x.result_status))).length;
- const lost=performanceRows.filter(x=>['lost','loss','incorrect'].includes(norm(x.result_status))).length;
- const evaluated=won+lost,pending=performanceRows.length-evaluated;
+ const won=rows.filter(x=>['won','win','correct'].includes(norm(x.result_status))).length;
+ const lost=rows.filter(x=>['lost','loss','incorrect'].includes(norm(x.result_status))).length;
+ const voided=rows.filter(x=>['void','cancelled'].includes(norm(x.result_status))).length;
+ const evaluated=won+lost,pending=rows.length-evaluated-voided;
  $('sEvaluated').textContent=evaluated.toLocaleString('fr-FR');
  $('sWon').textContent=won.toLocaleString('fr-FR');
  $('sRate').textContent=evaluated?((won/evaluated)*100).toFixed(1)+'%':'—';
  $('sPending').textContent=pending.toLocaleString('fr-FR');
- $('statsNotice').textContent=evaluated
-  ?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections classiques évaluées. Les sélections expérimentales et en attente sont exclues du taux.'
-  :'Aucun résultat classique gagné/perdu n’est enregistré. Le taux de réussite reste indisponible.';
+ $('statsNotice').textContent=activeStatsSport==='basketball'
+  ?(evaluated?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections Basketball réglées. ':'Aucun résultat Basketball gagné/perdu n’est encore enregistré. ')+(voided?voided+' sélection(s) annulée(s) exclue(s). ':'')+'Les sélections en attente ne sont pas comptées.'
+  :(evaluated?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections classiques Football évaluées. ':'Aucun résultat Football gagné/perdu n’est enregistré. ')+(voided?voided+' sélection(s) annulée(s) exclue(s). ':'')+'Les sélections expérimentales et en attente sont exclues du taux.';
  if(performanceLastUpdated)$('statsNotice').textContent+=' · Actualisé à '+performanceLastUpdated.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const markets=new Map();
- performanceRows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;markets.set(key,v);});
+ rows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0,pending:0,voided:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;else if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;else if(['void','cancelled'].includes(norm(x.result_status)))v.voided++;else v.pending++;markets.set(key,v);});
  const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
- $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+(v.total-n)+' en attente</div><div class="muted small">Taux évalué sur '+n+' résultat(s) : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection classique enregistrée.</div>';
+ $('selectionStats').innerHTML=entries.length?entries.map(([name,v])=>{const n=v.won+v.lost;return '<div class="detail-box"><strong>'+esc(name)+'</strong><div class="muted small" style="margin-top:6px">'+v.total.toLocaleString('fr-FR')+' sélection(s) · '+v.won+' gagnée(s) · '+v.lost+' perdue(s) · '+v.pending+' en attente · '+v.voided+' annulée(s)</div><div class="muted small">Taux évalué sur '+n+' résultat(s) : '+(n?(v.won/n*100).toFixed(1)+'%':'non disponible')+'</div></div>';}).join(''):'<div class="empty">Aucune sélection enregistrée pour ce sport.</div>';
+ document.querySelectorAll('[data-stats-sport]').forEach(b=>b.classList.toggle('active',b.dataset.statsSport===activeStatsSport));
 }
 
 function countryFlag(country){
@@ -3101,6 +3114,8 @@ document.addEventListener('click',e=>{
  if(todayCouponSport){activeTodayCouponSport=todayCouponSport.dataset.couponTodaySport==='basketball'?'basketball':'football';renderCoupons();return;}
  const upcomingCouponSport=e.target.closest('[data-coupon-upcoming-sport]');
  if(upcomingCouponSport){activeUpcomingCouponSport=upcomingCouponSport.dataset.couponUpcomingSport==='basketball'?'basketball':'football';renderCoupons();return;}
+ const statsSport=e.target.closest('[data-stats-sport]');
+ if(statsSport){activeStatsSport=statsSport.dataset.statsSport==='basketball'?'basketball':'football';renderStats();return;}
  const historyCouponSport=e.target.closest('[data-coupon-history-sport]');
  if(historyCouponSport){activeHistoryCouponSport=historyCouponSport.dataset.couponHistorySport==='basketball'?'basketball':'football';renderCoupons();return;}
  const sport=e.target.closest('[data-match-sport]');if(sport){switchMatchSport(sport.dataset.matchSport);return;}
