@@ -1466,6 +1466,9 @@ body.theme-light #appScreen #page-settings .settings-logout-row{background:#fff8
 body.theme-light #appScreen #page-settings .settings-logout-row strong{color:#1b2940}
 @media(max-width:650px){#appScreen #page-settings .settings-hero{padding:21px;border-radius:18px}#appScreen #page-settings .settings-hero-mark{flex-basis:52px;width:52px;height:52px;border-radius:16px;font-size:25px}#appScreen #page-settings .settings-secondary-grid,#appScreen #page-settings .settings-fields-grid{grid-template-columns:1fr;gap:8px}#appScreen #page-settings .settings-profile-card .profile-avatar-row{align-items:center;padding:13px}#appScreen #page-settings .settings-card-actions{align-items:stretch;flex-direction:column}#appScreen #page-settings .settings-card-actions .btn{width:100%}#appScreen #page-settings .settings-logout-row{align-items:stretch;flex-direction:column}#appScreen #page-settings #settingsLogout{width:100%}}
 
+
+/* Respecter l'attribut hidden malgré les règles display des composants profil */
+#appScreen #page-settings [hidden]{display:none!important}
 </style>
 </head>
 <body class="auth-only">
@@ -1922,15 +1925,26 @@ async function renderMemberProfile(){
   console.warn('Actualisation du profil impossible',e);
  }
  const metadata=user.user_metadata||{};
- $('profileName').value=metadata.display_name||metadata.full_name||'';
+ const displayName=metadata.display_name||metadata.full_name||metadata.name||metadata.username||'';
+ $('profileName').value=displayName;
  $('profileEmail').value=user.email||'';
- const avatar=metadata.avatar_url||'';
  const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');
- if(preview){
-  preview.hidden=!avatar;
-  if(avatar)preview.src=avatar+(avatar.includes('?')?'&':'?')+'v='+Date.now();
+ if(preview&&placeholder){
+  const candidates=[];
+  if(metadata.avatar_url)candidates.push(metadata.avatar_url);
+  ['jpg','png','webp'].forEach(ext=>candidates.push(db.storage.from('member-avatars').getPublicUrl(user.id+'/avatar.'+ext).data.publicUrl));
+  const tryAvatar=index=>{
+   if(index>=candidates.length){preview.removeAttribute('src');preview.hidden=true;placeholder.hidden=false;return;}
+   const url=candidates[index];
+   preview.onload=()=>{preview.hidden=false;placeholder.hidden=true;};
+   preview.onerror=()=>tryAvatar(index+1);
+   preview.hidden=true;
+   preview.src=url+(url.includes('?')?'&':'?')+'v='+Date.now();
+  };
+  placeholder.hidden=false;
+  tryAvatar(0);
  }
- if(placeholder)placeholder.hidden=!!avatar;
+ $('userLabel').textContent=displayName||user.email||'Membre';
  const prefs=readSettings();applyTheme(prefs.theme||'dark');
 }
 async function saveMemberProfile(){
