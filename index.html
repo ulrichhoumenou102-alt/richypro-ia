@@ -1916,36 +1916,43 @@ function applyTheme(theme){const selected=theme==='light'?'light':'dark';documen
 async function renderMemberProfile(){
  if(!user?.id||!db)return;
  const profileUserId=user.id;
+ const applyProfile=profileUser=>{
+  if(!profileUser||profileUser.id!==profileUserId)return;
+  const metadata=profileUser.user_metadata||{};
+  const displayName=metadata.display_name||metadata.full_name||metadata.name||metadata.username||'';
+  $('profileName').value=displayName;
+  $('profileEmail').value=profileUser.email||'';
+  const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');
+  if(preview&&placeholder){
+   const candidates=[];
+   if(metadata.avatar_url)candidates.push(metadata.avatar_url);
+   ['jpg','png','webp'].forEach(ext=>candidates.push(db.storage.from('member-avatars').getPublicUrl(profileUser.id+'/avatar.'+ext).data.publicUrl));
+   const tryAvatar=index=>{
+    if(index>=candidates.length){preview.removeAttribute('src');preview.hidden=true;placeholder.hidden=false;return;}
+    const url=candidates[index];
+    preview.onload=()=>{preview.hidden=false;placeholder.hidden=true;};
+    preview.onerror=()=>tryAvatar(index+1);
+    preview.hidden=true;
+    preview.src=url+(url.includes('?')?'&':'?')+'v='+Date.now();
+   };
+   placeholder.hidden=false;
+   tryAvatar(0);
+  }
+  $('userLabel').textContent=displayName||profileUser.email||'Membre';
+ };
+ // Afficher immédiatement les métadonnées déjà présentes dans la session.
+ applyProfile(user);
+ const prefs=readSettings();applyTheme(prefs.theme||'dark');
+ // Puis actualiser depuis Supabase sans laisser le formulaire vide pendant la requête.
  try{
   const {data,error}=await db.auth.getUser();
   if(error)throw error;
   if(!data?.user||data.user.id!==profileUserId||user?.id!==profileUserId)return;
   user=data.user;
+  applyProfile(user);
  }catch(e){
   console.warn('Actualisation du profil impossible',e);
  }
- const metadata=user.user_metadata||{};
- const displayName=metadata.display_name||metadata.full_name||metadata.name||metadata.username||'';
- $('profileName').value=displayName;
- $('profileEmail').value=user.email||'';
- const preview=$('profileAvatarPreview'),placeholder=$('profileAvatarPlaceholder');
- if(preview&&placeholder){
-  const candidates=[];
-  if(metadata.avatar_url)candidates.push(metadata.avatar_url);
-  ['jpg','png','webp'].forEach(ext=>candidates.push(db.storage.from('member-avatars').getPublicUrl(user.id+'/avatar.'+ext).data.publicUrl));
-  const tryAvatar=index=>{
-   if(index>=candidates.length){preview.removeAttribute('src');preview.hidden=true;placeholder.hidden=false;return;}
-   const url=candidates[index];
-   preview.onload=()=>{preview.hidden=false;placeholder.hidden=true;};
-   preview.onerror=()=>tryAvatar(index+1);
-   preview.hidden=true;
-   preview.src=url+(url.includes('?')?'&':'?')+'v='+Date.now();
-  };
-  placeholder.hidden=false;
-  tryAvatar(0);
- }
- $('userLabel').textContent=displayName||user.email||'Membre';
- const prefs=readSettings();applyTheme(prefs.theme||'dark');
 }
 async function saveMemberProfile(){
  const name=$('profileName').value.trim(),message=$('profileMessage');
