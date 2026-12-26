@@ -107,14 +107,13 @@ th{color:var(--muted);font-weight:600}
 .coupon-prob{font-weight:850;color:var(--green);white-space:nowrap}
 .coupon-group-title{font-size:16px;margin:0 0 12px}
 .footer-note{font-size:11px;color:var(--muted);text-align:center;margin:25px 0}
-.coupon-sport-filter{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
-.coupon-sport-choice{flex:1;min-width:145px;padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:#0b192a;color:var(--muted);font-weight:800}
+.coupon-sport-filter{display:flex;gap:10px;flex-wrap:nowrap;margin:12px 0 16px;width:100%}
+.coupon-sport-choice{flex:1 1 0;min-width:0;width:50%;padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:#0b192a;color:var(--muted);font-weight:800;white-space:nowrap}
 .coupon-sport-choice.active{background:#172b40;color:#e8bd61;border-color:#c89d48}
 .coupon-result-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:900;letter-spacing:.04em}
 .coupon-result-status.valid{background:#103729;color:#25e99a}
 .coupon-result-status.lost{background:#3a1e28;color:#ff707a}
 .coupon-result-status.pending{background:#3a2e17;color:#f5c66b}
-@media(max-width:520px){.coupon-sport-choice{min-width:100%;}}
 /* CLASSEMENTS */
 .standing-sport-switch{display:flex;gap:9px;margin:16px 0 4px;flex-wrap:wrap}
 .standing-sport-switch .sport-choice{flex:1;min-width:130px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#0b192a;color:var(--muted);font-weight:800}
