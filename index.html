@@ -2584,7 +2584,9 @@ function basketballTeamAverages(rows,teamId){
 }
 function basketballProjectMatch(match,allRows){
  if(!window.RichyBasketballEngine)return {ready:false,homeGames:0,awayGames:0,reason:'Le moteur Basketball n’a pas pu être chargé.'};
- return window.RichyBasketballEngine.project(match,allRows);
+ // Deux matchs antérieurs permettent une projection exploratoire seulement.
+ // Les coupons/opportunités conservent leur seuil strict de quatre matchs.
+ return window.RichyBasketballEngine.project(match,allRows,{minGames:2});
 }
 function basketballWalkForwardBacktest(rows){
  if(!window.RichyBasketballEngine)return {tested:0,accuracy:null,maeMargin:null,maeTotal:null};
@@ -2602,7 +2604,7 @@ function basketballProjectionHtml(match){
  const awayName=analysisBasketballTeams.find(t=>String(t.provider_team_id)===String(match.away_team_id))?.name||'Extérieur';
  const leader=p.margin>0?homeName:p.margin<0?awayName:'Équilibre';
  const margin=Math.abs(p.margin).toFixed(1);
- return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Analyse Basketball · '+esc(leader)+' projeté devant</strong><small>Vainqueur projeté : '+esc(leader)+'</small><small>Score estimé : '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+'</small><small>Total estimé : '+p.total.toFixed(1)+' points · Écart estimé : '+margin+' points</small></div></div>';
+ return '<div class="analysis-retained-pick"><span class="analysis-pick-number">IA</span><div><strong>Projection indicative · '+esc(leader)+' devant</strong><small>Vainqueur projeté : '+esc(leader)+'</small><small>Score estimé : '+p.expectedHome.toFixed(1)+' – '+p.expectedAway.toFixed(1)+'</small><small>Total estimé : '+p.total.toFixed(1)+' points · Écart estimé : '+margin+' points</small><small>Historique utilisé : '+p.homeGames+' matchs pour '+esc(homeName)+' · '+p.awayGames+' pour '+esc(awayName)+' · fiabilité très limitée si échantillon court.</small></div></div>';
 }
 function renderAnalysisStatistics(){
  const list=$('analysisStatsList');if(!list)return;
