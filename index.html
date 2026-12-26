@@ -2346,7 +2346,7 @@ function homeCouponCard(c,index){
   const status=['won','win','correct'].includes(result)?'GAGNÉ':['lost','loss','incorrect'].includes(result)?'PERDU':'EN ATTENTE';
   return `<div class="home-coupon-event"><div class="home-coupon-match"><b>${esc(m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match non identifié')}</b><small>${esc(comp?.name||'Compétition')} · ${m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date)}</small><small>${esc(e.market||'Marché')} : ${esc(e.selection||'Sélection non précisée')}</small></div><div class="home-coupon-result"><b>${pct(e.probability)}</b><small>${status}</small></div></div>`;
  }).join('');
- return `<article class="home-coupon-card"><div class="home-coupon-top"><div><span class="home-coupon-number">${Number(c.coupon_number)===2?"COUPON AUDACIEUX":`COUPON ${Number(c.coupon_number)||index+1}`}</span><small>${events.length} / 6 rencontres</small></div><strong>${avg===null?'—':avg.toFixed(1)+' %'}<small>moyenne affichée</small></strong></div>${rows||'<div class="empty">Aucune rencontre enregistrée dans ce coupon.</div>'}</article>`;
+ return `<article class="home-coupon-card"><div class="home-coupon-top"><div><span class="home-coupon-number">${Number(c.coupon_number)===1?"COUPON PRUDENT":Number(c.coupon_number)===2?"COUPON AUDACIEUX":`COUPON ${Number(c.coupon_number)||index+1}`}</span><small>${events.length} / 6 rencontres</small></div><strong>${avg===null?'—':avg.toFixed(1)+' %'}<small>moyenne affichée</small></strong></div>${rows||'<div class="empty">Aucune rencontre enregistrée dans ce coupon.</div>'}</article>`;
 }
 function renderHome(){
  const live=matches.filter(m=>matchStatus(m)==='live');
