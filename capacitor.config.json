@@ -1,0 +1,9 @@
+{
+  "appId": "com.richypro.ia",
+  "appName": "RICHYPRO IA",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
