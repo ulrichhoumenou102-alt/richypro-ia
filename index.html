@@ -2839,13 +2839,28 @@ async function loadPerformanceStats(force=false){
   while(true){
    const part=await safeQuery('Statistiques des sélections Football',
     db.from('selection_picks_v14')
-     .select('result_status,market_snapshot')
+     .select('match_id,result_status,market_snapshot,selection_snapshot,created_at')
      .not('prediction_id','is',null)
      .is('experiment_prediction_id',null)
      .order('created_at',{ascending:false})
      .range(offset,offset+size-1),true);
    rows.push(...part);if(part.length<size)break;offset+=size;
   }
+  const footballPickIds=[...new Set(rows.map(r=>String(r.match_id||'')).filter(Boolean))];
+  const footballCanonicalMap=new Map();
+  for(let i=0;i<footballPickIds.length;i+=100){
+   const batch=footballPickIds.slice(i,i+100);
+   const mapped=await safeQuery('Déduplication des statistiques Football',
+    db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch),true);
+   mapped.forEach(x=>footballCanonicalMap.set(String(x.source_match_id),String(x.canonical_match_id)));
+  }
+  const uniqueFootballPicks=new Map();
+  rows.forEach(row=>{
+   const canonicalId=footballCanonicalMap.get(String(row.match_id))||String(row.match_id);
+   const key=[canonicalId,row.market_snapshot||'',row.selection_snapshot||''].join('|');
+   if(!uniqueFootballPicks.has(key))uniqueFootballPicks.set(key,{...row,match_id:canonicalId});
+  });
+  performanceRows=[...uniqueFootballPicks.values()];
   const couponRows=await safeQuery('Statistiques des coupons Basketball',
    db.from('basketball_daily_coupon_events')
     .select('basketball_match_id,result,market,selection')
@@ -2884,7 +2899,6 @@ async function loadPerformanceStats(force=false){
   const couponStats=couponRows
    .filter(x=>!(String(x.market||'').toLowerCase().includes('vainqueur')&&predictionIds.has(String(x.basketball_match_id))))
    .map(x=>({result_status:x.result,market_snapshot:x.market||'Marché non précisé',selection_snapshot:x.selection||''}));
-  performanceRows=rows;
   basketballPerformanceRows=[...modelRows,...couponStats];
   performanceLoaded=true;performanceLastUpdated=new Date();
  }catch(e){
