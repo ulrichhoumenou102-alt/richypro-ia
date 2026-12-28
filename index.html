@@ -2182,6 +2182,20 @@ async function loadAllMatches(fromDate,toDate){
  return rows;
 }
 
+async function expandFootballMatchIds(canonicalIds){
+ const ids=[...new Set((canonicalIds||[]).map(String).filter(Boolean))];
+ const sourceToCanonical=new Map(ids.map(id=>[id,id])),sourceIds=[];
+ for(let i=0;i<ids.length;i+=100){
+  const part=await safeQuery('Correspondance des matchs Football',
+   db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('canonical_match_id',ids.slice(i,i+100)));
+  part.forEach(row=>{
+   const source=String(row.source_match_id),canonical=String(row.canonical_match_id);
+   sourceToCanonical.set(source,canonical);sourceIds.push(source);
+  });
+ }
+ return {ids:[...new Set([...ids,...sourceIds])],sourceToCanonical};
+}
+
 async function loadSelectedPicks(matchIds=null){
  let runQuery=db.from('selection_runs')
   .select('id,match_id,engine_version,mode,created_at')
@@ -2189,9 +2203,9 @@ async function loadSelectedPicks(matchIds=null){
   .eq('mode','shadow')
   .order('created_at',{ascending:false});
  if(Array.isArray(matchIds)){
-  const ids=[...new Set(matchIds.map(String).filter(Boolean))];
-  if(!ids.length){selectedPicks=[];return;}
-  runQuery=runQuery.in('match_id',ids).limit(5000);
+  const expanded=await expandFootballMatchIds(matchIds);
+  if(!expanded.ids.length){selectedPicks=[];return;}
+  runQuery=runQuery.in('match_id',expanded.ids).limit(5000);
  }else{
   runQuery=runQuery.limit(1000);
  }
@@ -3002,7 +3016,7 @@ async function loadFootballStandings(){
  try{
   const rows=[];let offset=0;const size=1000;
   while(true){
-   let query=db.from('matches').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at,matchday,stage').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null).lte('kickoff_at',new Date().toISOString());
+   let query=db.from('matches_canonical_v1').select('id,pitchapi_match_id,external_id,home_team_id,away_team_id,home_score,away_score,kickoff_at,created_at,matchday,stage').eq('competition_id',competitionId).eq('status','finished').not('home_score','is',null).not('away_score','is',null).lte('kickoff_at',new Date().toISOString());
     // La Liga : le classement utilise exclusivement les matchs PitchAPI officiels.
     // Les lignes d'autres fournisseurs sans identifiant PitchAPI peuvent compter
     // une seconde fois les mêmes rencontres et fausser MJ, buts et points.
@@ -3484,9 +3498,10 @@ async function reloadAnalyses(){
    await loadSelectedPicks(analysisMatchRows.map(m=>m.id));
    await loadMissingMatches();
    const footballMatchIds=analysisMatchRows.map(m=>m.id);
+   const expandedFootballIds=await expandFootballMatchIds(footballMatchIds);
    analysisStatRows=[];
-   for(let i=0;i<footballMatchIds.length;i+=100){
-    const batch=footballMatchIds.slice(i,i+100);
+   for(let i=0;i<expandedFootballIds.ids.length;i+=100){
+    const batch=expandedFootballIds.ids.slice(i,i+100);
     const {data,error}=await db.from('market_experiment_predictions')
      .select('id,match_id,market,predicted_home,predicted_away,predicted_total,model_version,status,created_at,evaluated_at')
      .in('match_id',batch)
@@ -3495,7 +3510,7 @@ async function reloadAnalyses(){
      .order('created_at',{ascending:false})
      .limit(1000);
     if(error)throw error;
-    analysisStatRows.push(...(data||[]));
+    analysisStatRows.push(...(data||[]).map(row=>({...row,match_id:expandedFootballIds.sourceToCanonical.get(String(row.match_id))||row.match_id})));
    }
   }
   analysisLoaded=true;
