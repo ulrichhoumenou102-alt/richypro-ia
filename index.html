@@ -2894,10 +2894,7 @@ function renderStats(){
  $('sWon').textContent=won.toLocaleString('fr-FR');
  $('sRate').textContent=evaluated?((won/evaluated)*100).toFixed(1)+'%':'—';
  $('sPending').textContent=pending.toLocaleString('fr-FR');
- $('statsNotice').textContent=activeStatsSport==='basketball'
-  ?(evaluated?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections Basketball réglées. ':'Aucun résultat Basketball gagné/perdu n’est encore enregistré. ')+(voided?voided+' sélection(s) annulée(s) exclue(s). ':'')+'Les sélections en attente ne sont pas comptées.'
-  :(evaluated?'Taux calculé sur '+evaluated.toLocaleString('fr-FR')+' sélections classiques Football évaluées. ':'Aucun résultat Football gagné/perdu n’est enregistré. ')+(voided?voided+' sélection(s) annulée(s) exclue(s). ':'')+'Les sélections expérimentales et en attente sont exclues du taux.';
- if(performanceLastUpdated)$('statsNotice').textContent+=' · Actualisé à '+performanceLastUpdated.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ $('statsNotice').textContent='';
  const markets=new Map();
  rows.forEach(x=>{const key=x.market_snapshot||'Marché non précisé';const v=markets.get(key)||{total:0,won:0,lost:0,pending:0,voided:0};v.total++;if(['won','win','correct'].includes(norm(x.result_status)))v.won++;else if(['lost','loss','incorrect'].includes(norm(x.result_status)))v.lost++;else if(['void','cancelled'].includes(norm(x.result_status)))v.voided++;else v.pending++;markets.set(key,v);});
  const entries=[...markets.entries()].sort((a,b)=>b[1].total-a[1].total);
