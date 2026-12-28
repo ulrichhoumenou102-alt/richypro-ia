@@ -2300,9 +2300,20 @@ async function loadMissingMatches(){
   db.from('match_id_canonical_map_v1').select('source_match_id,canonical_match_id').in('source_match_id',batch))));
  mappingParts.flat().forEach(x=>idMap.set(String(x.source_match_id),String(x.canonical_match_id)));
  const canonicalId=id=>idMap.get(String(id))||String(id);
- selectedPicks=selectedPicks.map(p=>({...p,match_id:canonicalId(p.match_id)}));
- couponEvents=couponEvents.map(e=>({...e,match_id:canonicalId(e.match_id)}));
- analysisRows=analysisRows.map(r=>({...r,match_id:canonicalId(r.match_id)}));
+ const keepFirstBy=(items,keyOf)=>{
+  const seen=new Set();
+  return items.filter(item=>{
+   const key=keyOf(item);
+   if(seen.has(key))return false;
+   seen.add(key);return true;
+  });
+ };
+ selectedPicks=keepFirstBy(selectedPicks.map(p=>({...p,match_id:canonicalId(p.match_id)})),
+  p=>[p.match_id,p.market_snapshot||'',p.selection_snapshot||''].join('|'));
+ couponEvents=keepFirstBy(couponEvents.map(e=>({...e,match_id:canonicalId(e.match_id)})),
+  e=>[e.coupon_id,e.match_id].join('|'));
+ analysisRows=keepFirstBy(analysisRows.map(r=>({...r,match_id:canonicalId(r.match_id)})),
+  r=>[r.match_id,r.market||'',r.selection||'',r.source_type||''].join('|'));
  const missing=[...new Set(sourceIds.map(canonicalId))].filter(id=>!matches.some(m=>String(m.id)===id));
  const missingBatches=[];
  for(let i=0;i<missing.length;i+=100)missingBatches.push(missing.slice(i,i+100));
@@ -3526,6 +3537,12 @@ async function reloadAnalyses(){
     if(error)throw error;
     analysisStatRows.push(...(data||[]).map(row=>({...row,match_id:expandedFootballIds.sourceToCanonical.get(String(row.match_id))||row.match_id})));
    }
+   const uniqueStatRows=new Map();
+   analysisStatRows.forEach(row=>{
+    const key=[row.match_id,row.market].join('|');
+    if(!uniqueStatRows.has(key))uniqueStatRows.set(key,row);
+   });
+   analysisStatRows=[...uniqueStatRows.values()];
   }
   analysisLoaded=true;
  }catch(e){
