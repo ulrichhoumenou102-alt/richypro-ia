@@ -3259,6 +3259,25 @@ function showDetail(id){
 
 async function refreshMatchScores(){
  if(!db||!user)return;
+ // Vérifier la session Supabase avant toute lecture REST : une session locale
+ // périmée peut laisser l'interface ouverte alors que PostgREST reçoit le rôle anon.
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();
+ const activeSession=sessionData?.session;
+ if(sessionError||!activeSession?.access_token||!activeSession?.user?.id){
+  user=null;
+  showAuth();
+  setAuthMessage('Votre session a expiré. Reconnectez-vous pour actualiser les scores.');
+  return;
+ }
+ const {data:verifiedData,error:verifiedError}=await db.auth.getUser(activeSession.access_token);
+ if(verifiedError||verifiedData?.user?.id!==activeSession.user.id){
+  user=null;
+  showAuth();
+  setAuthMessage('Votre session n’est plus valide. Reconnectez-vous pour actualiser les scores.');
+  await db.auth.signOut({scope:'local'});
+  return;
+ }
+ user=verifiedData.user;
  if(activeMatchSport==='basketball'){
   try{await loadBasketballData();basketballDataLoaded=true;renderMatchList();}catch(e){basketballLoadError=e?.message||'Erreur inconnue';renderBasketballMatchList();}
   return;
