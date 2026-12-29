@@ -1840,7 +1840,7 @@ function statusNorm(s){
  }
 const statusLabel=s=>({live:'EN COURS',finished:'TERMINÉ',postponed:'REPORTÉ',cancelled:'ANNULÉ',upcoming:'À VENIR',unconfirmed:'RÉSULTAT À CONFIRMER'}[s]||'STATUT INCONNU');
  const statusClass=s=>s==='live'?'good':s==='postponed'||s==='cancelled'?'bad':s==='finished'?'blue':'warn';
-const pickStatusLabel=s=>s==='won'?'GAGNÉ':s==='lost'?'PERDU':'EN ATTENTE';
+const pickStatusLabel=s=>{const v=String(s||'pending').toLowerCase();return ['won','win','correct'].includes(v)?'GAGNÉ':['lost','loss','incorrect'].includes(v)?'PERDU':v==='void'?'ANNULÉ':'EN ATTENTE';};
 const team=id=>teams.find(t=>String(t.id)===String(id));
 const competition=id=>competitions.find(c=>String(c.id)===String(id));
 function standingTeamIdentity(name,id){
@@ -2526,7 +2526,7 @@ function homeCouponCard(c,index){
   const m=matches.find(x=>String(x.id)===String(e.match_id));
   const comp=competition(m?.competition_id);
   const result=String(e.result||'pending').toLowerCase();
-  const status=['won','win','correct'].includes(result)?'GAGNÉ':['lost','loss','incorrect'].includes(result)?'PERDU':'EN ATTENTE';
+  const status=pickStatusLabel(result);
   const homeTeam=team(m?.home_team_id),awayTeam=team(m?.away_team_id);
   return `<div class="home-coupon-event"><div class="home-coupon-match"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="home-coupon-team-logo">${logo(homeTeam?.logo_url,homeTeam?.name,'team-logo')}</span><b>${esc(m?teamName(m.home_team_id)+' — '+teamName(m.away_team_id):'Match non identifié')}</b><span class="home-coupon-team-logo">${logo(awayTeam?.logo_url,awayTeam?.name,'team-logo')}</span></div><small>${esc(comp?.name||'Compétition')} · ${m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date)}</small><small>${esc(e.market||'Marché')} : ${esc(e.selection||'Sélection non précisée')}</small></div><div class="home-coupon-result"><b>${pct(e.probability)}</b><small>${status}</small></div></div>`;
  }).join('');
@@ -2787,6 +2787,8 @@ function couponResultSummary(events){
  if(results.some(x=>['lost','loss','incorrect'].includes(x)))return {label:'PERDU',kind:'lost'};
  if(results.length&&results.every(x=>['won','win','correct'].includes(x)))return {label:'VALIDÉ',kind:'valid'};
  if(results.length&&results.every(x=>x==='void'))return {label:'ANNULÉ',kind:'pending'};
+ const terminal=results.length&&results.every(x=>['won','win','correct','void'].includes(x));
+ if(terminal)return {label:'PARTIELLEMENT VALIDÉ',kind:'valid'};
  return {label:'EN ATTENTE',kind:'pending'};
 }
 function couponCard(c,sport='football'){
@@ -2816,7 +2818,7 @@ function couponCard(c,sport='football'){
    matchDate=m?dateFmt(m.kickoff_at):dateFmt(e.coupon_date);
   }
   const result=String(e.result||'pending').toLowerCase();
-  const eventStatus=['won','win','correct'].includes(result)?{label:'VALIDÉ',kind:'valid'}:['lost','loss','incorrect'].includes(result)?{label:'PERDU',kind:'lost'}:result==='void'?{label:'ANNULÉ',kind:'pending'}:{label:'EN ATTENTE',kind:'pending'};
+  const eventStatus={label:pickStatusLabel(result)==='GAGNÉ'?'VALIDÉ':pickStatusLabel(result),kind:['won','win','correct'].includes(result)?'valid':['lost','loss','incorrect'].includes(result)?'lost':'pending'};
   const detailButton=!isBasketball&&m?'<button class="btn secondary" style="padding:5px 9px;margin-top:7px;font-size:11px" data-detail="'+esc(m.id)+'">Voir le match</button>':'';
   const homeTeam=isBasketball?basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.home_team_id)):team(m?.home_team_id);
   const awayTeam=isBasketball?basketballCouponTeams.find(t=>String(t.provider_team_id)===String(m?.away_team_id)):team(m?.away_team_id);
