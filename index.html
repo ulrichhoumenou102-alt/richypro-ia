@@ -3611,7 +3611,26 @@ $('matchesRefreshBtn').addEventListener('click',async()=>{
   }
  }catch(e){
   console.error('Actualisation des rencontres',e);
-  showNotice('Actualisation non confirmée : '+(e?.message||'Erreur inconnue'));
+  let providerMessage=String(e?.message||'');
+  try{
+   if(e?.context?.clone) {
+    const payload=await e.context.clone().json();
+    providerMessage+=' '+String(payload?.error||payload?.message||'');
+   }
+  }catch(_){}
+  if(sport==='basketball'&&/429|daily request limit|quota/i.test(providerMessage)){
+   try{
+    basketballDataLoaded=false;
+    await loadBasketballData();
+    basketballDataLoaded=true;
+    matchPage=0;renderMatchList();
+    showNotice('Limite quotidienne SportAPI atteinte. Les rencontres déjà enregistrées sont affichées ; aucune nouvelle donnée n’a été importée. Nouvelle tentative après minuit UTC (01 h au Bénin).');
+   }catch(cacheError){
+    showNotice('Limite quotidienne SportAPI atteinte. Les données enregistrées restent inchangées ; impossible de recharger la liste : '+(cacheError?.message||'erreur inconnue'));
+   }
+  }else{
+   showNotice('Actualisation non confirmée : '+(e?.message||'Erreur inconnue'));
+  }
  }finally{
   b.disabled=false;b.textContent='↻ Actualiser';
  }
